@@ -276,6 +276,40 @@ platform_do_upgrade() {
 		remove_oem_ubi_volume squashfs
 		nand_do_upgrade "$1"
 		;;
+	redmi,ax5)
+		# Dual-boot: U-Boot picks rootfs or rootfs_1 by flag_boot_rootfs
+		# and passes it as ubi.mtd. Upgrade the slot that is running.
+		CI_UBIPART="$(sed -n 's/.*ubi\.mtd=\([^ ]*\).*/\1/p' /proc/cmdline)"
+		case "$CI_UBIPART" in
+		rootfs|rootfs_1)
+			;;
+		*)
+			if [ "$(fw_printenv -n flag_boot_rootfs 2>/dev/null)" = "1" ]; then
+				CI_UBIPART="rootfs_1"
+			else
+				CI_UBIPART="rootfs"
+			fi
+			;;
+		esac
+
+		# Keep booting that slot: U-Boot counts a boot that is not
+		# marked good as a failed try and, after enough of them,
+		# switches slots. /etc/init.d/bootcount marks each boot good.
+		local slot=0
+		[ "$CI_UBIPART" = "rootfs_1" ] && slot=1
+		fw_setenv -s - <<-EOF
+			flag_boot_rootfs $slot
+			flag_last_success $slot
+			flag_boot_success 1
+			flag_try_sys1_failed 0
+			flag_try_sys2_failed 0
+		EOF
+		# Drop the stock QSDK volumes so that the new rootfs gets
+		# volume 1, as root=/dev/ubiblock0_1 expects.
+		remove_oem_ubi_volume wifi_fw
+		remove_oem_ubi_volume ubi_rootfs
+		nand_do_upgrade "$1"
+		;;
 	tplink,eap610-outdoor|\
 	tplink,eap620-hd-v2|\
 	tplink,eap620-hd-v3|\
