@@ -15,5 +15,32 @@ boot() {
 	netgear,wax610y)
 		fw_setenv boot_count 0
 	;;
+	redmi,ax5)
+		# Dual-boot: mark the running slot good, or U-Boot counts the
+		# boot as a failed try and eventually switches slots.
+		local slot
+
+		case "$(cmdline_get_var ubi.mtd)" in
+		rootfs) slot=0 ;;
+		rootfs_1) slot=1 ;;
+		*) return 0 ;; # initramfs
+		esac
+
+		# Only write the env when it changes, to spare the flash
+		[ "$(fw_printenv -n flag_boot_rootfs 2>/dev/null)" = "$slot" ] && \
+		[ "$(fw_printenv -n flag_last_success 2>/dev/null)" = "$slot" ] && \
+		[ "$(fw_printenv -n flag_boot_success 2>/dev/null)" = "1" ] && \
+		[ "$(fw_printenv -n flag_try_sys1_failed 2>/dev/null)" = "0" ] && \
+		[ "$(fw_printenv -n flag_try_sys2_failed 2>/dev/null)" = "0" ] && \
+			return 0
+
+		fw_setenv -s - <<-EOF
+			flag_boot_rootfs $slot
+			flag_last_success $slot
+			flag_boot_success 1
+			flag_try_sys1_failed 0
+			flag_try_sys2_failed 0
+		EOF
+	;;
 	esac
 }
