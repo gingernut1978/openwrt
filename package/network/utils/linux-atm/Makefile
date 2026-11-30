@@ -32,6 +32,12 @@ ATM_DEBUG_SBINS:=atmaddr atmloop atmtcp esi atmsigd bus \
 ATM_DEBUG_TOOLS:=$(ATM_DEBUG_BINS) $(ATM_DEBUG_SBINS)
 ATM_DIAG_TOOLS:=aread awrite atmdiag atmdump
 
+# Tools for SVC sockets, the local address registry, LANE, MPOA and
+# atmtcp, which Linux 7.2 removed: built only on 6.18.
+ATM_DEBUG_OLD:=svc_recv svc_send atmaddr atmtcp atmsigd bus \
+	       ilmid ilmidiag lecs les mpcd zeppelin
+ATM_DEBUG_INSTALL:=$(if $(CONFIG_LINUX_6_18),$(ATM_DEBUG_TOOLS),$(filter-out $(ATM_DEBUG_OLD),$(ATM_DEBUG_TOOLS)))
+
 define Package/linux-atm
   SECTION:=libs
   CATEGORY:=Libraries
@@ -53,6 +59,7 @@ endef
 
 define Package/atm-tools
   $(call Package/linux-atm/Default)
+  DEPENDS+=@LINUX_6_18
   TITLE:=Linux ATM tools
 endef
 
@@ -92,6 +99,7 @@ endef
 define GenAtmPlugin
   define Package/$(1)
      $(call Package/linux-atm/Default)
+     $(if $(filter $(2),$(ATM_DEBUG_OLD)),DEPENDS+=@LINUX_6_18)
      TITLE:=Linux ATM tool $(2)
   endef
 
