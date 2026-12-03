@@ -847,6 +847,17 @@ sub update_feed($$$$$$$)
 		warn "failed.\n";
 		return 1;
 	};
+
+	# Copy local files kept in ./feeds-overlay/<feed> (e.g. package
+	# patches) over the updated feed, which a fresh clone replaces.
+	# A src-link feed is the user's own tree and is left alone.
+	if (-d "./feeds-overlay/$name" && ! -l "./feeds/$name") {
+		warn "Applying ./feeds-overlay/$name to feed '$name'\n";
+		system("cp", "-a", "./feeds-overlay/$name/.", "./feeds/$name/") == 0 or do {
+			warn "failed to apply ./feeds-overlay/$name.\n";
+			return 1;
+		};
+	}
 	return $rv;
 }
 
