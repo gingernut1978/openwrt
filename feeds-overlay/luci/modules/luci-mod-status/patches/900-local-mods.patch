@@ -1,0 +1,1389 @@
+From: Andrew Sim
+Subject: [PATCH] luci-mod-status: local overview tweaks (CPU, temps, ports, wifi)
+
+Local LuCI changes, kept as a patch so feeds update stays a fast-forward.
+Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods").
+---
+diff --git a/htdocs/luci-static/resources/view/status/include/10_system.js b/htdocs/luci-static/resources/view/status/include/10_system.js
+index 3a2d2f1..9641c7f 100644
+--- a/htdocs/luci-static/resources/view/status/include/10_system.js
++++ b/htdocs/luci-static/resources/view/status/include/10_system.js
+@@ -3,90 +3,929 @@
+ 'require fs';
+ 'require rpc';
+ 'require uci';
+-
+ var callGetUnixtime = rpc.declare({
+ 	object: 'luci',
+ 	method: 'getUnixtime',
+-	expect: { result: 0 }
++	expect: {result: 0}
+ });
+-
+-var callLuciVersion = rpc.declare({
+-	object: 'luci',
+-	method: 'getVersion'
+-});
+-
+-var callSystemBoard = rpc.declare({
+-	object: 'system',
+-	method: 'board'
+-});
+-
+-var callSystemInfo = rpc.declare({
+-	object: 'system',
+-	method: 'info'
+-});
+-
++var callLuciVersion = rpc.declare({object: 'luci', method: 'getVersion'});
++/* binary DT properties (phandles) contain NULs, so read them base64-encoded */
++var callFileReadB64 = rpc.declare({object: 'file', method: 'read', params: ['path', 'base64'], expect: {data: ''}});
++var callSystemBoard = rpc.declare({object: 'system', method: 'board'});
++var callSystemInfo = rpc.declare({object: 'system', method: 'info'});
++var knownParts = {
++	'0xc07': 'A7',
++	'0xc08': 'A8',
++	'0xc09': 'A9',
++	'0xc0d': 'A12',
++	'0xc0e': 'A17',
++	'0xd03': 'A53',
++	'0xd04': 'A53',
++	'0x800': 'A73',
++	'0x801': 'A53',
++	'0x802': 'A75',
++	'0x803': 'A55',
++	'0x804': 'A76',
++	'0x805': 'A55',
++	'0xd05': 'A55',
++	'0xd06': 'A55',
++	'0xd07': 'A57',
++	'0xd08': 'A72',
++	'0xd09': 'A73',
++	'0xd0a': 'A73',
++	'0xd0b': 'A76',
++	'0xd0c': 'A76',
++	'0xd0d': 'A77',
++	'0xd0e': 'A78',
++	'0xd40': 'X1',
++	'0xd41': 'A78C',
++	'0xd42': 'A78AE',
++	'0xd43': 'A65AE',
++	'0xd44': 'X2',
++	'0xd45': 'A510',
++	'0xd46': 'A510',
++	'0xd47': 'A710',
++	'0xd48': 'X3',
++	'0xd49': 'A715',
++	'0xd4a': 'X4',
++	'0xd4b': 'A520',
++	'0xd4c': 'A720'
++};
++var vendorMap = {
++	rockchip: 'Rockchip',
++	mediatek: 'MediaTek',
++	ipq40xx: 'Qualcomm',
++	ipq806x: 'Qualcomm',
++	ipq60xx: 'Qualcomm',
++	ipq53xx: 'Qualcomm',
++	ath79: 'Qualcomm',
++	bcm49xx: 'Broadcom',
++	bcm27xx: 'Broadcom',
++	brcm: 'Broadcom',
++	kirkwood: 'Marvell',
++	lantiq: 'Lantiq',
++	ramips: 'Ralink',
++	oxnas: 'Oxford',
++	sunxi: 'Allwinner',
++	tegra: 'NVIDIA',
++	gemini: 'Sirf',
++	ixp4xx: 'Intel',
++	mvebu: 'Marvell',
++	apm: 'APM',
++	ar71xx: 'Qualcomm',
++	zynq: 'Xilinx',
++	octeon: 'Cavium',
++	malta: 'MIPS'
++};
++var HIST_MAX = 120;
++/* polls between rescans of the cached sysfs node lists, see _nodes() */
++var NODE_RESCAN = 12;
+ return baseclass.extend({
+ 	title: _('System'),
+-
+-	load: function() {
++	load: function () {
++		var hwmons = this._probeHwmons();
+ 		return Promise.all([
+ 			L.resolveDefault(callSystemBoard(), {}),
+-			L.resolveDefault(callSystemInfo(), {}),
+-			L.resolveDefault(callLuciVersion(), { revision: _('unknown version'), branch: 'LuCI' }),
++			L.resolveDefault(callSystemInfo(), {}).then(
++				function (info) {
++					if (Array.isArray(info.load) && info.load[0] != null) {
++						if (!this._loadHist) this._loadHist = [];
++						this._loadHist.push(info.load[0] / 65535.0);
++						if (this._loadHist.length > HIST_MAX) this._loadHist.shift();
++					}
++					return info;
++				}.bind(this)
++			),
++			L.resolveDefault(callLuciVersion(), {
++				revision: _('unknown version'),
++				branch: 'LuCI'
++			}),
+ 			L.resolveDefault(callGetUnixtime(), 0),
+-			uci.load('system')
++			uci.load('system'),
++			L.resolveDefault(this.getTemperature(), null),
++			L.resolveDefault(this.getCpuUsage(), null),
++			L.resolveDefault(this.getCpuFreq(), null),
++			L.resolveDefault(this.getWifiTemp(hwmons), null),
++			L.resolveDefault(this.getEthTemp(hwmons), null)
+ 		]);
+ 	},
+-
+-	render: function(data) {
+-		var boardinfo   = data[0],
+-		    systeminfo  = data[1],
+-		    luciversion = data[2],
+-		    unixtime    = data[3];
+-
++	_readFs: function (path, def) {
++		return fs
++			.read(path)
++			.then(function (r) {
++				return typeof r === 'string' ? r : r && r.data != null ? r.data : def;
++			})
++			.catch(function () {
++				return def;
++			});
++	},
++	/* Indexes i < max for which pathFn(i) can be read. The list is cached,
++	 * so a poll reads only the nodes that exist; it is probed again every
++	 * NODE_RESCAN polls, or on the next poll after _dropNodes(key), so a
++	 * node that appears later (driver loaded, hwmon renumbered) is found. */
++	_nodes: function (key, max, pathFn) {
++		var self = this,
++			cache = (this._nodeCache = this._nodeCache || {});
++		if (cache[key] && cache[key].polls++ < NODE_RESCAN) return Promise.resolve(cache[key].list);
++		var reads = [];
++		for (var i = 0; i < max; i++) reads.push(this._readFs(pathFn(i), null));
++		return Promise.all(reads).then(function (r) {
++			var list = [];
++			for (var i = 0; i < r.length; i++) if (r[i] != null) list.push(i);
++			cache[key] = {list: list, polls: 0};
++			return list;
++		});
++	},
++	_dropNodes: function (key) {
++		if (this._nodeCache) delete this._nodeCache[key];
++	},
++	getCpuUsage: function () {
++		/* Per-core usage since the previous poll, from the cpuN lines of
++		 * /proc/stat. The counters are cumulative, so the first poll only
++		 * stores them and returns null. Cores that went offline drop out
++		 * of /proc/stat, and a core with no previous sample is skipped. */
++		var self = this;
++		return this._readFs('/proc/stat', '').then(function (s) {
++			if (!s) return null;
++			var cpuStats = {};
++			s.split('\n').forEach(function (line) {
++				var m = line.match(/^cpu(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/);
++				if (!m) return;
++				var v = m.slice(2).map(Number); /* user nice system idle iowait irq softirq steal */
++				/* active = everything except idle and iowait */
++				cpuStats[+m[1]] = {
++					total: v[0] + v[1] + v[2] + v[3] + v[4] + v[5] + v[6] + v[7],
++					active: v[0] + v[1] + v[2] + v[5] + v[6] + v[7]
++				};
++			});
++			var prev = self._prevCpuCores;
++			self._prevCpuCores = cpuStats;
++			if (!prev) return null;
++			var cores = [];
++			Object.keys(cpuStats)
++				.map(Number)
++				.sort(function (a, b) { return a - b; })
++				.forEach(function (idx) {
++					var p = prev[idx];
++					if (!p) return;
++					var dT = cpuStats[idx].total - p.total,
++						dA = cpuStats[idx].active - p.active;
++					cores.push({cpu: idx, value: dT > 0 ? Math.round((dA * 100) / dT) : 0});
++				});
++			return cores;
++		});
++	},
++	_parseCpuTopology: function () {
++		var self = this;
++		return this._readFs('/proc/cpuinfo', '').then(function (cpuinfo) {
++			var lines = cpuinfo.split('\n');
++			var partMap = {},
++				curProc = null,
++				procs = [],
++				cpuModel = '';
++			for (var i = 0; i < lines.length; i++) {
++				var m = lines[i].match(/^processor\s*:\s*(\d+)/);
++				if (m) {
++					curProc = parseInt(m[1]);
++					procs.push(curProc);
++					continue;
++				}
++				m = lines[i].match(/^CPU part\s*:\s*(0x[0-9a-f]+)/i);
++				if (m && curProc != null) {
++					partMap[curProc] = m[1];
++					continue;
++				}
++				m = lines[i].match(/^(?:cpu model|model name)\s*:\s*(.+)$/i);
++				if (m && !cpuModel) {
++					var model = m[1].trim().replace(/\s+V\d+(\.\d+)*.*$/, '');
++					model = model.replace(/\s+(?:processor|CPU)\s*$/i, '').trim();
++					if (model) cpuModel = model;
++				}
++			}
++			var labelFor = function (proc) {
++				var p = partMap[proc];
++				return p && knownParts[p] ? 'Cortex-' + knownParts[p] : null;
++			};
++			return self
++				._readFs('/sys/devices/system/cpu/cpu0/cpufreq/related_cpus', '')
++				.then(function (related) {
++					if (!related || !related.trim())
++						return self._readFs('/sys/devices/system/cpu/cpufreq/policy0/related_cpus', '');
++					return related;
++				})
++				.then(function (related) {
++					var cpuNums = related.match(/\d+/g);
++					var maxCpu = 0;
++					for (var n = 0; n < procs.length; n++) if (procs[n] > maxCpu) maxCpu = procs[n];
++					for (var k in partMap) {
++						var pn = parseInt(k);
++						if (pn > maxCpu) maxCpu = pn;
++					}
++					var cl0Next = cpuNums ? parseInt(cpuNums[cpuNums.length - 1]) + 1 : procs.length ? maxCpu + 1 : 0;
++					var coresFor = function (proc) {
++						if (!procs.length || !Object.keys(partMap).length) return procs.length;
++						var p = partMap[proc];
++						if (!p) return 0;
++						var c = 0;
++						for (var k in partMap) if (partMap[k] === p) c++;
++						return c;
++					};
++					var generic = cpuModel || null;
++					return {
++						labelFor: labelFor,
++						cl0Next: cl0Next,
++						clusters: [
++							{
++								cpu: 0,
++								label: labelFor(0) || generic || 'CPU',
++								hist: 0,
++								cores: coresFor(0)
++							}
++						].concat(
++							cl0Next in partMap
++								? [
++										{
++											cpu: cl0Next,
++											label: labelFor(cl0Next) || generic || 'CPU',
++											hist: 1,
++											cores: coresFor(cl0Next)
++										}
++									]
++								: []
++						)
++					};
++				});
++		});
++	},
++	getCpuFreq: function () {
++		var self = this;
++		var freqPath = function (i) {
++			return '/sys/devices/system/cpu/cpu' + i + '/cpufreq/scaling_cur_freq';
++		};
++		/* the topology does not change while the page is open: parse it once */
++		if (!this._topo) this._topo = this._parseCpuTopology();
++		return Promise.all([this._topo, this._nodes('cpufreq', 16, freqPath)]).then(function (r) {
++			var topo = r[0],
++				cpus = r[1];
++			return Promise.all(
++				cpus.map(function (i) {
++					return self._readFs(freqPath(i), null);
++				})
++			).then(function (results) {
++				var cpuFreqs = [];
++				for (var i = 0; i < results.length; i++) {
++					if (results[i] != null) cpuFreqs.push({cpu: cpus[i], freq: parseInt(results[i])});
++					else self._dropNodes('cpufreq');
++				}
++				var groups = [];
++				for (var i = 0; i < cpuFreqs.length; i++) {
++					var found = false;
++					for (var g = 0; g < groups.length; g++) {
++						if (groups[g].freq === cpuFreqs[i].freq) {
++							groups[g].cpus.push(cpuFreqs[i].cpu);
++							found = true;
++							break;
++						}
++					}
++					if (!found) groups.push({freq: cpuFreqs[i].freq, cpus: [cpuFreqs[i].cpu]});
++				}
++				var clusters = [];
++				for (var g = 0; g < groups.length; g++) {
++					var cpu0 = groups[g].cpus[0];
++					var label = topo.labelFor(cpu0);
++					if (!label) {
++						for (var c = 0; c < topo.clusters.length; c++) {
++							if (cpu0 >= topo.clusters[c].cpu) label = topo.clusters[c].label;
++						}
++					}
++					clusters.push({
++						freq: groups[g].freq,
++						label: label || 'Cluster ' + g,
++						hist: g,
++						cores: groups[g].cpus.length
++					});
++				}
++				if (!self._freqHist) self._freqHist = [[], [], [], []];
++				for (var i = 0; i < clusters.length; i++) {
++					if (i >= self._freqHist.length) self._freqHist.push([]);
++					var h = self._freqHist[i];
++					h.push(clusters[i].freq);
++					if (h.length > HIST_MAX) h.shift();
++				}
++				return {clusters: clusters, topo: topo};
++			});
++		});
++	},
++	getTemperature: function () {
++		var self = this;
++		var zonePath = function (i, f) {
++			return '/sys/class/thermal/thermal_zone' + i + '/' + f;
++		};
++		/* a zone's type does not change: read it once per zone */
++		var types = (this._zoneTypes = this._zoneTypes || {});
++		return this._nodes('thermal', 10, function (i) {
++			return zonePath(i, 'type');
++		}).then(function (list) {
++			return Promise.all(
++				list.map(function (i) {
++					return Promise.all([
++						types[i] != null ? types[i] : self._readFs(zonePath(i, 'type'), ''),
++						self._readFs(zonePath(i, 'temp'), null)
++					]).then(function (r) {
++						if (!r[0] || r[1] == null) {
++							delete types[i];
++							self._dropNodes('thermal');
++							return null;
++						}
++						types[i] = r[0];
++						return {type: r[0].trim(), temp: parseInt(r[1]) / 1000};
++					});
++				})
++			);
++		}).then(function (zones) {
++			var cpuTemps = [],
++				fallback = null;
++			for (var i = 0; i < zones.length; i++) {
++				if (!zones[i] || zones[i].temp == null || isNaN(zones[i].temp)) continue;
++				var t = zones[i].type.toLowerCase();
++				if (/cpu|core|package/.test(t)) cpuTemps.push(zones[i].temp);
++				else if (fallback == null) fallback = zones[i].temp;
++			}
++			var avg = cpuTemps.length
++				? cpuTemps.reduce(function (a, b) { return a + b; }, 0) / cpuTemps.length
++				: fallback;
++			if (avg == null) return null;
++			if (!self._tempHist) self._tempHist = [];
++			self._tempHist.push(avg);
++			if (self._tempHist.length > HIST_MAX) self._tempHist.shift();
++			return {avg: avg};
++		});
++	},
++	_probeHwmons: function () {
++		/* Returns [name, temp1_input] per hwmon index, ['', null] for the
++		 * ones that do not exist. The name is read on every poll, as an
++		 * index can be given to another device when a driver is reloaded. */
++		var self = this;
++		var hwmonPath = function (i, f) {
++			return '/sys/class/hwmon/hwmon' + i + '/' + f;
++		};
++		return this._nodes('hwmon', 16, function (i) {
++			return hwmonPath(i, 'name');
++		}).then(function (list) {
++			return Promise.all(
++				list.map(function (i) {
++					return Promise.all([self._readFs(hwmonPath(i, 'name'), null), self._readFs(hwmonPath(i, 'temp1_input'), null)]);
++				})
++			).then(function (r) {
++				var out = [];
++				for (var i = 0; i < 16; i++) out.push(['', null]);
++				for (var k = 0; k < r.length; k++) {
++					if (r[k][0] == null) self._dropNodes('hwmon');
++					else out[list[k]] = r[k];
++				}
++				return out;
++			});
++		});
++	},
++	_ethHwmonMap: function (hwmons) {
++		/* Map PHY hwmon indexes to interface names. Keying by MDIO bus is not
++		 * enough: several PHYs can share one bus (lan1 and wan on "mdio-bus"
++		 * on MT7986 boards).
++		 * 1. A netdev whose PHY was attached after it was registered has a
++		 *    "phydev" link, with the PHY's hwmon beneath it, e.g.
++		 *    /sys/class/net/wan/phydev/hwmon/hwmon2.
++		 * 2. DSA user ports attach their PHY before registration, so they get
++		 *    no "phydev" link; match the port's DT phy-handle against the
++		 *    phandle of the hwmon's PHY node instead.
++		 * rpcd checks the ACL again on the resolved path of a symlink, so the
++		 * /sys/firmware/devicetree paths need their own ACL entries. */
++		var readB64 = function (path) {
++			return L.resolveDefault(callFileReadB64(path, true), '');
++		};
++		return L.resolveDefault(fs.list('/sys/class/net'), []).then(function (ifaces) {
++			return Promise.all(
++				ifaces.map(function (ifc) {
++					return Promise.all([
++						L.resolveDefault(fs.list('/sys/class/net/' + ifc.name + '/phydev/hwmon'), []),
++						readB64('/sys/class/net/' + ifc.name + '/of_node/phy-handle')
++					]).then(function (r) {
++						return {
++							name: ifc.name,
++							hwmons: r[0]
++								.filter(function (h) {
++									return /^hwmon\d+$/.test(h.name);
++								})
++								.map(function (h) {
++									return parseInt(h.name.substr(5));
++								}),
++							phandle: r[1]
++						};
++					});
++				})
++			).then(function (ifs) {
++				var map = {},
++					byHandle = {};
++				ifs.forEach(function (i) {
++					i.hwmons.forEach(function (n) {
++						map[n] = i.name;
++					});
++					if (i.phandle) byHandle[i.phandle] = i.name;
++				});
++				var todo = hwmons.filter(function (n) {
++					return !map[n];
++				});
++				if (!todo.length || !Object.keys(byHandle).length) return map;
++				return Promise.all(
++					todo.map(function (n) {
++						return readB64('/sys/class/hwmon/hwmon' + n + '/device/of_node/phandle');
++					})
++				).then(function (handles) {
++					handles.forEach(function (ph, k) {
++						if (ph && byHandle[ph]) map[todo[k]] = byHandle[ph];
++					});
++					return map;
++				});
++			});
++		});
++	},
++	_ethRoles: function () {
++		/* Map ports to the network that uses them, for interfaces with only a
++		 * generic kernel name such as "eth1": either directly or as a VLAN on
++		 * the port (wan -> eth1.24), or as a port of the bridge the network
++		 * uses (lan -> br-lan -> eth0). The first network in config order wins,
++		 * so wan beats a wan6 on the same device. */
++		return L.resolveDefault(uci.load('network'), null).then(function () {
++			var base = function (dev) {
++					return String(dev).replace(/:.*$/, '').replace(/\.\d+$/, '');
++				},
++				bridges = {},
++				roles = {};
++			uci.sections('network', 'device').forEach(function (d) {
++				if (d.type === 'bridge' && d.name) bridges[d.name] = L.toArray(d.ports).map(base);
++			});
++			uci.sections('network', 'interface').forEach(function (i) {
++				if (!i.device || i.device.charAt(0) === '@') return;
++				var dev = base(i.device);
++				(bridges[dev] || [dev]).forEach(function (port) {
++					if (!roles[port]) roles[port] = i['.name'];
++				});
++			});
++			return roles;
++		});
++	},
++	getEthTemp: function (hwmons) {
++		var self = this;
++		return Promise.resolve(hwmons || this._probeHwmons()).then(function (list) {
++			var candidates = [];
++			for (var i = 0; i < list.length; i++) {
++				var name = (list[i][0] || '').trim(),
++					t = list[i][1] != null ? parseInt(list[i][1]) : null;
++				/* phylib PHY hwmons are named after the PHY device, "<bus>:<addr>" */
++				if (!/^.+:[0-9a-f]+$/.test(name) || t == null || t <= 0 || t > 150000) continue;
++				candidates.push({idx: i, name: name, temp: t / 1000});
++			}
++			if (!candidates.length) return null;
++			/* rebuild the map only when the set of PHY hwmons changes (NIC
++			 * hotplugged, driver rebound); a PHY with no interface attached
++			 * stays unmapped and is not shown */
++			var key = candidates
++				.map(function (c) {
++					return c.idx + '=' + c.name;
++				})
++				.join(' ');
++			var mapped =
++				self._ethMap && self._ethMapKey === key
++					? Promise.resolve(self._ethMap)
++					: self
++							._ethHwmonMap(
++								candidates.map(function (c) {
++									return c.idx;
++								})
++							)
++							.then(function (map) {
++								self._ethMap = map;
++								self._ethMapKey = key;
++								return map;
++							});
++			return mapped.then(function (map) {
++				var found = candidates.filter(function (c) {
++					return map[c.idx];
++				});
++				if (!found.length) return null;
++				/* carrier reads fail while the interface is down: no link either way */
++				return Promise.all([
++					self._ethRoles(),
++					Promise.all(
++						found.map(function (c) {
++							return self._readFs('/sys/class/net/' + map[c.idx] + '/carrier', '0');
++						})
++					)
++				]).then(function (r) {
++					var roles = r[0] || {},
++						carriers = r[1];
++					if (!self._ethTempHist) self._ethTempHist = {};
++					return found
++						.map(function (c, k) {
++							var ifname = map[c.idx],
++								h = (self._ethTempHist[ifname] = self._ethTempHist[ifname] || []);
++							h.push(c.temp);
++							if (h.length > HIST_MAX) h.shift();
++							/* the reading is the PHY's die temperature, present with
++							 * or without link, so say which it is */
++							/* a generic kernel name says nothing about the port:
++							 * show the network it serves instead */
++							var name = (/^eth\d+$/.test(ifname) && roles[ifname]) || ifname;
++							return {
++								ifname: ifname,
++								label:
++									name +
++									' PHY' +
++									(String(carriers[k]).trim() === '1' ? '' : ' (' + _('no link') + ')'),
++								temp: c.temp,
++								hist: h
++							};
++						})
++						.sort(function (a, b) {
++							return a.ifname < b.ifname ? -1 : a.ifname > b.ifname ? 1 : 0;
++						});
++				});
++			});
++		});
++	},
++	getWifiTemp: function (hwmons) {
++		var self = this;
++		var selfRecord = function (found) {
++			if (!found.length) return null;
++			found.sort(function (a, b) {
++				return a.phy - b.phy;
++			});
++			if (!self._wifiTempHist) self._wifiTempHist = [];
++			for (var i = 0; i < found.length; i++) {
++				if (!self._wifiTempHist[i]) self._wifiTempHist[i] = [];
++				self._wifiTempHist[i].push(found[i].temp);
++				if (self._wifiTempHist[i].length > HIST_MAX) self._wifiTempHist[i].shift();
++			}
++			return found;
++		};
++		return (hwmons || this._probeHwmons()).then(function (hwmons) {
++			var found = [],
++				seq = 0;
++			for (var i = 0; i < hwmons.length; i++) {
++				var name = (hwmons[i][0] || '').trim(),
++					t = hwmons[i][1] != null ? parseInt(hwmons[i][1]) : null;
++				if (!name || t == null || t <= 0 || t > 150000) continue;
++				var m = name.match(/^mt7[69]\w*?phy(\d+)$/);
++				if (m) found.push({phy: parseInt(m[1]), temp: t / 1000});
++				else if (name.match(/^ath\d+k_hwmon$/)) found.push({phy: seq++, temp: t / 1000});
++			}
++			if (found.length) return selfRecord(found);
++			var dprobes = [];
++			for (var p = 0; p < 4; p++)
++				dprobes.push(self._readFs('/sys/kernel/debug/ieee80211/phy' + p + '/mt76/temperature', null));
++			return Promise.all(dprobes).then(function (temps) {
++				var dfound = [];
++				for (var p = 0; p < temps.length; p++) {
++					var dt = temps[p] != null ? parseInt(temps[p]) : null;
++					if (dt != null && dt > 0 && dt < 150) dfound.push({phy: p, temp: dt});
++				}
++				return selfRecord(dfound);
++			});
++		});
++	},
++	_monotonePath: function (pts) {
++		if (pts.length < 2) return '';
++		if (pts.length === 2)
++			return (
++				'M' +
++				pts[0].x.toFixed(1) +
++				',' +
++				pts[0].y.toFixed(1) +
++				'L' +
++				pts[1].x.toFixed(1) +
++				',' +
++				pts[1].y.toFixed(1)
++			);
++		var n = pts.length;
++		var dxs = [],
++			dys = [],
++			ms = [];
++		for (var j = 0; j < n - 1; j++) {
++			dxs.push(pts[j + 1].x - pts[j].x);
++			dys.push(pts[j + 1].y - pts[j].y);
++			ms.push(dxs[j] ? dys[j] / dxs[j] : 0);
++		}
++		var ds = [ms[0]];
++		for (var j = 1; j < n - 1; j++) {
++			if (ms[j - 1] * ms[j] <= 0) ds.push(0);
++			else ds.push((ms[j - 1] + ms[j]) / 2);
++		}
++		ds.push(ms[n - 2]);
++		for (var j = 0; j < n - 1; j++) {
++			if (Math.abs(ms[j]) < 1e-6) {
++				ds[j] = 0;
++				ds[j + 1] = 0;
++			} else {
++				var a = ds[j] / ms[j],
++					b = ds[j + 1] / ms[j];
++				var s = a * a + b * b;
++				if (s > 9) {
++					var t = 3 / Math.sqrt(s);
++					ds[j] = t * a * ms[j];
++					ds[j + 1] = t * b * ms[j];
++				}
++			}
++		}
++		var d = 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
++		for (var j = 0; j < n - 1; j++) {
++			var dx = dxs[j] / 3;
++			d += 'C' + (pts[j].x + dx).toFixed(1) + ',' + (pts[j].y + ds[j] * dx).toFixed(1);
++			d += ' ' + (pts[j + 1].x - dx).toFixed(1) + ',' + (pts[j + 1].y - ds[j + 1] * dx).toFixed(1);
++			d += ' ' + pts[j + 1].x.toFixed(1) + ',' + pts[j + 1].y.toFixed(1);
++		}
++		return d;
++	},
++	_makeSparkline: function (hist, color) {
++		var w = 80,
++			h = 16;
++		var max = Math.max.apply(null, hist);
++		var min = Math.min.apply(null, hist);
++		var range = max - min || 1;
++		var pts = [];
++		for (var j = 0; j < hist.length; j++) {
++			pts.push({
++				x: (j / (hist.length - 1)) * w,
++				y: h - ((hist[j] - min) / range) * h
++			});
++		}
++		var d = this._monotonePath(pts);
++		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
++		svg.setAttribute('width', w);
++		svg.setAttribute('height', h);
++		svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
++		svg.style.verticalAlign = 'middle';
++		svg.style.marginLeft = '6px';
++		var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
++		path.setAttribute('fill', 'none');
++		path.setAttribute('stroke', color);
++		path.setAttribute('stroke-width', '1.5');
++		path.setAttribute('stroke-linecap', 'butt');
++		path.setAttribute('stroke-linejoin', 'miter');
++		path.setAttribute('d', d);
++		svg.appendChild(path);
++		return svg;
++	},
++	_tempTrend: function (hist) {
++		/* compare the last ~30 s with the ~30 s before (6 samples each at the
++		 * default 5 s poll); a 0.5 °C dead band keeps sensor jitter flat */
++		var n = Math.min(6, Math.floor(hist.length / 2));
++		if (n < 1) return '\u2192';
++		var mean = function (a) {
++			return a.reduce(function (x, y) { return x + y; }, 0) / a.length;
++		};
++		var diff = mean(hist.slice(-n)) - mean(hist.slice(-2 * n, -n));
++		return diff > 0.5 ? '\u2197' : diff < -0.5 ? '\u2198' : '\u2192';
++	},
++	_makeAreaChart: function (hist, color) {
++		var w = 90,
++			h = 28;
++		var max = Math.max.apply(null, hist);
++		var min = Math.min.apply(null, hist);
++		var range = max - min || 1;
++		var pts = [];
++		for (var j = 0; j < hist.length; j++) {
++			pts.push({
++				x: (j / (hist.length - 1)) * w,
++				y: h - ((hist[j] - min) / range) * h
++			});
++		}
++		var d = this._monotonePath(pts);
++		var fillD = d + 'L' + w.toFixed(1) + ',' + h.toFixed(1) + 'L0,' + h.toFixed(1) + 'Z';
++		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
++		svg.setAttribute('width', w);
++		svg.setAttribute('height', h);
++		svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
++		svg.style.verticalAlign = 'middle';
++		svg.style.marginLeft = '6px';
++		var area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
++		area.setAttribute('fill', color);
++		area.setAttribute('fill-opacity', '0.25');
++		area.setAttribute('stroke', 'none');
++		area.setAttribute('d', fillD);
++		svg.appendChild(area);
++		var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
++		path.setAttribute('fill', 'none');
++		path.setAttribute('stroke', color);
++		path.setAttribute('stroke-width', '1.5');
++		path.setAttribute('stroke-linecap', 'butt');
++		path.setAttribute('stroke-linejoin', 'miter');
++		path.setAttribute('d', d);
++		svg.appendChild(path);
++		return svg;
++	},
++	render: function (data) {
++		var boardinfo = data[0],
++			systeminfo = data[1],
++			luciversion = data[2],
++			unixtime = data[3],
++			temperature = data[5],
++			cpu_usage = data[6],
++			cpu_freq = data[7],
++			wifi_temp = data[8],
++			eth_temp = data[9];
++		var target = (boardinfo.release && boardinfo.release.target) || '';
++		var targetVendor = target.split('/')[0] || '';
++		var socName = vendorMap[targetVendor] || null;
+ 		luciversion = luciversion.branch + ' ' + luciversion.revision;
+-
+ 		var datestr = null;
+-
+ 		if (unixtime) {
+ 			var date = new Date(unixtime * 1000),
+ 				zn = uci.get('system', '@system[0]', 'zonename')?.replaceAll(' ', '_') || 'UTC',
+ 				ts = uci.get('system', '@system[0]', 'clock_timestyle') || 0,
+ 				hc = uci.get('system', '@system[0]', 'clock_hourcycle') || 0;
+-
+ 			datestr = new Intl.DateTimeFormat(undefined, {
+ 				dateStyle: 'medium',
+-				timeStyle: (ts == 0) ? 'long' : 'full',
+-				hourCycle: (hc == 0) ? undefined : hc,
++				timeStyle: ts == 0 ? 'long' : 'full',
++				hourCycle: hc == 0 ? undefined : hc,
+ 				timeZone: zn
+ 			}).format(date);
+ 		}
+-
+ 		var fields = [
+-			_('Hostname'),         boardinfo.hostname,
+-			_('Model'),            boardinfo.model,
+-			_('Architecture'),     boardinfo.system,
+-			_('Target Platform'),  (L.isObject(boardinfo.release) ? boardinfo.release.target : ''),
+-			_('Firmware Version'), (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || ''),
+-			_('Kernel Version'),   boardinfo.kernel,
+-			_('Local Time'),       datestr,
+-			_('Uptime'),           systeminfo.uptime ? '%t'.format(systeminfo.uptime) : null,
+-			_('Load Average'),     Array.isArray(systeminfo.load) ? '%.2f, %.2f, %.2f'.format(
+-				systeminfo.load[0] / 65535.0,
+-				systeminfo.load[1] / 65535.0,
+-				systeminfo.load[2] / 65535.0
+-			) : null
++			_('Hostname'),
++			boardinfo.hostname,
++			_('Model'),
++			boardinfo.model,
++			_('Architecture'),
++			socName ? socName + ' ' + boardinfo.system : boardinfo.system,
++			_('Target Platform'),
++			L.isObject(boardinfo.release) ? boardinfo.release.target : '',
++			_('Firmware Version'),
++			(L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || ''),
++			_('Kernel Version'),
++			boardinfo.kernel,
++			_('Local Time'),
++			datestr,
++			_('Uptime'),
++			systeminfo.uptime ? '%t'.format(systeminfo.uptime) : null,
++			_('Load Average'),
++			Array.isArray(systeminfo.load)
++				? '%.2f, %.2f, %.2f'.format(
++						systeminfo.load[0] / 65535.0,
++						systeminfo.load[1] / 65535.0,
++						systeminfo.load[2] / 65535.0
++					)
++				: null
+ 		];
+-
+-		var table = E('table', { 'class': 'table' });
+-
++		var freqClusters = cpu_freq && cpu_freq.clusters && cpu_freq.clusters.length ? cpu_freq.clusters : [];
++		var tempVal = temperature && temperature.avg != null ? temperature.avg : null;
++		var freq0 = freqClusters[0] ? freqClusters[0].freq : null;
++		var freq1 = freqClusters[1] ? freqClusters[1].freq : null;
++		var self = this;
++		var fmtFreq = function (f) {
++			return f >= 1000000
++				? (f / 1000000).toFixed(3).replace(/\.?0+$/, '') + ' GHz'
++				: Math.round(f / 1000) + ' MHz';
++		};
++		var fmtTemp = function (t) {
++			return '%d\u00b0C'.format(Math.round(t));
++		};
++		var buildClusterSpans = function (data, formatter, colorFn) {
++			var container = E('span', {
++				style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5em 2em'
++			});
++			for (var i = 0; i < data.length; i++) {
++				var span = E('span', {
++					style: 'display:inline-block; white-space:nowrap; min-width:9.5em'
++				});
++				span.appendChild(document.createTextNode(data[i].label ? data[i].label + ': ' + formatter(data[i].value) : formatter(data[i].value)));
++				if (data[i].hist && data[i].hist.length >= 2)
++					span.appendChild(self._makeAreaChart(data[i].hist, colorFn(data[i].hist)));
++				container.appendChild(span);
++			}
++			return container;
++		};
++		if (freqClusters.length > 0) {
++			var freqData = freqClusters.map(function (cl, i) {
++				var label = cl.cores > 1 ? cl.label + ' (' + cl.cores + '\u00d7)' : cl.label;
++				var hist = self._freqHist && self._freqHist[i] ? self._freqHist[i] : null;
++				if (hist && hist.length > 1 && !hist.some(function (freq) { return freq !== hist[0]; }))
++					hist = null;
++				return {
++					label: label,
++					value: cl.freq,
++					hist: hist
++				};
++			});
++			fields.push(
++				_('CPU Frequency'),
++				buildClusterSpans(freqData, fmtFreq, function () {
++					return '#5bc0de';
++				})
++			);
++		}
++		/* Per-core usage: core number, a small bar and the percentage.
++		 * The cores wrap onto further lines on narrow screens. Unlike
++		 * CPU frequency, there is no history graph. */
++		if (cpu_usage && cpu_usage.length) {
++			var coreBox = E('span', {
++				style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4em 1.5em'
++			});
++			cpu_usage.forEach(function (c) {
++				/* red above 70 %, orange above 30 %, green otherwise */
++				var color = c.value > 70 ? '#e44' : c.value > 30 ? '#ea5' : '#4c4';
++				coreBox.appendChild(
++					E('span', {style: 'display:inline-flex;align-items:center;gap:.4em;white-space:nowrap'}, [
++						E('span', {style: 'opacity:.7;min-width:1.2em;text-align:right'}, [String(c.cpu)]),
++						E('span', {
++							style: 'display:inline-block;width:3.5em;height:.6em;border-radius:2px;' +
++								'background:rgba(128,128,128,.25);overflow:hidden'
++						}, [
++							E('span', {
++								style: 'display:block;height:100%;width:' + c.value + '%;background:' + color
++							})
++						]),
++						E('span', {style: 'min-width:3em'}, ['%d %%'.format(c.value)])
++					])
++				);
++			});
++			fields.push(_('CPU Usage'), coreBox);
++		}
++		/* temperature rows: reading, coloured trend arrow and average over the kept history */
++		var buildTempSpans = function (data) {
++			var container = E('span', {
++				style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5em 2em'
++			});
++			data.forEach(function (d) {
++				var h = d.hist && d.hist.length >= 2 ? d.hist : null;
++				var span = E('span', {style: 'display:inline-block; white-space:nowrap; min-width:9.5em'});
++				span.appendChild(document.createTextNode((d.label ? d.label + ': ' : '') + fmtTemp(d.value)));
++				if (h) {
++					var avg = h.reduce(function (a, b) { return a + b; }, 0) / h.length;
++					/* arrow coloured by the current reading: green below 60 °C, orange from 60 °C */
++					span.appendChild(document.createTextNode(' '));
++					span.appendChild(
++						E('span', {style: 'color:' + (d.value >= 60 ? '#f60' : '#4c4')}, [self._tempTrend(h)])
++					);
++					span.appendChild(document.createTextNode(' (' + _('avg') + ' ' + fmtTemp(avg) + ')'));
++				}
++				container.appendChild(span);
++			});
++			return container;
++		};
++		if (tempVal != null)
++			fields.push(_('CPU Temperature'), buildTempSpans([{label: '', value: tempVal, hist: self._tempHist}]));
++		if (wifi_temp && wifi_temp.length)
++			fields.push(
++				_('WiFi Temperature'),
++				buildTempSpans(
++					wifi_temp.map(function (w, i) {
++						return {label: 'phy' + w.phy, value: w.temp, hist: self._wifiTempHist && self._wifiTempHist[i]};
++					})
++				)
++			);
++		if (eth_temp && eth_temp.length)
++			fields.push(
++				_('Ethernet Temperature'),
++				buildTempSpans(
++					eth_temp.map(function (e) {
++						return {label: e.label, value: e.temp, hist: e.hist};
++					})
++				)
++			);
++		var table = E('table', {class: 'table'});
+ 		for (var i = 0; i < fields.length; i += 2) {
+-			table.appendChild(E('tr', { 'class': 'tr' }, [
+-				E('td', { 'class': 'td left', 'width': '33%' }, [ fields[i] ]),
+-				E('td', { 'class': 'td left' }, [ (fields[i + 1] != null) ? fields[i + 1] : '?' ])
+-			]));
++			table.appendChild(
++				E('tr', {class: 'tr'}, [
++					E('td', {class: 'td left', width: '33%'}, [fields[i]]),
++					E('td', {class: 'td left'}, [fields[i + 1] != null ? fields[i + 1] : '?'])
++				])
++			);
+ 		}
+-
++		this._addSparkline(
++			table,
++			_('Load Average'),
++			this._loadHist,
++			this._loadHist && this._loadHist.length
++				? this._loadHist[this._loadHist.length - 1] > 2
++					? '#e44'
++					: this._loadHist[this._loadHist.length - 1] > 1
++						? '#ea5'
++						: '#4c4'
++				: '#888',
++			'area'
++		);
+ 		return table;
++	},
++	_addSparkline: function (table, label, hist, color, type) {
++		if (!hist || hist.length < 2) return;
++		var rows = table.rows;
++		for (var i = 0; i < rows.length; i++) {
++			if (rows[i].cells[0] && rows[i].cells[0].textContent == label) {
++				rows[i].cells[1].appendChild(document.createTextNode(' '));
++				rows[i].cells[1].appendChild(
++					type == 'area' ? this._makeAreaChart(hist, color) : this._makeSparkline(hist, color)
++				);
++				return;
++			}
++		}
+ 	}
+ });
+diff --git a/htdocs/luci-static/resources/view/status/include/20_memory.js b/htdocs/luci-static/resources/view/status/include/20_memory.js
+index 0a885c0..e11f8e4 100644
+--- a/htdocs/luci-static/resources/view/status/include/20_memory.js
++++ b/htdocs/luci-static/resources/view/status/include/20_memory.js
+@@ -7,17 +7,26 @@ var callSystemInfo = rpc.declare({
+ 	method: 'info'
+ });
+ 
+-function progressbar(value, max, byte) {
++function progressbar(value, max, byte, colored) {
+ 	var vn = parseInt(value) || 0,
+ 	    mn = parseInt(max) || 100,
+ 	    fv = byte ? String.format('%1024.2mB', value) : value,
+ 	    fm = byte ? String.format('%1024.2mB', max) : max,
+ 	    pc = Math.floor((100 / mn) * vn);
++	var barColor;
++
++	if (colored === 'invert')
++		barColor = pc < 20 ? '#d9534f' : pc < 50 ? '#f0ad4e' : '#5bc0de';
++	else if (colored)
++		barColor = pc > 80 ? '#d9534f' : pc > 50 ? '#f0ad4e' : '#5bc0de';
++	else
++		barColor = '#5bc0de';
+ 
+ 	return E('div', {
+ 		'class': 'cbi-progressbar',
+-		'title': '%s / %s (%d%%)'.format(fv, fm, pc)
+-	}, E('div', { 'style': 'width:%.2f%%'.format(pc) }));
++		'title': '%s / %s (%d%%)'.format(fv, fm, pc),
++		'style': 'font-size:var(--fs-type-lg)'
++	}, E('div', { 'style': 'width:%.2f%%;background:%s'.format(pc, barColor) }));
+ }
+ 
+ return baseclass.extend({
+@@ -33,7 +42,7 @@ return baseclass.extend({
+ 
+ 		var fields = [
+ 			_('Total Available'), (mem.available) ? mem.available : (mem.total && mem.free && mem.buffered) ? mem.free + mem.buffered : null, mem.total,
+-			_('Used'),            (mem.total && mem.free) ? (mem.total - mem.free) : null, mem.total,
++			_('Used'),            (mem.total && mem.available) ? (mem.total - mem.available) : (mem.total && mem.free) ? (mem.total - mem.free) : null, mem.total,
+ 		];
+ 
+ 		if (mem.buffered)
+@@ -48,10 +57,20 @@ return baseclass.extend({
+ 		var table = E('table', { 'class': 'table' });
+ 
+ 		for (var i = 0; i < fields.length; i += 3) {
++			var label = fields[i];
++			var colorMode;
++
++			if (label === _('Used') || label === _('Buffered') || label === _('Cached'))
++				colorMode = true;
++			else if (label === _('Total Available') || label === _('Swap free'))
++				colorMode = 'invert';
++			else
++				colorMode = false;
++
+ 			table.appendChild(E('tr', { 'class': 'tr' }, [
+-				E('td', { 'class': 'td left', 'width': '33%' }, [ fields[i] ]),
++				E('td', { 'class': 'td left', 'width': '33%' }, [ label ]),
+ 				E('td', { 'class': 'td left' }, [
+-					(fields[i + 1] != null) ? progressbar(fields[i + 1], fields[i + 2], true) : '?'
++					(fields[i + 1] != null) ? progressbar(fields[i + 1], fields[i + 2], true, colorMode) : '?'
+ 				])
+ 			]));
+ 		}
+diff --git a/htdocs/luci-static/resources/view/status/include/25_storage.js b/htdocs/luci-static/resources/view/status/include/25_storage.js
+index 60661f6..9f9b5c4 100644
+--- a/htdocs/luci-static/resources/view/status/include/25_storage.js
++++ b/htdocs/luci-static/resources/view/status/include/25_storage.js
+@@ -21,17 +21,19 @@ var MountSkipList = [
+ 	"/",
+ ]
+ 
+-function progressbar(value, max, byte) {
++function progressbar(value, max, byte, colored) {
+ 	var vn = parseInt(value) || 0,
+ 	    mn = parseInt(max) || 100,
+ 	    fv = byte ? String.format('%1024.2mB', value) : value,
+ 	    fm = byte ? String.format('%1024.2mB', max) : max,
+ 	    pc = Math.floor((100 / mn) * vn);
++	var barColor = colored ? (pc > 80 ? '#d9534f' : pc > 50 ? '#f0ad4e' : '#5bc0de') : '#5bc0de';
+ 
+ 	return E('div', {
+ 		'class': 'cbi-progressbar',
+-		'title': '%s / %s (%d%%)'.format(fv, fm, pc)
+-	}, E('div', { 'style': 'width:%.2f%%'.format(pc) }));
++		'title': '%s / %s (%d%%)'.format(fv, fm, pc),
++		'style': 'font-size:var(--fs-type-lg)'
++	}, E('div', { 'style': 'width:%.2f%%;background:%s'.format(pc, barColor) }));
+ }
+ 
+ return baseclass.extend({
+@@ -77,7 +79,7 @@ return baseclass.extend({
+ 			table.appendChild(E('tr', { 'class': 'tr' }, [
+ 				E('td', { 'class': 'td left', 'width': '33%' }, [ key ]),
+ 				E('td', { 'class': 'td left' }, [
+-					(fields[key].used != null) ? progressbar(fields[key].used, fields[key].size, true) : '?'
++					(fields[key].used != null) ? progressbar(fields[key].used, fields[key].size, true, true) : '?'
+ 				])
+ 			]));
+ 		});
+diff --git a/htdocs/luci-static/resources/view/status/include/29_ports.js b/htdocs/luci-static/resources/view/status/include/29_ports.js
+index 9490990..ae5d8e5 100644
+--- a/htdocs/luci-static/resources/view/status/include/29_ports.js
++++ b/htdocs/luci-static/resources/view/status/include/29_ports.js
+@@ -373,6 +373,29 @@ function renderNetworksTooltip(pmap) {
+ 
+ return baseclass.extend({
+ 	title: _('Port status'),
++	_fmtBytes(bytes) {
++		if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + ' GB/s';
++		if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB/s';
++		if (bytes >= 1024) return (bytes / 1024).toFixed(0) + ' KB/s';
++		return Math.round(bytes) + ' B/s';
++	},
++	_parseNetDev(raw) {
++		var ifaces = {};
++		var lines = raw.split('\n');
++
++		for (var i = 2; i < lines.length; i++) {
++			var parts = lines[i].trim().split(/[\s:]+/);
++			if (parts.length < 10)
++				continue;
++
++			ifaces[parts[0]] = {
++				rx: parseInt(parts[1]),
++				tx: parseInt(parts[9])
++			};
++		}
++
++		return ifaces;
++	},
+ 
+ 	load() {
+ 		return Promise.all([
+@@ -380,7 +403,8 @@ return baseclass.extend({
+ 			L.resolveDefault(fs.read('/etc/board.json'), '{}'),
+ 			firewall.getZones(),
+ 			network.getNetworks(),
+-			uci.load('network')
++			uci.load('network'),
++			fs.trimmed('/proc/net/dev').catch(function() { return ''; })
+ 		]).then((data) => {
+ 			/* Get all known port names from builtin ports or board.json */
+ 			const builtinPorts = data[0] || [];
+@@ -419,6 +443,29 @@ return baseclass.extend({
+ 						pseMap[r.name] = r.pse;
+ 				});
+ 				data.push(pseMap);
++
++				var ifaces = this._parseNetDev(data[5] || '');
++				var now = Date.now();
++				var prev = this._prevNetDev;
++				this._prevNetDev = { ts: now, ifaces: ifaces };
++				var rates = {};
++
++				for (var name in ifaces) {
++					if (!prev || !prev.ifaces[name])
++						continue;
++
++					var dt = (now - prev.ts) / 1000;
++					if (dt <= 0)
++						continue;
++
++					var rxDelta = ifaces[name].rx - prev.ifaces[name].rx;
++					var txDelta = ifaces[name].tx - prev.ifaces[name].tx;
++					if (rxDelta < 0) rxDelta = 0;
++					if (txDelta < 0) txDelta = 0;
++					rates[name] = { rx: rxDelta / dt, tx: txDelta / dt };
++				}
++
++				data.push(rates);
+ 				return data;
+ 			});
+ 		});
+@@ -430,7 +477,8 @@ return baseclass.extend({
+ 
+ 		const board = JSON.parse(data[1]),
+ 		      port_map = buildInterfaceMapping(data[2], data[3]),
+-		      pseMap = data[5] || {};
++			  pseMap = data[6] || {},
++			  rates = data[7] || {};
+ 		let known_ports = [];
+ 
+ 		if (Array.isArray(data[0]) && data[0].length > 0) {
+@@ -466,6 +514,8 @@ return baseclass.extend({
+ 			return L.naturalCompare(a.device, b.device);
+ 		});
+ 
++		var self = this;
++
+ 		return E('div', { 'style': 'display:grid;grid-template-columns:repeat(auto-fit, minmax(70px, 1fr));margin-bottom:1em' }, known_ports.map(function(port) {
+ 			const speed = port.netdev.getSpeed();
+ 			const duplex = port.netdev.getDuplex();
+@@ -484,11 +534,23 @@ return baseclass.extend({
+ 				portIcon = carrier ? 'up' : 'down';
+ 			}
+ 
+-			const statsContent = [
+-				'\u25b2\u202f%1024.1mB'.format(port.netdev.getTXBytes()),
+-				E('br'),
+-				'\u25bc\u202f%1024.1mB'.format(port.netdev.getRXBytes())
+-			];
++			const statsContent = [];
++			var rate = rates[port.netdev.getName()];
++
++			if (rate && (rate.rx > 0 || rate.tx > 0)) {
++				statsContent.push(E('div', { 'style': 'line-height:1.3' }, [
++					E('div', { 'style': 'font-weight:bold;margin-bottom:1px' }, 'Actual'),
++					E('div', {}, 'RX\u202f' + self._fmtBytes(rate.rx)),
++					E('div', {}, 'TX\u202f' + self._fmtBytes(rate.tx))
++				]));
++				statsContent.push(E('br'));
++			}
++
++			statsContent.push(E('div', { 'style': 'line-height:1.3' }, [
++				E('div', { 'style': 'font-weight:bold;margin-bottom:1px' }, 'Total'),
++				E('div', {}, 'RX\u202f%1024.1mB'.format(port.netdev.getRXBytes())),
++				E('div', {}, 'TX\u202f%1024.1mB'.format(port.netdev.getTXBytes()))
++			]));
+ 
+ 			if (psePower) {
+ 				statsContent.push(E('br'));
+diff --git a/htdocs/luci-static/resources/view/status/include/30_network.js b/htdocs/luci-static/resources/view/status/include/30_network.js
+index 9bff395..cffb105 100644
+--- a/htdocs/luci-static/resources/view/status/include/30_network.js
++++ b/htdocs/luci-static/resources/view/status/include/30_network.js
+@@ -14,17 +14,19 @@ const callOdhcp6cStats = rpc.declare({
+ 	expect: { '': {} },
+ });
+ 
+-function progressbar(value, max, byte) {
++function progressbar(value, max, byte, colored) {
+ 	const vn = parseInt(value) || 0;
+ 	const mn = parseInt(max) || 100;
+ 	const fv = byte ? String.format('%1024.2mB', value) : value;
+ 	const fm = byte ? String.format('%1024.2mB', max) : max;
+ 	const pc = Math.floor((100 / mn) * vn);
++	const barColor = colored ? (pc > 80 ? '#d9534f' : pc > 50 ? '#f0ad4e' : '#5bc0de') : '#5bc0de';
+ 
+ 	return E('div', {
+ 		'class': 'cbi-progressbar',
+-		'title': '%s / %s (%d%%)'.format(fv, fm, pc)
+-	}, E('div', { 'style': 'width:%.2f%%'.format(pc) }));
++		'title': '%s / %s (%d%%)'.format(fv, fm, pc),
++		'style': 'font-size:var(--fs-type-lg)'
++	}, E('div', { 'style': 'width:%.2f%%;background:%s'.format(pc, barColor) }));
+ }
+ 
+ function renderbox(ifc, ipv6, dhcpv6_stats) {
+@@ -100,7 +102,7 @@ return baseclass.extend({
+ 			ctstatus.appendChild(E('tr', { 'class': 'tr' }, [
+ 				E('td', { 'class': 'td left', 'width': '33%' }, [ label ]),
+ 				E('td', { 'class': 'td left' }, [
+-					(value != null) ? progressbar(value, ct_max) : '?'
++					(value != null) ? progressbar(value, ct_max, false, true) : '?'
+ 				])
+ 			]));
+ 		}
+diff --git a/htdocs/luci-static/resources/view/status/include/60_wifi.js b/htdocs/luci-static/resources/view/status/include/60_wifi.js
+index da16169..f4978e6 100644
+--- a/htdocs/luci-static/resources/view/status/include/60_wifi.js
++++ b/htdocs/luci-static/resources/view/status/include/60_wifi.js
+@@ -9,6 +9,12 @@
+ 
+ return baseclass.extend({
+ 	title: _('Wireless'),
++	_fmtBytes(bytes) {
++		if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + ' GB/s';
++		if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB/s';
++		if (bytes >= 1024) return (bytes / 1024).toFixed(0) + ' KB/s';
++		return Math.round(bytes) + ' B/s';
++	},
+ 
+ 	WPSTranslateTbl: {
+ 		Disabled: _('Disabled'),
+@@ -184,6 +190,7 @@ return baseclass.extend({
+ 					_('Country Code'), coco ? '%s'.format(coco) : null,
+ 					_('Noise'), noise ? '%.2f %s'.format(noise, _('dBm')) : null,
+ 					_('TX Power'), tx_power ? '%.2f %s'.format(tx_power, _('dBm')): null,
++					_('Throughput'), radio._throughput ? ('\u25bc\u202f' + this._fmtBytes(radio._throughput.rx) + '  \u25b2\u202f' + this._fmtBytes(radio._throughput.tx)) : null,
+ 				]),
+ 				E('div', {}, badges)
+ 			])
+@@ -201,6 +208,7 @@ return baseclass.extend({
+ 			this.callSessionAccess('access-group', 'luci-mod-status-index-wifi', 'write'),
+ 			firewall.getZones(),
+ 			L.hasSystemFeature('wifi') ? L.resolveDefault(uci.load('wireless')) : L.resolveDefault(),
++			fs.trimmed('/proc/net/dev').catch(function() { return ''; }),
+ 		]).then(L.bind(data => {
+ 			const tasks = [];
+ 			const radios_networks_hints = data[1];
+@@ -221,6 +229,52 @@ return baseclass.extend({
+ 			}
+ 
+ 			return Promise.all(tasks).then(() => {
++				const radios = data[0];
++				const nets = data[1];
++				const lines = (data[7] || '').split('\n');
++				const now = Date.now();
++				const ifaces = {};
++
++				for (let k = 2; k < lines.length; k++) {
++					const parts = lines[k].trim().split(/[\s:]+/);
++					if (parts.length < 10)
++						continue;
++
++					ifaces[parts[0]] = { rx: parseInt(parts[1]), tx: parseInt(parts[9]) };
++				}
++
++				const prev = this._prevWifiNetDev;
++				this._prevWifiNetDev = { ts: now, ifaces: ifaces };
++
++				for (const radio of radios) {
++					const rname = radio.getName();
++					const rNets = nets.filter(net => net.getWifiDeviceName() == rname);
++					let rxTotal = 0, txTotal = 0;
++
++					for (const net of rNets) {
++						const ifname = net.getIfname();
++						if (!ifaces[ifname] || !prev)
++							continue;
++
++						const prevIf = prev.ifaces[ifname];
++						if (!prevIf)
++							continue;
++
++						const dt = (now - prev.ts) / 1000;
++						if (dt <= 0)
++							continue;
++
++						let rxDelta = ifaces[ifname].rx - prevIf.rx;
++						let txDelta = ifaces[ifname].tx - prevIf.tx;
++						if (rxDelta < 0) rxDelta = 0;
++						if (txDelta < 0) txDelta = 0;
++						rxTotal += rxDelta / dt;
++						txTotal += txDelta / dt;
++					}
++
++					radio._throughput = { rx: rxTotal, tx: txTotal };
++				}
++
+ 				return data;
+ 			});
+ 		}, this));
+diff --git a/root/usr/share/rpcd/acl.d/luci-mod-status-index.json b/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
+index b3f2cef..0100732 100644
+--- a/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
++++ b/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
+@@ -3,10 +3,37 @@
+ 		"description": "Grant access to main status display",
+ 		"read": {
+ 			"file": {
+-				"/etc/board.json": [ "read" ],
+-				"/proc/sys/net/netfilter/nf_conntrack_count": [ "read" ],
+-				"/proc/sys/net/netfilter/nf_conntrack_max": [ "read" ],
+-				"/www/luci-static/resources/view/status/include": [ "list" ]
++			"/etc/board.json": [ "read" ],
++			"/proc/sys/net/netfilter/nf_conntrack_count": [ "read" ],
++			"/proc/sys/net/netfilter/nf_conntrack_max": [ "read" ],
++			"/www/luci-static/resources/view/status/include": [ "list" ],
++			"/proc/stat": [ "read" ],
++			"/proc/net/dev": [ "read" ],
++			"/proc/*/net/dev": [ "read" ],
++			"/proc/net/nf_conntrack": [ "read" ],
++			"/proc/*/net/nf_conntrack": [ "read" ],
++			"/proc/cpuinfo": [ "read" ],
++			"/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq": [ "read" ],
++			"/sys/devices/system/cpu/cpu*/cpufreq/related_cpus": [ "read" ],
++			"/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq": [ "read" ],
++			"/sys/devices/system/cpu/cpufreq/policy*/related_cpus": [ "read" ],
++			"/sys/class/thermal": [ "list" ],
++			"/sys/devices/virtual/thermal": [ "list" ],
++			"/sys/class/thermal/thermal_zone*/temp": [ "read" ],
++			"/sys/class/thermal/thermal_zone*/type": [ "read" ],
++			"/sys/devices/virtual/thermal/thermal_zone*/temp": [ "read" ],
++			"/sys/devices/virtual/thermal/thermal_zone*/type": [ "read" ],
++			"/sys/class/hwmon/hwmon*/name": [ "read" ],
++			"/sys/class/hwmon/hwmon*/temp1_input": [ "read" ],
++			"/sys/class/hwmon/hwmon*/device/of_node/phandle": [ "read" ],
++			"/sys/class/net/*/of_node/phy-handle": [ "read" ],
++			"/sys/class/net/*/carrier": [ "read" ],
++			"/sys/firmware/devicetree/base/*/phandle": [ "read" ],
++			"/sys/firmware/devicetree/base/*/phy-handle": [ "read" ],
++			"/sys/devices/*/net/*/carrier": [ "read" ],
++			"/sys/devices/platform/*/hwmon*/name": [ "read" ],
++			"/sys/devices/platform/*/hwmon*/temp1_input": [ "read" ],
++			"/sys/kernel/debug/ieee80211/*/mt76/temperature": [ "read" ]
+ 			},
+ 			"ubus": {
+ 				"luci": [ "getVersion", "getUnixtime", "getOdhcp6cStats" ],

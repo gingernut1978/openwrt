@@ -1,0 +1,32 @@
+From: Andrew Sim
+Subject: [PATCH] luci-mod-network: expose hostapd RSSI controls
+
+Local LuCI changes, kept as a patch so feeds update stays a fast-forward.
+Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods").
+---
+diff --git a/htdocs/luci-static/resources/view/network/wireless.js b/htdocs/luci-static/resources/view/network/wireless.js
+index 52143f8..7230bfa 100644
+--- a/htdocs/luci-static/resources/view/network/wireless.js
++++ b/htdocs/luci-static/resources/view/network/wireless.js
+@@ -1063,6 +1063,21 @@ return view.extend({
+ 					o.placeholder = 100;
+ 					o.rmempty = true;
+ 
++					o = ss.taboption('advanced', form.Value, 'rssi_reject_assoc_rssi', _('Association RSSI threshold'), _('Reject new associations when the client signal is weaker than this value. Allowed range: -90 to -60 dBm. This is based on a single received frame and may reject valid clients; intended mainly for testing. Default 0 disables rejection.'));
++					o.datatype = 'or(range(-90,-60),"0")';
++					o.placeholder = 0;
++					o.rmempty = true;
++
++					o = ss.taboption('advanced', form.Value, 'rssi_reject_assoc_timeout', _('Association RSSI rejection timeout'), _('Retry delay in seconds for clients that do not meet the RSSI threshold. Allowed range: 0 to 255; default 30.'));
++					o.datatype = 'range(0,255)';
++					o.placeholder = 30;
++					o.rmempty = true;
++
++					o = ss.taboption('advanced', form.Value, 'rssi_ignore_probe_request', _('Ignore probe requests below RSSI'), _('Ignore probe requests when the client signal is weaker than this value. Allowed range: -90 to -60 dBm; default 0 disables filtering.'));
++					o.datatype = 'or(range(-90,-60),"0")';
++					o.placeholder = 0;
++					o.rmempty = true;
++
+ 					o = ss.taboption('advanced', form.Flag, 'rxldpc', _('Rx LDPC'), _('Low-Density Parity-Check'));
+ 					o.default = '1';
+ 
