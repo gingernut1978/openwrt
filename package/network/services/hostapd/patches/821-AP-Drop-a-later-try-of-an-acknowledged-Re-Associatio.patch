@@ -114,7 +114,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CONFIG_MBO
  	sta->auth_rssi = rssi;
  #endif /* CONFIG_MBO */
-@@ -7714,6 +7768,14 @@ static void handle_assoc(struct hostapd_
+@@ -7707,6 +7761,14 @@ static void handle_assoc(struct hostapd_
  			       seq_ctrl);
  		return;
  	}
@@ -129,7 +129,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	sta->last_seq_ctrl = seq_ctrl;
  	sta->last_subtype = reassoc ? WLAN_FC_STYPE_REASSOC_REQ :
  		WLAN_FC_STYPE_ASSOC_REQ;
-@@ -8946,6 +9008,8 @@ static void handle_assoc_cb(struct hosta
+@@ -8939,6 +9001,8 @@ static void handle_assoc_cb(struct hosta
  	else
  		status = le_to_host16(mgmt->u.assoc_resp.status_code);
  

@@ -66,7 +66,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return;
  
  fail:
-@@ -6267,7 +6267,7 @@ skip_wpa_ies:
+@@ -6263,7 +6263,7 @@ skip_wpa_ies:
  			goto out;
  		}
  
@@ -75,7 +75,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  					  channel_width_to_int(ci.chanwidth),
  					  ci.seg1_idx, &tx_chanwidth,
  					  &tx_seg1_idx) < 0) {
-@@ -9337,7 +9337,8 @@ skip_update:
+@@ -9330,7 +9330,8 @@ skip_update:
  				hapd, mgmt->da,
  				wpabuf_head(sta->pending_eapol_rx->buf),
  				wpabuf_len(sta->pending_eapol_rx->buf),

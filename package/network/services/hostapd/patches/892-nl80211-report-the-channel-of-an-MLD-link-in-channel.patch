@@ -30,7 +30,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static inline int
 --- a/src/ap/hostapd.h
 +++ b/src/ap/hostapd.h
-@@ -1107,6 +1107,15 @@ static inline bool hostapd_mld_is_first_
+@@ -1105,6 +1105,15 @@ static inline bool hostapd_mld_is_first_
  
  #endif /* CONFIG_IEEE80211BE */
  

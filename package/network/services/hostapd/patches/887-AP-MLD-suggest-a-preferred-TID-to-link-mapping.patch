@@ -63,7 +63,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	char *ctrl_interface; /* Directory for UNIX domain sockets */
 --- a/src/ap/ieee802_11.c
 +++ b/src/ap/ieee802_11.c
-@@ -7043,6 +7043,7 @@ static u16 send_assoc_resp(struct hostap
+@@ -7036,6 +7036,7 @@ static u16 send_assoc_resp(struct hostap
  		if (ap_sta_is_mld(hapd, sta)) {
  			buflen += hostapd_eid_eht_ml_tid_to_link_map_len(hapd);
  			buflen += hostapd_eid_eht_ml_assoc_len(hapd, sta);

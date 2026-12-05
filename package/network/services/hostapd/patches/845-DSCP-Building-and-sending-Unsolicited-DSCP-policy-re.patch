@@ -195,7 +195,7 @@ Signed-off-by: Aishwarya R <aishwarya.r@oss.qualcomm.com>
  };
 --- a/src/ap/ieee802_11.c
 +++ b/src/ap/ieee802_11.c
-@@ -9264,6 +9264,27 @@ skip_update:
+@@ -9257,6 +9257,27 @@ skip_update:
  		sta->pending_eapol_rx = NULL;
  	}
  

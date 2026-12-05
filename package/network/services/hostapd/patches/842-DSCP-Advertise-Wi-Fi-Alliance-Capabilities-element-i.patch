@@ -109,7 +109,7 @@ Signed-off-by: Aishwarya R <aishwarya.r@oss.qualcomm.com>
  
  #ifdef CONFIG_APUP
  #	include "apup.h"
-@@ -6444,6 +6445,9 @@ static u8 * ieee80211_ml_link_elems(stru
+@@ -6440,6 +6441,9 @@ static u8 * ieee80211_ml_link_elems(stru
  	if (sta && (sta->flags & WLAN_STA_WMM))
  		p = hostapd_eid_wmm(hapd, p);
  
@@ -119,7 +119,7 @@ Signed-off-by: Aishwarya R <aishwarya.r@oss.qualcomm.com>
  	return ml_put_buf(p, end, hapd->conf->assocresp_elements);
  }
  
-@@ -7388,6 +7392,7 @@ rsnxe_done:
+@@ -7381,6 +7385,7 @@ rsnxe_done:
  #endif /* CONFIG_P2P_MANAGER */
  
  	p = hostapd_eid_mbo(hapd, p, end - p);

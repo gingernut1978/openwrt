@@ -32,7 +32,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/src/ap/ieee802_11.c
 +++ b/src/ap/ieee802_11.c
-@@ -7014,6 +7014,9 @@ static u16 send_assoc_resp(struct hostap
+@@ -7007,6 +7007,9 @@ static u16 send_assoc_resp(struct hostap
  	u16 res = WLAN_STATUS_SUCCESS;
  
  	buflen = sizeof(struct ieee80211_mgmt) + 1224;
@@ -42,7 +42,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CONFIG_FILS
  	if (sta && sta->fils_hlp_resp)
  		buflen += wpabuf_len(sta->fils_hlp_resp);
-@@ -7201,6 +7204,11 @@ static u16 send_assoc_resp(struct hostap
+@@ -7194,6 +7197,11 @@ static u16 send_assoc_resp(struct hostap
  rsnxe_done:
  #endif /* CONFIG_TESTING_OPTIONS */
  

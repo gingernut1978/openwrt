@@ -59,7 +59,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  #ifdef CONFIG_APUP
  #	include "apup.h"
-@@ -8678,6 +8679,12 @@ static int handle_action(struct hostapd_
+@@ -8671,6 +8672,12 @@ static int handle_action(struct hostapd_
  		ieee802_11_rx_protected_eht_action(hapd, mgmt, len);
  		return 1;
  #endif /* CONFIG_IEEE80211BE */
