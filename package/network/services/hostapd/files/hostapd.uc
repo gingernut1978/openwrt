@@ -1659,19 +1659,36 @@ function iface_phy_gone(name)
 	iface_config_remove(name, null);
 }
 
+// A wiphy that came back has a new index, which the kernel does not reuse,
+// even under its old name: netifd renames a new phy to its board.json name
+// before it sends config_set. A config with no phy_idx (loaded from
+// prev_config) is only checked for the name.
+function config_phy_gone(config)
+{
+	let idx = readfile(`/sys/class/ieee80211/${config.phy}/index`);
+	return !idx || (config.phy_idx != null && int(idx) != config.phy_idx);
+}
+
 // netifd can set a radio up again on the phy that replaced a gone one with no
-// teardown first (wifi reconf), and then sends no config_set for the old name.
+// teardown first (wifi reconf), and then sends no config_set for the old name,
+// or a config_set for the same name, which must not reload the settings of
+// the gone phy. Returns true if the config of cur_name was removed.
 function iface_prune_gone(cur_name)
 {
+	let cur_gone = false;
+
 	for (let name in keys(hostapd.data.config)) {
 		let config = hostapd.data.config[name];
-		if (name == cur_name || !config?.phy ||
-		    access(`/sys/class/ieee80211/${config.phy}`))
+		if (!config?.phy || !config_phy_gone(config))
 			continue;
 
 		delete hostapd.data.config[name];
 		iface_phy_gone(name);
+		if (name == cur_name)
+			cur_gone = true;
 	}
+
+	return cur_gone;
 }
 
 // No fallback to a PHY restart, which would take the other BSSes down.
@@ -1880,6 +1897,7 @@ function iface_set_config(name, config)
 		iface_phy_gone(name);
 		return false;
 	}
+	config.phy_idx = phydev.idx;
 
 	config.orig_bss = [ ...config.bss ];
 	iface_check_mld(phydev, name, config);
@@ -2573,9 +2591,9 @@ let main_obj = {
 			if (!phy)
 				return libubus.STATUS_INVALID_ARGUMENT;
 
-			iface_prune_gone(name);
+			let gone = iface_prune_gone(name);
 
-			if (prev_file && !hostapd.data.config[name]) {
+			if (prev_file && !gone && !hostapd.data.config[name]) {
 				let config = iface_load_config(phy, radio, prev_file);
 				if (config)
 					config.radio.data = [];
