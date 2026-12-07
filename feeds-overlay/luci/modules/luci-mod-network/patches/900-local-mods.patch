@@ -1,14 +1,118 @@
 From: Andrew Sim
-Subject: [PATCH] luci-mod-network: expose hostapd RSSI controls
+Subject: [PATCH] luci-mod-network: expose hostapd RSSI controls, station traffic column
 
 Local LuCI changes, kept as a patch so feeds update stays a fast-forward.
-Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods").
+Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods"),
+plus the associated stations Traffic column (Actual/Total, details tooltip).
 ---
 diff --git a/htdocs/luci-static/resources/view/network/wireless.js b/htdocs/luci-static/resources/view/network/wireless.js
-index 52143f8..7230bfa 100644
+index 52143f85..ab7996ae 100644
 --- a/htdocs/luci-static/resources/view/network/wireless.js
 +++ b/htdocs/luci-static/resources/view/network/wireless.js
-@@ -1063,6 +1063,21 @@ return view.extend({
+@@ -235,6 +235,83 @@ function format_wifirate(rate) {
+ 	return s;
+ }
+ 
++const sta_traffic_samples = {};
++
++function render_sta_traffic(ifname, bss) {
++	const cache = sta_traffic_samples;
++	const key = ifname + '/' + bss.mac;
++	const now = Date.now();
++	const cur = {
++		t: now,
++		rx: bss.rx.bytes || 0,
++		tx: bss.tx.bytes || 0,
++		pkts: bss.tx.packets || 0,
++		retries: bss.tx.retries || 0
++	};
++	let samples = cache[key] || [];
++
++	/* counters went backwards: client reconnected, start over */
++	if (samples.length && (cur.rx < samples[samples.length - 1].rx || cur.tx < samples[samples.length - 1].tx))
++		samples = [];
++
++	/* moving average over the last few refreshes */
++	samples.push(cur);
++	if (samples.length > 4)
++		samples.shift();
++
++	cache[key] = samples;
++
++	/* forget stations not seen for a minute */
++	for (const k in cache)
++		if (now - cache[k][cache[k].length - 1].t > 60000)
++			delete cache[k];
++
++	const fmt = bps => '%1000.1mbit/s'.format(Math.round(bps * 8));
++	const first = samples[0];
++	const dt = (now - first.t) / 1000;
++	let rate = null, recentRetry = null;
++
++	if (samples.length > 1 && dt > 0) {
++		rate = { rx: (cur.rx - first.rx) / dt, tx: (cur.tx - first.tx) / dt };
++
++		if (cur.pkts - first.pkts >= 20)
++			recentRetry = 100 * (cur.retries - first.retries) / (cur.pkts - first.pkts);
++	}
++
++	const idle = (bss.inactive || 0) > 10000;
++	const color = (recentRetry == null) ? null : (recentRetry >= 25) ? '#d9534f' : (recentRetry >= 10) ? '#f0ad4e' : null;
++	const pct = (n, d) => d > 0 ? ' (%.1f%%)'.format(100 * n / d) : '';
++
++	const line = (label, value) => (value != null) ? '%s: %s'.format(label, value) : null;
++	const tip = [
++		line(_('Connected'), (bss.connected_time != null) ? '%t'.format(bss.connected_time) : null),
++		line(_('Idle'), (bss.inactive != null) ? '%t'.format(Math.floor(bss.inactive / 1000)) : null),
++		line(_('Signal / average'), (bss.signal_avg != null) ? '%d / %d %s'.format(bss.signal, bss.signal_avg, _('dBm')) : null),
++		line(_('Expected throughput'), bss.thr ? '%1000.1mbit/s'.format(bss.thr * 1000) : null),
++		line(_('Received packets'), '%1000mPkts.'.format(bss.rx.packets || 0)),
++		line(_('Receive dropped'), bss.rx.drop_misc ? '%1000mPkts.'.format(bss.rx.drop_misc) : null),
++		line(_('Transmitted packets'), '%1000mPkts.'.format(cur.pkts)),
++		line(_('TX retries'), '%1000mPkts.'.format(cur.retries) + pct(cur.retries, cur.pkts)),
++		line(_('TX failed'), '%1000mPkts.'.format(bss.tx.failed || 0) + pct(bss.tx.failed || 0, cur.pkts)),
++		line(_('Recent TX retries'), (recentRetry != null) ? '%.1f%%'.format(recentRetry) : null)
++	].filter(l => l != null).join('\n');
++
++	return E('div', {
++		'data-tooltip': tip,
++		'tabindex': 0,
++		'style': 'cursor:help;white-space:nowrap' + (idle ? ';opacity:.5' : '')
++	}, [
++		E('div', color ? { 'style': 'color:' + color } : {}, [
++			E('strong', {}, _('Actual')),
++			rate ? ' RX\u202f' + fmt(rate.rx) + '\u202f/\u202fTX\u202f' + fmt(rate.tx) : ' \u2014'
++		]),
++		E('div', {}, [
++			E('strong', {}, _('Total')),
++			' RX\u202f%1024.1mB\u202f/\u202fTX\u202f%1024.1mB'.format(cur.rx, cur.tx)
++		])
++	]);
++}
++
+ function radio_restart(id, ev) {
+ 	const row = document.querySelector('.cbi-section-table-row[data-sid="%s"]'.format(id));
+ 	const dsc = row.querySelector('[data-name="_stat"] > div');
+@@ -769,7 +846,8 @@ return view.extend({
+ 					E('span', format_wifirate(bss.rx)),
+ 					E('br'),
+ 					E('span', format_wifirate(bss.tx))
+-				])
++				]),
++				render_sta_traffic(bss.network.getIfname(), bss)
+ 			];
+ 
+ 			if (bss.vlan) {
+@@ -791,7 +869,7 @@ return view.extend({
+ 			}
+ 
+ 			if (bss.network.isClientDisconnectSupported()) {
+-				if (table.firstElementChild.childNodes.length < 6)
++				if (table.firstElementChild.childNodes.length < 7)
+ 					table.firstElementChild.appendChild(E('th', { 'class': 'th cbi-section-actions'}));
+ 
+ 				row.push(E('button', {
+@@ -1063,6 +1141,21 @@ return view.extend({
  					o.placeholder = 100;
  					o.rmempty = true;
  
@@ -29,4 +133,14 @@ index 52143f8..7230bfa 100644
 +
  					o = ss.taboption('advanced', form.Flag, 'rxldpc', _('Rx LDPC'), _('Low-Density Parity-Check'));
  					o.default = '1';
+ 
+@@ -2689,7 +2782,8 @@ return view.extend({
+ 					E('th', { 'class': 'th hide-xs' }, _('MAC address')),
+ 					E('th', { 'class': 'th' }, _('Host')),
+ 					E('th', { 'class': 'th' }, _('Signal / Noise')),
+-					E('th', { 'class': 'th' }, _('RX Rate / TX Rate'))
++					E('th', { 'class': 'th' }, _('RX Rate / TX Rate')),
++					E('th', { 'class': 'th' }, _('Traffic'))
+ 				])
+ 			]);
  

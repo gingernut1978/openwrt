@@ -2,10 +2,11 @@ From: Andrew Sim
 Subject: [PATCH] luci-mod-status: local overview tweaks (CPU, temps, ports, wifi)
 
 Local LuCI changes, kept as a patch so feeds update stays a fast-forward.
-Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods").
+Source: feeds/luci branch local-mods, commit 5c09ff1 ("luci: local mods"),
+plus the associated stations Traffic column (Actual/Total, details tooltip).
 ---
 diff --git a/htdocs/luci-static/resources/view/status/include/10_system.js b/htdocs/luci-static/resources/view/status/include/10_system.js
-index 3a2d2f1..9641c7f 100644
+index 3a2d2f1f..9641c7f7 100644
 --- a/htdocs/luci-static/resources/view/status/include/10_system.js
 +++ b/htdocs/luci-static/resources/view/status/include/10_system.js
 @@ -3,90 +3,929 @@
@@ -996,7 +997,7 @@ index 3a2d2f1..9641c7f 100644
  	}
  });
 diff --git a/htdocs/luci-static/resources/view/status/include/20_memory.js b/htdocs/luci-static/resources/view/status/include/20_memory.js
-index 0a885c0..e11f8e4 100644
+index 0a885c01..e11f8e40 100644
 --- a/htdocs/luci-static/resources/view/status/include/20_memory.js
 +++ b/htdocs/luci-static/resources/view/status/include/20_memory.js
 @@ -7,17 +7,26 @@ var callSystemInfo = rpc.declare({
@@ -1062,7 +1063,7 @@ index 0a885c0..e11f8e4 100644
  			]));
  		}
 diff --git a/htdocs/luci-static/resources/view/status/include/25_storage.js b/htdocs/luci-static/resources/view/status/include/25_storage.js
-index 60661f6..9f9b5c4 100644
+index 60661f63..9f9b5c40 100644
 --- a/htdocs/luci-static/resources/view/status/include/25_storage.js
 +++ b/htdocs/luci-static/resources/view/status/include/25_storage.js
 @@ -21,17 +21,19 @@ var MountSkipList = [
@@ -1098,7 +1099,7 @@ index 60661f6..9f9b5c4 100644
  			]));
  		});
 diff --git a/htdocs/luci-static/resources/view/status/include/29_ports.js b/htdocs/luci-static/resources/view/status/include/29_ports.js
-index 9490990..ae5d8e5 100644
+index 94909906..ae5d8e5b 100644
 --- a/htdocs/luci-static/resources/view/status/include/29_ports.js
 +++ b/htdocs/luci-static/resources/view/status/include/29_ports.js
 @@ -373,6 +373,29 @@ function renderNetworksTooltip(pmap) {
@@ -1220,7 +1221,7 @@ index 9490990..ae5d8e5 100644
  			if (psePower) {
  				statsContent.push(E('br'));
 diff --git a/htdocs/luci-static/resources/view/status/include/30_network.js b/htdocs/luci-static/resources/view/status/include/30_network.js
-index 9bff395..cffb105 100644
+index 9bff395b..cffb1056 100644
 --- a/htdocs/luci-static/resources/view/status/include/30_network.js
 +++ b/htdocs/luci-static/resources/view/status/include/30_network.js
 @@ -14,17 +14,19 @@ const callOdhcp6cStats = rpc.declare({
@@ -1256,10 +1257,10 @@ index 9bff395..cffb105 100644
  			]));
  		}
 diff --git a/htdocs/luci-static/resources/view/status/include/60_wifi.js b/htdocs/luci-static/resources/view/status/include/60_wifi.js
-index da16169..f4978e6 100644
+index da16169d..cbe6f69d 100644
 --- a/htdocs/luci-static/resources/view/status/include/60_wifi.js
 +++ b/htdocs/luci-static/resources/view/status/include/60_wifi.js
-@@ -9,6 +9,12 @@
+@@ -9,6 +9,87 @@
  
  return baseclass.extend({
  	title: _('Wireless'),
@@ -1269,10 +1270,85 @@ index da16169..f4978e6 100644
 +		if (bytes >= 1024) return (bytes / 1024).toFixed(0) + ' KB/s';
 +		return Math.round(bytes) + ' B/s';
 +	},
++
++	renderStaTraffic(ifname, bss) {
++		const cache = this._staSamples || (this._staSamples = {});
++		const key = ifname + '/' + bss.mac;
++		const now = Date.now();
++		const cur = {
++			t: now,
++			rx: bss.rx.bytes || 0,
++			tx: bss.tx.bytes || 0,
++			pkts: bss.tx.packets || 0,
++			retries: bss.tx.retries || 0
++		};
++		let samples = cache[key] || [];
++
++		/* counters went backwards: client reconnected, start over */
++		if (samples.length && (cur.rx < samples[samples.length - 1].rx || cur.tx < samples[samples.length - 1].tx))
++			samples = [];
++
++		/* moving average over the last few refreshes */
++		samples.push(cur);
++		if (samples.length > 4)
++			samples.shift();
++
++		cache[key] = samples;
++
++		/* forget stations not seen for a minute */
++		for (const k in cache)
++			if (now - cache[k][cache[k].length - 1].t > 60000)
++				delete cache[k];
++
++		const fmt = bps => '%1000.1mbit/s'.format(Math.round(bps * 8));
++		const first = samples[0];
++		const dt = (now - first.t) / 1000;
++		let rate = null, recentRetry = null;
++
++		if (samples.length > 1 && dt > 0) {
++			rate = { rx: (cur.rx - first.rx) / dt, tx: (cur.tx - first.tx) / dt };
++
++			if (cur.pkts - first.pkts >= 20)
++				recentRetry = 100 * (cur.retries - first.retries) / (cur.pkts - first.pkts);
++		}
++
++		const idle = (bss.inactive || 0) > 10000;
++		const color = (recentRetry == null) ? null : (recentRetry >= 25) ? '#d9534f' : (recentRetry >= 10) ? '#f0ad4e' : null;
++		const pct = (n, d) => d > 0 ? ' (%.1f%%)'.format(100 * n / d) : '';
++
++		const line = (label, value) => (value != null) ? '%s: %s'.format(label, value) : null;
++		const tip = [
++			line(_('Connected'), (bss.connected_time != null) ? '%t'.format(bss.connected_time) : null),
++			line(_('Idle'), (bss.inactive != null) ? '%t'.format(Math.floor(bss.inactive / 1000)) : null),
++			line(_('Signal / average'), (bss.signal_avg != null) ? '%d / %d %s'.format(bss.signal, bss.signal_avg, _('dBm')) : null),
++			line(_('Expected throughput'), bss.thr ? '%1000.1mbit/s'.format(bss.thr * 1000) : null),
++			line(_('Received packets'), '%1000mPkts.'.format(bss.rx.packets || 0)),
++			line(_('Receive dropped'), bss.rx.drop_misc ? '%1000mPkts.'.format(bss.rx.drop_misc) : null),
++			line(_('Transmitted packets'), '%1000mPkts.'.format(cur.pkts)),
++			line(_('TX retries'), '%1000mPkts.'.format(cur.retries) + pct(cur.retries, cur.pkts)),
++			line(_('TX failed'), '%1000mPkts.'.format(bss.tx.failed || 0) + pct(bss.tx.failed || 0, cur.pkts)),
++			line(_('Recent TX retries'), (recentRetry != null) ? '%.1f%%'.format(recentRetry) : null)
++		].filter(l => l != null).join('\n');
++
++		return E('div', {
++			'data-tooltip': tip,
++			'tabindex': 0,
++			'style': 'cursor:help;white-space:nowrap' + (idle ? ';opacity:.5' : '')
++		}, [
++			E('div', color ? { 'style': 'color:' + color } : {}, [
++				E('strong', {}, _('Actual')),
++				rate ? ' RX\u202f' + fmt(rate.rx) + '\u202f/\u202fTX\u202f' + fmt(rate.tx) : ' \u2014'
++			]),
++			E('div', {}, [
++				E('strong', {}, _('Total')),
++				' RX\u202f%1024.1mB\u202f/\u202fTX\u202f%1024.1mB'.format(cur.rx, cur.tx)
++			])
++		]);
++	},
  
  	WPSTranslateTbl: {
  		Disabled: _('Disabled'),
-@@ -184,6 +190,7 @@ return baseclass.extend({
+@@ -184,6 +265,7 @@ return baseclass.extend({
  					_('Country Code'), coco ? '%s'.format(coco) : null,
  					_('Noise'), noise ? '%.2f %s'.format(noise, _('dBm')) : null,
  					_('TX Power'), tx_power ? '%.2f %s'.format(tx_power, _('dBm')): null,
@@ -1280,7 +1356,7 @@ index da16169..f4978e6 100644
  				]),
  				E('div', {}, badges)
  			])
-@@ -201,6 +208,7 @@ return baseclass.extend({
+@@ -201,6 +283,7 @@ return baseclass.extend({
  			this.callSessionAccess('access-group', 'luci-mod-status-index-wifi', 'write'),
  			firewall.getZones(),
  			L.hasSystemFeature('wifi') ? L.resolveDefault(uci.load('wireless')) : L.resolveDefault(),
@@ -1288,7 +1364,7 @@ index da16169..f4978e6 100644
  		]).then(L.bind(data => {
  			const tasks = [];
  			const radios_networks_hints = data[1];
-@@ -221,6 +229,52 @@ return baseclass.extend({
+@@ -221,6 +304,52 @@ return baseclass.extend({
  			}
  
  			return Promise.all(tasks).then(() => {
@@ -1341,8 +1417,37 @@ index da16169..f4978e6 100644
  				return data;
  			});
  		}, this));
+@@ -249,7 +378,8 @@ return baseclass.extend({
+ 				E('th', { 'class': 'th hide-xs' }, _('MAC address')),
+ 				E('th', { 'class': 'th' }, _('Host')),
+ 				E('th', { 'class': 'th' }, '%s / %s'.format(_('Signal'), _('Noise'))),
+-				E('th', { 'class': 'th' }, '%s / %s'.format(_('RX Rate'), _('TX Rate')))
++				E('th', { 'class': 'th' }, '%s / %s'.format(_('RX Rate'), _('TX Rate'))),
++				E('th', { 'class': 'th' }, _('Traffic'))
+ 			])
+ 		]);
+ 
+@@ -339,7 +469,8 @@ return baseclass.extend({
+ 						E('span', this.wifirate(bss.rx)),
+ 						E('br'),
+ 						E('span', this.wifirate(bss.tx))
+-					])
++					]),
++					this.renderStaTraffic(networks[i].getIfname(), bss)
+ 				];
+ 
+ 				if (bss.vlan) {
+@@ -361,7 +492,7 @@ return baseclass.extend({
+ 				}
+ 
+ 				if (networks[i].isClientDisconnectSupported() && hasWritePermission) {
+-					if (assoclist.firstElementChild.childNodes.length < 6)
++					if (assoclist.firstElementChild.childNodes.length < 7)
+ 						assoclist.firstElementChild.appendChild(E('th', { 'class': 'th cbi-section-actions' }));
+ 
+ 					if (macfilter != null && macfilter != 'disable' && !maclist[bss.mac]) {
 diff --git a/root/usr/share/rpcd/acl.d/luci-mod-status-index.json b/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
-index b3f2cef..0100732 100644
+index b3f2cefb..01007320 100644
 --- a/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
 +++ b/root/usr/share/rpcd/acl.d/luci-mod-status-index.json
 @@ -3,10 +3,37 @@
