@@ -917,6 +917,7 @@ out:
 				 hostapd_get_oper_centr_freq_seg0_idx(conf),
 				 hostapd_get_oper_centr_freq_seg1_idx(conf));
 
+		hostapd_neighbor_set_own_report(hapd);
 		ieee802_11_set_beacon(hapd);
 	}
 	hostapd_owe_update_trans(iface);
