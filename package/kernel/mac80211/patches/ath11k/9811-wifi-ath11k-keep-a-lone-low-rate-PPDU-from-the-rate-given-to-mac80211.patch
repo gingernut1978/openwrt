@@ -54,7 +54,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 tx_retries;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1516,7 +1516,7 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1529,7 +1529,7 @@ ath11k_update_per_peer_tx_stats(struct a
  	if (tx_duration)
  		ieee80211_sta_register_airtime(sta, airtime_tid, tx_duration, 0);
  

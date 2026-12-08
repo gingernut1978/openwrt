@@ -4,6 +4,9 @@ Date: Sun, 22 Nov 2026 13:09:24 +0100
 Subject: [PATCH ath-next v2 9/9] wifi: ath11k: count the segments of a TX
  batch without an atomic
 
+OpenWrt note: the comment it changes reads as OpenWrt's patch 9912 leaves
+it; the change to it is the posting's.
+
 A batch the TCL segments from extension descriptors holds one reference of
 its skb per segment, taken with refcount_add() when it is sent, and each
 segment's completion drops one with skb_unref() in

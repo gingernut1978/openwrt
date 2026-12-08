@@ -1,8 +1,11 @@
-From 8c98469d44ebb02a34b3b5eb40df275d4511521f Mon Sep 17 00:00:00 2001
+From d83060fea4596f7b7ed3f9e00b70dd550ed21054 Mon Sep 17 00:00:00 2001
 From: Julius Bairaktaris <julius@bairaktaris.de>
 Date: Sun, 22 Nov 2026 13:03:36 +0100
-Subject: [PATCH wireless-next v2 5/7] wifi: mac80211: take the TID of an 802.3
+Subject: [PATCH wireless-next v3 6/8] wifi: mac80211: take the TID of an 802.3
  frame from the driver
+
+OpenWrt note: __ieee80211_rx_handle_8023() of this tree already declares
+status, so the declaration the posting adds is left out.
 
 __ieee80211_rx_handle_8023() clears struct ieee80211_rx_data and never
 sets seqno_idx, so ieee80211_rx_8023() counts every frame received with
@@ -16,8 +19,8 @@ leaves it 0, which counts the frame on TID 0 as before.
 Fixes: 80a915ec4427 ("mac80211: add rx decapsulation offload support")
 Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
- include/net/mac80211.h | 4 ++++
- net/mac80211/rx.c      | 2 ++
+ include/net/mac80211.h |    4 ++++
+ net/mac80211/rx.c      |    2 ++
  2 files changed, 6 insertions(+)
 
 --- a/include/net/mac80211.h

@@ -36,7 +36,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u8 err_code;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -2504,21 +2504,32 @@ static void ath11k_dp_rx_h_undecap_eth(s
+@@ -2526,21 +2526,32 @@ static void ath11k_dp_rx_h_undecap_eth(s
  	size_t hdr_len;
  	u8 da[ETH_ALEN];
  	u8 sa[ETH_ALEN];
@@ -76,15 +76,15 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	/* push original 802.11 header */
  	hdr = (struct ieee80211_hdr *)first_hdr;
-@@ -2564,6 +2575,7 @@ static void ath11k_dp_rx_h_undecap(struc
- 					   decrypted);
- 		break;
+@@ -2585,6 +2596,7 @@ static int ath11k_dp_rx_h_undecap(struct
+ 		return ath11k_dp_rx_h_undecap_raw(ar, msdu, enctype, status,
+ 						  decrypted);
  	case DP_RX_DECAP_TYPE_ETHERNET2_DIX:
 +	case DP_RX_DECAP_TYPE_8023:
  		ehdr = (struct ethhdr *)msdu->data;
  
  		/* mac80211 allows fast path only for authorized STA */
-@@ -2577,13 +2589,11 @@ static void ath11k_dp_rx_h_undecap(struc
+@@ -2598,13 +2610,11 @@ static int ath11k_dp_rx_h_undecap(struct
  		/* PN for mcast packets will be validated in mac80211;
  		 * remove eth header and add 802.11 header.
  		 */
@@ -98,9 +98,9 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 -		/* TODO: Handle undecap for these formats */
 -		break;
  	}
- }
  
-@@ -2650,6 +2660,7 @@ static int ath11k_dp_rx_h_mpdu(struct at
+ 	return 0;
+@@ -2673,6 +2683,7 @@ static int ath11k_dp_rx_h_mpdu(struct at
  	bool  fill_crypto_hdr;
  	enum hal_encrypt_type enctype;
  	bool sa_valid = true;
@@ -108,7 +108,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	bool is_decrypted = false;
  	struct ath11k_skb_rxcb *rxcb;
  	struct ieee80211_hdr *hdr;
-@@ -2667,6 +2678,8 @@ static int ath11k_dp_rx_h_mpdu(struct at
+@@ -2691,6 +2702,8 @@ static int ath11k_dp_rx_h_mpdu(struct at
  		rxcb->seq_no = ath11k_dp_rx_h_mpdu_start_seq_no(ar->ab, rx_desc);
  	}
  
@@ -117,7 +117,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spin_lock_bh(&ar->ab->base_lock);
  	peer = ath11k_dp_rx_h_find_peer(ar->ab, msdu);
  	if (peer) {
-@@ -2679,6 +2692,29 @@ static int ath11k_dp_rx_h_mpdu(struct at
+@@ -2703,6 +2716,29 @@ static int ath11k_dp_rx_h_mpdu(struct at
  	} else {
  		enctype = ath11k_dp_rx_h_mpdu_start_enctype(ar->ab, rx_desc);
  	}
@@ -147,15 +147,15 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spin_unlock_bh(&ar->ab->base_lock);
  
  	if (!sa_valid)
-@@ -2862,6 +2898,7 @@ static void ath11k_dp_rx_deliver_msdu(st
+@@ -2888,6 +2924,7 @@ static void ath11k_dp_rx_deliver_msdu(st
  	struct ieee80211_sta *pubsta = NULL;
  	struct ath11k_peer *peer;
  	struct ath11k_skb_rxcb *rxcb = ATH11K_SKB_RXCB(msdu);
 +	bool eth_native = rxcb->eth_native;
+ 	u8 peer_addr[ETH_ALEN];
+ 	const u8 *addr = NULL;
  	u8 decap = DP_RX_DECAP_TYPE_RAW;
- 	bool is_mcbc = rxcb->is_mcbc;
- 	bool is_eapol = rxcb->is_eapol;
-@@ -2921,6 +2958,7 @@ static void ath11k_dp_rx_deliver_msdu(st
+@@ -2955,6 +2992,7 @@ static void ath11k_dp_rx_deliver_msdu(st
  	 * eapol packets are sent in slow path.
  	 */
  	if (decap == DP_RX_DECAP_TYPE_ETHERNET2_DIX && !is_eapol &&

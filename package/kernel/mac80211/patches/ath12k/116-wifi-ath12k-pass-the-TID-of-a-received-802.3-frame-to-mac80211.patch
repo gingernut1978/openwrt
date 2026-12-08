@@ -1,7 +1,7 @@
-From 8d6919348a9ba48a42dfe65fa41d1c6628f98e5f Mon Sep 17 00:00:00 2001
+From 3d8606c9dd1684fde42af61789f213fb92276bae Mon Sep 17 00:00:00 2001
 From: Julius Bairaktaris <julius@bairaktaris.de>
 Date: Sat, 28 Nov 2026 13:23:25 +0100
-Subject: [PATCH wireless-next v2 7/7] wifi: ath12k: pass the TID of a received
+Subject: [PATCH wireless-next v3 8/8] wifi: ath12k: pass the TID of a received
  802.3 frame to mac80211
 
 ath12k_dp_rx_deliver_msdu() delivers frames with Ethernet decap as
@@ -12,11 +12,11 @@ control valid bit of MPDU_START to struct hal_rx_desc_data.
 
 Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
- drivers/net/wireless/ath/ath12k/dp_rx.c             | 2 ++
- drivers/net/wireless/ath/ath12k/hal.h               | 1 +
- drivers/net/wireless/ath/ath12k/wifi7/hal_qcc2072.c | 8 ++++++++
- drivers/net/wireless/ath/ath12k/wifi7/hal_qcn9274.c | 9 +++++++++
- drivers/net/wireless/ath/ath12k/wifi7/hal_wcn7850.c | 9 +++++++++
+ drivers/net/wireless/ath/ath12k/dp_rx.c            |    2 ++
+ drivers/net/wireless/ath/ath12k/hal.h              |    1 +
+ .../net/wireless/ath/ath12k/wifi7/hal_qcc2072.c    |    8 ++++++++
+ .../net/wireless/ath/ath12k/wifi7/hal_qcn9274.c    |    9 +++++++++
+ .../net/wireless/ath/ath12k/wifi7/hal_wcn7850.c    |    9 +++++++++
  5 files changed, 29 insertions(+)
 
 --- a/drivers/net/wireless/ath/ath12k/dp_rx.c

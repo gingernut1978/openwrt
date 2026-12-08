@@ -87,7 +87,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 tx_retries;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1364,6 +1364,112 @@ int ath11k_dp_htt_tlv_iter(struct ath11k
+@@ -1377,6 +1377,112 @@ int ath11k_dp_htt_tlv_iter(struct ath11k
  	return 0;
  }
  
@@ -200,7 +200,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void
  ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  				struct htt_ppdu_stats *ppdu_stats, u8 user)
-@@ -1384,6 +1490,9 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1397,6 +1503,9 @@ ath11k_update_per_peer_tx_stats(struct a
  	u8 tid = HTT_PPDU_STATS_NON_QOS_TID;
  	u8 airtime_tid;
  	bool is_ampdu = false;
@@ -210,7 +210,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (!(usr_stats->tlv_flags & BIT(HTT_PPDU_STATS_TAG_USR_RATE)))
  		return;
-@@ -1516,6 +1625,18 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1529,6 +1638,18 @@ ath11k_update_per_peer_tx_stats(struct a
  	if (tx_duration)
  		ieee80211_sta_register_airtime(sta, airtime_tid, tx_duration, 0);
  
@@ -229,7 +229,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_mac_sta_report_txrate(arsta);
  
  	/* PPDU stats reported for mgmt packet doesn't have valid tx bytes.
-@@ -1535,6 +1656,10 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1548,6 +1669,10 @@ ath11k_update_per_peer_tx_stats(struct a
  			ath11k_debugfs_sta_add_tx_stats(arsta, peer_stats, rate_idx);
  	}
  

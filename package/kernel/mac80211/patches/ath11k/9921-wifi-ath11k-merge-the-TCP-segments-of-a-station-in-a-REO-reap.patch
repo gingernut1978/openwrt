@@ -99,7 +99,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <net/page_pool/helpers.h>
  #include "core.h"
  #include "debug.h"
-@@ -3064,8 +3066,9 @@ static void ath11k_dp_rx_deliver_msdu(st
+@@ -3088,8 +3090,9 @@ static void ath11k_dp_rx_deliver_msdu(st
  		   !!(status->flag & RX_FLAG_MMIC_ERROR),
  		   !!(status->flag & RX_FLAG_AMSDU_MORE));
  
@@ -110,7 +110,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	rx_status = IEEE80211_SKB_RXCB(msdu);
  	*rx_status = *status;
-@@ -3199,6 +3202,440 @@ free_out:
+@@ -3223,6 +3226,440 @@ free_out:
  	return ret;
  }
  
@@ -551,7 +551,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_dp_rx_process_received_packets(struct ath11k_base *ab,
  						  struct napi_struct *napi,
  						  struct sk_buff_head *msdu_list,
-@@ -3207,6 +3644,7 @@ static void ath11k_dp_rx_process_receive
+@@ -3231,6 +3668,7 @@ static void ath11k_dp_rx_process_receive
  	struct sk_buff *msdu;
  	struct ath11k *ar;
  	struct ieee80211_rx_status rx_status = {};
@@ -559,7 +559,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret;
  
  	if (skb_queue_empty(msdu_list))
-@@ -3232,8 +3670,13 @@ static void ath11k_dp_rx_process_receive
+@@ -3256,8 +3694,13 @@ static void ath11k_dp_rx_process_receive
  			continue;
  		}
  
