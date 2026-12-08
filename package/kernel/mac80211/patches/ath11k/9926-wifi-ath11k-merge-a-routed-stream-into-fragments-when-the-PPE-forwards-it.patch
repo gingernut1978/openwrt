@@ -32,7 +32,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3884,10 +3884,56 @@ static struct net_device *ath11k_dp_rx_m
+@@ -3908,10 +3908,56 @@ static struct net_device *ath11k_dp_rx_m
  }
  
  /*
@@ -90,7 +90,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * Otherwise the run takes the form GRO on the netdev would give it: with
   * frame lists on a frame list, unless a socket of the host takes the stream,
   * as tcp4_check_fraglist_gro() and tcp6_check_fraglist_gro() decide, else a
-@@ -3925,6 +3971,8 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3949,6 +3995,8 @@ static bool ath11k_dp_rx_merge_open(stru
  				    READ_ONCE(egress->gso_max_size));
  		egress_segs = READ_ONCE(egress->gso_max_segs);
  		flist = false;

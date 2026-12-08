@@ -145,7 +145,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define ATH11K_TX_COMPL_NEXT(x)	(((x) + 1) % DP_TX_COMP_RING_SIZE)
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -483,8 +483,18 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -488,8 +488,18 @@ int ath11k_dp_rxbufs_replenish(struct at
  	ath11k_hal_srng_access_begin(ab, srng);
  
  	num_free = ath11k_hal_srng_src_num_free(ab, srng, true);
@@ -164,7 +164,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	req_entries = min(num_free, req_entries);
  	num_remain = req_entries;
-@@ -539,6 +549,9 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -544,6 +554,9 @@ int ath11k_dp_rxbufs_replenish(struct at
  
  	ath11k_hal_srng_access_end(ab, srng);
  
@@ -174,7 +174,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spin_unlock_bh(&srng->lock);
  
  	return req_entries - num_remain;
-@@ -556,6 +569,9 @@ fail_free_skb:
+@@ -561,6 +574,9 @@ fail_free_skb:
  
  	ath11k_hal_srng_access_end(ab, srng);
  

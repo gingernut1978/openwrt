@@ -15,7 +15,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -5123,6 +5123,13 @@ static void __ieee80211_subif_start_xmit
+@@ -5129,6 +5129,13 @@ static void __ieee80211_subif_start_xmit
  		goto out;
  	}
  

@@ -57,7 +57,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			 atomic_read(&soc_stats->tx_tso_batch),
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3238,6 +3238,8 @@ try_again:
+@@ -3272,6 +3272,8 @@ try_again:
  
  	spin_unlock_bh(&srng->lock);
  

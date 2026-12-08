@@ -5,32 +5,31 @@ Subject: [PATCH] wifi: mac80211: take GSO frames with a frame list on encap offl
 
 A driver can set NETIF_F_GSO_FRAGLIST and NETIF_F_FRAGLIST in
 encap_netdev_features, but the check in ieee80211_register_hw() that
-rejects features mac80211 cannot honour does not list them, so such a
-driver cannot take the aggregates that GRO builds with a frame list (a
-bridge or router with rx-gro-list on the port the traffic comes from):
-the stack splits each of them into its member frames in
+rejects features mac80211 cannot honour does not list them, and the one
+for the segmentation offloads of the encap path accepts TCP segmentation
+only, so such a driver cannot take the aggregates that GRO builds with a
+frame list (a bridge or router with rx-gro-list on the port the traffic
+comes from): the stack splits each of them into its member frames in
 validate_xmit_skb() before mac80211, and every member pays the whole
 TX path.
 
-List the two features as supported. ieee80211_tx_skb_fixup() hands every
-GSO frame to skb_gso_segment(), which leaves a TSO frame whole when the
-features take it (tcp_gso_segment() checks skb_gso_ok()), but cuts a
-frame list type one into its members whatever the features are
-(tcp4_gso_segment() and tcp6_gso_segment() call skb_segment_list()
-directly). Send such a frame on unsegmented when the features take it,
-as validate_xmit_skb() does. A fraglist aggregate then takes the path of
-any other GSO frame: ieee80211_8023_xmit() sends it to the TXQ as one
-frame, the airtime estimate of ieee80211_tx_dequeue() charges AQL once,
-for skb->len, the length of the whole aggregate, and the driver's status
-for the frame refunds it once. A frame whose airtime estimate does not
-fit the field is split in software before it is queued, as a TSO one is:
-the fallback clears every GSO feature, NETIF_F_GSO_FRAGLIST among them.
+List the two features as supported, and accept NETIF_F_GSO_FRAGLIST
+beside TSO on the encap path. ieee80211_tx_skb_fixup() segments a frame
+only when netif_needs_gso() says so, as validate_xmit_skb() does, so a
+frame list aggregate that the features take goes on whole and takes the
+path of any other GSO frame: ieee80211_8023_xmit() sends it to the TXQ
+as one frame, the airtime estimate of ieee80211_tx_dequeue() charges AQL
+once, for skb->len, the length of the whole aggregate, and the driver's
+status for the frame refunds it once. A frame whose airtime estimate
+does not fit the field is split in software before it is queued, as a
+TSO one is: the fallback clears every GSO feature, NETIF_F_GSO_FRAGLIST
+among them.
 
 Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
- net/mac80211/ieee80211_i.h | 3 ++-
- net/mac80211/tx.c          | 7 +++++++
- 2 files changed, 9 insertions(+), 1 deletion(-)
+ net/mac80211/ieee80211_i.h |    3 ++-
+ net/mac80211/main.c        |    6 ++++--
+ 2 files changed, 6 insertions(+), 3 deletions(-)
 
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
@@ -44,19 +43,19 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define MAC80211_SUPPORTED_FEATURES_RX	(NETIF_F_RXCSUM)
  #define MAC80211_SUPPORTED_FEATURES	(MAC80211_SUPPORTED_FEATURES_TX | \
  					 MAC80211_SUPPORTED_FEATURES_RX)
---- a/net/mac80211/tx.c
-+++ b/net/mac80211/tx.c
-@@ -3847,6 +3847,13 @@ ieee80211_tx_skb_fixup(struct sk_buff *s
- 	if (skb_is_gso(skb)) {
- 		struct sk_buff *segs;
+--- a/net/mac80211/main.c
++++ b/net/mac80211/main.c
+@@ -1242,9 +1242,11 @@ int ieee80211_register_hw(struct ieee802
+ 		    ~MAC80211_SUPPORTED_FEATURES))
+ 		return -EINVAL;
  
-+		/* The segmentation of a frame list cuts it whatever the
-+		 * features take, unlike that of a TSO frame.
-+		 */
-+		if ((skb_shinfo(skb)->gso_type & SKB_GSO_FRAGLIST) &&
-+		    skb_gso_ok(skb, features))
-+			return skb;
-+
- 		segs = skb_gso_segment(skb, features);
- 		if (!segs)
- 			return skb;
+-	/* the tx counters of the encap path know TCP segmentation only */
++	/* the tx counters of the encap path know TCP segmentation only,
++	 * whole or as a frame list
++	 */
+ 	if (WARN_ON(hw->encap_netdev_features & NETIF_F_GSO_MASK &
+-		    ~NETIF_F_ALL_TSO))
++		    ~(NETIF_F_ALL_TSO | NETIF_F_GSO_FRAGLIST)))
+ 		return -EINVAL;
+ 
+ 	if (hw->max_report_rates == 0)

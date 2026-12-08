@@ -34,7 +34,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/jhash.h>
  #include <linux/kernel.h>
  #include <linux/net.h>
-@@ -3521,20 +3522,52 @@ static bool ath11k_dp_rx_merge_join(stru
+@@ -3545,20 +3546,52 @@ static bool ath11k_dp_rx_merge_join(stru
  }
  
  /*
@@ -93,7 +93,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct sock *sk = NULL;
  	int iif, sdif = 0;
  	bool flist;
-@@ -3550,7 +3583,14 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3574,7 +3607,14 @@ static bool ath11k_dp_rx_merge_open(stru
  				  READ_ONCE(dev->gro_ipv4_max_size),
  			    GRO_LEGACY_MAX_SIZE);
  	flist = dev->features & NETIF_F_GRO_FRAGLIST;
@@ -109,7 +109,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		iif = dev->ifindex;
  #if IS_ENABLED(CONFIG_NET_L3_MASTER_DEV)
  		if (netif_is_l3_slave(dev)) {
-@@ -3600,6 +3640,8 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3624,6 +3664,8 @@ static bool ath11k_dp_rx_merge_open(stru
  	 * takes one per segment but the first.
  	 */
  	g->max_segs = flist ? 64 : MAX_SKB_FRAGS + 1;
