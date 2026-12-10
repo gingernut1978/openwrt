@@ -1,0 +1,46 @@
+From: Andrew Sim <andrewsimz@gmail.com>
+Date: Thu, 10 Dec 2026 19:30:00 +0100
+Subject: [PATCH] wifi: ath11k: pass only country codes to the firmware
+
+Now that the wiphy is not self-managed, cfg80211 also calls the
+regulatory notifier with the world regdomain "00" when the wiphy is
+registered. ath11k forwards it to the firmware, which rejects it:
+
+  ath11k c000000.wifi: Failed to set the requested Country regulatory setting
+  ath11k c000000.wifi: failed to process regulatory info -22
+
+Only forward real country codes. The firmware keeps its current country
+for "00" anyway, and cfg80211 still applies the world rules, which reach
+the firmware through the channel list.
+
+---
+--- a/drivers/net/wireless/ath/ath11k/reg.c
++++ b/drivers/net/wireless/ath/ath11k/reg.c
+@@ -3,6 +3,7 @@
+  * Copyright (c) 2018-2019 The Linux Foundation. All rights reserved.
+  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+  */
++#include <linux/ctype.h>
+ #include <linux/rtnetlink.h>
+ 
+ #include "core.h"
+@@ -56,7 +57,18 @@
+ 	 * not install the rules it reports back: those are superseded by the
+ 	 * Linux wireless-regdb rules that cfg80211 has applied.
+ 	 */
+-	if (request->initiator != NL80211_REGDOM_SET_BY_DRIVER) {
++	if (request->initiator == NL80211_REGDOM_SET_BY_DRIVER) {
++		/* nothing to tell the firmware */
++	} else if (!isalpha(request->alpha2[0]) ||
++		   !isalpha(request->alpha2[1])) {
++		/* The world ("00") and intersected ("98") regdomains are
++		 * not country codes and the firmware rejects them. It keeps
++		 * its current country then, while cfg80211 applies the rules.
++		 */
++		ath11k_dbg(ar->ab, ATH11K_DBG_REG,
++			   "not passing %c%c to the firmware\n",
++			   request->alpha2[0], request->alpha2[1]);
++	} else {
+ 		if (ar->ab->hw_params.current_cc_support) {
+ 			memcpy(&ar->alpha2, request->alpha2, 2);
+ 			ret = ath11k_reg_set_cc(ar);
