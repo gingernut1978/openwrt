@@ -829,6 +829,10 @@ sub update_feed($$$$$$$)
 		return 1;
 	};
 
+	# Take the patches of ./feeds-overlay/<feed>.patches out of the
+	# feed again, so that its update starts from a clean tree.
+	overlay_patches($name, 0);
+
 	my $failed = 1;
 	foreach my $feedsrc (@$src) {
 		warn "Updating feed '$name' from '$feedsrc' ...\n";
@@ -857,6 +861,47 @@ sub update_feed($$$$$$$)
 			warn "failed to apply ./feeds-overlay/$name.\n";
 			return 1;
 		};
+	}
+	overlay_patches($name, 1) == 0 or return 1;
+	return $rv;
+}
+
+# Apply (or, with $apply false, reverse) the patches kept in
+# ./feeds-overlay/<feed>.patches to the feed's tree. Unlike package
+# patches/ they are applied to the feed sources once, so they also work
+# for files a package's host build does not have. Paths are relative to
+# the feed root (a/modules/luci-base/...).
+sub overlay_patches($$) {
+	my ($name, $apply) = @_;
+	my $dir = "./feeds-overlay/$name.patches";
+	my $feed = "./feeds/$name";
+	my $rv = 0;
+
+	-d $dir && -d $feed && ! -l $feed or return 0;
+	my @patches = sort glob("$dir/*.patch");
+	@patches = reverse @patches unless $apply;
+
+	foreach my $patch (@patches) {
+		my $abs = Cwd::abs_path($patch);
+		my $file = $patch;
+		$file =~ s!.*/!!;
+		my $git = "git -C '$feed' apply -p1";
+
+		if (!$apply) {
+			system("$git --reverse --check '$abs' 2>/dev/null") == 0 and
+				system("$git --reverse '$abs'");
+			next;
+		}
+
+		if (system("$git --check '$abs' 2>/dev/null") == 0) {
+			warn "Applying $file to feed '$name'\n";
+			system("$git '$abs'") == 0 or $rv = 1;
+		} elsif (system("$git --reverse --check '$abs' 2>/dev/null") == 0) {
+			warn "$file is already in feed '$name' (merged upstream?), drop it from $dir\n";
+		} else {
+			warn "$file does not apply to feed '$name', refresh it\n";
+			$rv = 1;
+		}
 	}
 	return $rv;
 }

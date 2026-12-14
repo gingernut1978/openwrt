@@ -1,0 +1,35 @@
+From: Andrew Sim
+Subject: [PATCH] luci-base: close the ubus connection in getOdhcp6cStats
+
+getOdhcp6cStats opened a new ubus connection on every call and never
+closed it. Status > Overview polls it, so rpcd and ubusd gained one
+socket per poll: after 20 h on a Redmi AX5 rpcd held 239 sockets and
+9.4 MiB RSS (1.9 MiB after a restart). Disconnect before returning.
+
+Same fix as openwrt/luci#9507; drop this once that is merged.
+---
+diff --git a/modules/luci-base/root/usr/share/rpcd/ucode/luci b/modules/luci-base/root/usr/share/rpcd/ucode/luci
+index f5ad82cb..98457c38 100644
+--- a/modules/luci-base/root/usr/share/rpcd/ucode/luci
++++ b/modules/luci-base/root/usr/share/rpcd/ucode/luci
+@@ -668,8 +668,10 @@ const methods = {
+ 			const ubus = connect();
+ 			const devs = ubus.call('network.device', 'status');
+ 
+-			if (!devs)
++			if (!devs) {
++				ubus.disconnect();
+ 				return false;
++			}
+ 
+ 			const dev_stats = {};
+ 
+@@ -684,6 +686,8 @@ const methods = {
+ 				dev_stats[dev] = m;
+ 			}
+ 
++			ubus.disconnect();
++
+ 			return { result: dev_stats };
+ 		}
+ 	}
