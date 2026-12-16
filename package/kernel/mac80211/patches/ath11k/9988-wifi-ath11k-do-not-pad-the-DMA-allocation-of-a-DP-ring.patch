@@ -1,0 +1,59 @@
+From: Andrew Sim <andrewsimz@gmail.com>
+Subject: [PATCH] wifi: ath11k: do not pad the DMA allocation of a DP ring
+
+ath11k_dp_srng_setup() allocates num_entries * entry_sz +
+HAL_RING_BASE_ALIGN - 1 bytes, so that it can align the ring base to
+HAL_RING_BASE_ALIGN (8) bytes. The DMA API already returns memory
+aligned to the smallest page order that covers the requested size, so
+the ring base is always aligned and the padding is never used.
+
+Without CMA the allocation is rounded up to a power-of-two number of
+pages, and the 7 bytes of padding push every ring whose size is a power
+of two into an allocation twice its size. On IPQ6018 and IPQ8074 the
+three TX completion rings (32768 entries of 32 bytes) take 2 MiB each
+instead of 1 MiB, and the four REO destination rings 128 KiB each
+instead of 64 KiB: 3.25 MiB that the device never uses.
+
+Allocate the size of the ring itself. The alignment is still checked,
+and a ring that is not aligned fails to set up instead of being
+misprogrammed.
+
+Signed-off-by: Andrew Sim <andrewsimz@gmail.com>
+---
+diff --git a/drivers/net/wireless/ath/ath11k/dp.c b/drivers/net/wireless/ath/ath11k/dp.c
+index 5baaf03..28ea99c 100644
+--- a/drivers/net/wireless/ath/ath11k/dp.c
++++ b/drivers/net/wireless/ath/ath11k/dp.c
+@@ -234,7 +234,12 @@ int ath11k_dp_srng_setup(struct ath11k_base *ab, struct dp_srng *ring,
+ 	if (num_entries > max_entries)
+ 		num_entries = max_entries;
+ 
+-	ring->size = (num_entries * entry_sz) + HAL_RING_BASE_ALIGN - 1;
++	/* The DMA API returns memory aligned to at least the smallest page
++	 * order that covers the size, more than HAL_RING_BASE_ALIGN, so the
++	 * ring needs no room to be aligned. Padding the size for it would
++	 * double the allocation of a ring whose size is a power of two.
++	 */
++	ring->size = num_entries * entry_sz;
+ 
+ 	if (ab->hw_params.alloc_cacheable_memory) {
+ 		/* Allocate the reo dst and tx completion rings from cacheable memory */
+@@ -261,9 +266,15 @@ int ath11k_dp_srng_setup(struct ath11k_base *ab, struct dp_srng *ring,
+ 	if (!ring->vaddr_unaligned)
+ 		return -ENOMEM;
+ 
+-	ring->vaddr = PTR_ALIGN(ring->vaddr_unaligned, HAL_RING_BASE_ALIGN);
+-	ring->paddr = ring->paddr_unaligned + ((unsigned long)ring->vaddr -
+-		      (unsigned long)ring->vaddr_unaligned);
++	if (WARN_ON_ONCE(!IS_ALIGNED(ring->paddr_unaligned,
++				     HAL_RING_BASE_ALIGN))) {
++		ring->cached = cached;
++		ath11k_dp_srng_cleanup(ab, ring);
++		return -ENOMEM;
++	}
++
++	ring->vaddr = ring->vaddr_unaligned;
++	ring->paddr = ring->paddr_unaligned;
+ 
+ 	params.ring_base_vaddr = ring->vaddr;
+ 	params.ring_base_paddr = ring->paddr;
