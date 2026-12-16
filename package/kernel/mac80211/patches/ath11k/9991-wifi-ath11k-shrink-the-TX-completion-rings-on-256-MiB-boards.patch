@@ -1,0 +1,44 @@
+From: Andrew Sim <andrewsimz@gmail.com>
+Subject: [PATCH] wifi: ath11k: shrink the TX completion rings on 256 MiB boards
+
+Each of the three TX completion rings has 32768 entries, and with it a
+copy array of the same number of entries and a table of as many buffer
+ids. On a 256 MiB IPQ6018 board that is about 4.4 MiB of kernel memory
+(3 MiB of copy arrays and 1.15 MiB of buffer tables, as allocation
+profiling shows on the Redmi AX5) and 3 MiB of DMA memory for the rings.
+
+With ATH11K_MEM_PROFILE_256M, use 8192 entries, QSDK's default and
+minimum for the TX completion ring with NSS offload. A ring then has
+6143 ids for MSDUs besides the 2048 of the extension descriptors, which
+still bounds the frames in flight far above the few thousand that the
+airtime queue limits let the stations queue at full rate. The ids also
+bound the completions a ring can hold, so the ring cannot overflow; when
+the ids run out, the TXQ scheduler stops the round until frames
+complete.
+
+This returns about 5.3 MiB on such a board: 2.25 MiB of rings, 2.25 MiB
+of copy arrays and 0.85 MiB of buffer tables.
+
+Signed-off-by: Andrew Sim <andrewsimz@gmail.com>
+---
+diff --git a/drivers/net/wireless/ath/ath11k/dp.h b/drivers/net/wireless/ath/ath11k/dp.h
+index 858b6f5..83d814e 100644
+--- a/drivers/net/wireless/ath/ath11k/dp.h
++++ b/drivers/net/wireless/ath/ath11k/dp.h
+@@ -264,7 +264,16 @@ struct ath11k_pdev_dp {
+ #define DP_WBM_RELEASE_RING_SIZE	64
+ #define DP_TCL_DATA_RING_SIZE		512
+ #define DP_TCL_DATA_RING_SIZE_WCN6750	2048
++#ifdef CPTCFG_ATH11K_MEM_PROFILE_256M
++/*
++ * QSDK's default and minimum with NSS offload. Of its buffer ids, the
++ * ones the extension descriptors do not take still bound the frames a
++ * ring has in flight far above what AQL lets the stations queue.
++ */
++#define DP_TX_COMP_RING_SIZE		8192
++#else
+ #define DP_TX_COMP_RING_SIZE		32768
++#endif
+ #define DP_TX_IDR_SIZE			DP_TX_COMP_RING_SIZE
+ #define DP_TX_EXT_DESC_NUM		2048
+ #define DP_TCL_CMD_RING_SIZE		32
