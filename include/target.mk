@@ -313,30 +313,12 @@ ifeq ($(DUMP),1)
         FEATURES += testing-kernel
       endif
     endif
-    ifneq ($(CONFIG_OF),)
-      FEATURES += dt
-    endif
-    ifneq ($(CONFIG_GPIOLIB),)
-      FEATURES += gpio
-    endif
-    ifneq ($(CONFIG_PCI),)
-      FEATURES += pci
-    endif
-    ifneq ($(CONFIG_PCIEPORTBUS),)
-      FEATURES += pcie
-    endif
-    ifneq ($(CONFIG_PINCTRL),)
-      FEATURES += pinctrl
-    endif
-    ifneq ($(CONFIG_PM),)
-      FEATURES += pm
-    endif
-    ifneq ($(CONFIG_PWM),)
-      FEATURES += pwm
-    endif
-    ifneq ($(CONFIG_REGULATOR),)
-      FEATURES += regulator
-    endif
+    # kernel symbol:feature, the feature is set when CONFIG_<symbol> is set
+    KCONFIG_FEATURES := \
+      OF:dt GPIOLIB:gpio PCI:pci PCIEPORTBUS:pcie PINCTRL:pinctrl PM:pm \
+      PWM:pwm REGULATOR:regulator RTC_CLASS:rtc VIRTIO:virtio \
+      CPU_MIPS32_R2:mips16
+    FEATURES += $(foreach f,$(KCONFIG_FEATURES),$(if $(CONFIG_$(word 1,$(subst :, ,$(f)))),$(word 2,$(subst :, ,$(f)))))
     ifneq ($(CONFIG_USB)$(CONFIG_USB_SUPPORT),)
       ifneq ($(CONFIG_USB_ARCH_HAS_HCD)$(CONFIG_USB_EHCI_HCD),)
         FEATURES += usb
@@ -344,15 +326,6 @@ ifeq ($(DUMP),1)
     endif
     ifneq ($(CONFIG_PCMCIA)$(CONFIG_PCCARD),)
       FEATURES += pcmcia
-    endif
-    ifneq ($(CONFIG_RTC_CLASS),)
-      FEATURES += rtc
-    endif
-    ifneq ($(CONFIG_VIRTIO),)
-      FEATURES += virtio
-    endif
-    ifneq ($(CONFIG_CPU_MIPS32_R2),)
-      FEATURES += mips16
     endif
 
     # remove duplicates
