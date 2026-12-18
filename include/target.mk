@@ -247,8 +247,9 @@ ifeq ($(DUMP),1)
     ifneq ($(filter arm1136j-s arm1136jf-s arm1156t2-s,$(CPU_TYPE)),)
       FEATURES += arm_v6
     endif
+    # ARMv6K is a superset of ARMv6
     ifneq ($(filter arm1176jz-s arm1176jzf-s mpcore mpcorenovfp,$(CPU_TYPE)),)
-      FEATURES += arm_v6k
+      FEATURES += arm_v6 arm_v6k
     endif
     ifneq ($(filter cortex-a% generic-armv7-a marvell-pj4,$(CPU_TYPE)),)
       FEATURES += arm_v7
