@@ -254,6 +254,11 @@ ifeq ($(DUMP),1)
     ifneq ($(filter cortex-a% generic-armv7-a marvell-pj4,$(CPU_TYPE)),)
       FEATURES += arm_v7
     endif
+    # anything not matched above is treated as ARMv5, so flag a core
+    # that is not known to be one
+    ifeq ($(filter arm_v6 arm_v7,$(FEATURES))$(filter arm920t arm926ej-s arm1026ej-s fa526 fa626 xscale iwmmxt iwmmxt2,$(CPU_TYPE)),)
+      $(warning ARM CPU_TYPE "$(CPU_TYPE)" has no known ISA level, treating it as ARMv5)
+    endif
   endif
   ifeq ($(ARCH),powerpc)
     CPU_CFLAGS_603e:=-mcpu=603e
@@ -285,9 +290,12 @@ ifeq ($(DUMP),1)
     CPU_CFLAGS := -O2 -pipe
     CPU_CFLAGS_generic:=-march=loongarch64
   endif
+  # ARM takes the core from the toolchain's configured default
   ifneq ($(CPU_TYPE),)
-    ifndef CPU_CFLAGS_$(CPU_TYPE)
-      $(warning CPU_TYPE "$(CPU_TYPE)" doesn't correspond to a known type)
+    ifeq ($(findstring arm,$(ARCH)),)
+      ifndef CPU_CFLAGS_$(CPU_TYPE)
+        $(warning CPU_TYPE "$(CPU_TYPE)" doesn't correspond to a known type)
+      endif
     endif
   endif
   DEFAULT_CFLAGS=$(strip $(CPU_CFLAGS) $(CPU_CFLAGS_$(CPU_TYPE)) $(CPU_CFLAGS_$(CPU_SUBTYPE)))
