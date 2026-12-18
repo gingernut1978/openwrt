@@ -104,13 +104,6 @@ endif
 # Add device specific packages (here below to allow device type set from subtarget)
 DEFAULT_PACKAGES += $(DEFAULT_PACKAGES.$(DEVICE_TYPE))
 
-##@
-# @brief Filter out packages, prepended with `-`.
-#
-# @param 1: Package list.
-##
-filter_packages = $(filter-out -% $(patsubst -%,%,$(filter -%,$(1))),$(1))
-
 define ProfileDefault
   NAME:=
   PRIORITY:=
@@ -135,16 +128,11 @@ define Profile
 endef
 endif
 
-ifneq ($(PLATFORM_DIR),$(PLATFORM_SUBDIR))
-  define IncludeProfiles
-    -include $(sort $(wildcard $(PLATFORM_DIR)/profiles/*.mk))
-    -include $(sort $(wildcard $(PLATFORM_SUBDIR)/profiles/*.mk))
-  endef
-else
-  define IncludeProfiles
-    -include $(sort $(wildcard $(PLATFORM_DIR)/profiles/*.mk))
-  endef
-endif
+# target profiles, then subtarget profiles; sort puts PLATFORM_DIR first
+# as it is a prefix of PLATFORM_SUBDIR, and drops it if they are the same
+define IncludeProfiles
+  -include $(foreach dir,$(sort $(PLATFORM_DIR) $(PLATFORM_SUBDIR)),$(sort $(wildcard $(dir)/profiles/*.mk)))
+endef
 
 PROFILE?=$(call qstrip,$(CONFIG_TARGET_PROFILE))
 
@@ -332,7 +320,7 @@ define BuildTargets/DumpCurrent
   dumpinfo:
 	@echo 'Target: $(TARGETID)'; \
 	 echo 'Target-Board: $(BOARD)'; \
-	 echo 'Target-Name: $(BOARDNAME)$(if $(SUBTARGETS),$(if $(SUBTARGET),))'; \
+	 echo 'Target-Name: $(BOARDNAME)'; \
 	 echo 'Target-Arch: $(ARCH)'; \
 	 echo 'Target-Arch-Packages: $(if $(ARCH_PACKAGES),$(ARCH_PACKAGES),$(ARCH)$(if $(CPU_TYPE),_$(CPU_TYPE))$(if $(CPU_SUBTYPE),_$(CPU_SUBTYPE)))'; \
 	 echo 'Target-Features: $(FEATURES)'; \
