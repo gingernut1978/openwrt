@@ -310,9 +310,13 @@ endef
 $(eval $(call KernelPackage,crypto-fcrypt))
 
 
+# Linux 7.1 moved GHASH into the crypto library. From then on the package
+# only has the Crypto Extensions driver for AES-GCM on the targets below.
+CRYPTO_GHASH_COND:=(LINUX_6_18||TARGET_imx_cortexa7||TARGET_imx_cortexa9||TARGET_ipq40xx||TARGET_mvebu_cortexa9||TARGET_qualcommax)
+
 define KernelPackage/crypto-gcm
   TITLE:=GCM/GMAC CryptoAPI module
-  DEPENDS:=+kmod-crypto-ctr +kmod-crypto-ghash +kmod-crypto-null
+  DEPENDS:=+kmod-crypto-ctr +$(CRYPTO_GHASH_COND):kmod-crypto-ghash +kmod-crypto-null
   KCONFIG:=CONFIG_CRYPTO_GCM
   FILES:=$(LINUX_DIR)/crypto/gcm.ko
   AUTOLOAD:=$(call AutoLoad,09,gcm)
@@ -348,7 +352,7 @@ $(eval $(call KernelPackage,crypto-gf128))
 
 define KernelPackage/crypto-ghash
   TITLE:=GHASH digest CryptoAPI module
-  DEPENDS:=+kmod-crypto-gf128 +kmod-crypto-hash
+  DEPENDS:=@$(CRYPTO_GHASH_COND) +kmod-crypto-gf128 +kmod-crypto-hash
   KCONFIG:= \
 	CONFIG_CRYPTO_GHASH@lt7.1 \
 	CONFIG_CRYPTO_GHASH_ARM_CE \
@@ -959,7 +963,7 @@ $(eval $(call KernelPackage,crypto-user))
 
 define KernelPackage/crypto-xts
   TITLE:=XTS cipher CryptoAPI module
-  DEPENDS:=+kmod-crypto-gf128 +kmod-crypto-manager
+  DEPENDS:=+LINUX_6_18:kmod-crypto-gf128 +kmod-crypto-manager
   KCONFIG:=CONFIG_CRYPTO_XTS
   FILES:=$(LINUX_DIR)/crypto/xts.ko
   AUTOLOAD:=$(call AutoLoad,09,xts)
