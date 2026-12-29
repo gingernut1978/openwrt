@@ -16,8 +16,9 @@ Xiaomi Redmi AX5:
   monitor descriptor ring       4096 -> 128
 
 The rings that hold buffers, the RXDMA buffer and monitor rings, get
-much smaller; the others only hold descriptors. The TX completion ring
-(32768) and the REO destination rings (2048) already match QSDK.
+much smaller; the others only hold descriptors. The REO destination
+rings (2048) already match QSDK. The TX completion rings are left to a
+separate patch.
 
 QSDK also raises the RXDMA error destination and RX release rings from
 1024 to 4096. They only carry error and exception frames, and the
