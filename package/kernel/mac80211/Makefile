@@ -16,7 +16,7 @@ PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 PKG_LICENSE_FILES:=COPYING
 
-PKG_SOURCE_URL:=https://github.com/openwrt/backports/releases/download/backports-v$(PKG_SOURCE_VERSION)
+PKG_SOURCE_URL:=https://github.com/gingernut1978/backports/releases/download/backports-v$(PKG_SOURCE_VERSION)
 PKG_HASH:=fbb22d3108390ad6b6ae0d9af19e64f8386b70d0e417bf62f8dc4a3a2c9fcfcf
 
 PKG_SOURCE:=backports-$(PKG_SOURCE_VERSION).tar.zst
