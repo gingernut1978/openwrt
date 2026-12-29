@@ -109,6 +109,13 @@ define Package/rtl8723be-firmware/install
 endef
 $(eval $(call BuildPackage,rtl8723be-firmware))
 
+Package/rtl8723bs-firmware = $(call Package/firmware-default,RealTek RTL8723BS firmware)
+define Package/rtl8723bs-firmware/install
+	$(INSTALL_DIR) $(1)/lib/firmware/rtw88
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/rtw88/rtw8723b_fw.bin $(1)/lib/firmware/rtw88
+endef
+$(eval $(call BuildPackage,rtl8723bs-firmware))
+
 Package/rtl8723bu-firmware = $(call Package/firmware-default,RealTek RTL8723BU firmware)
 define Package/rtl8723bu-firmware/install
 	$(INSTALL_DIR) $(1)/lib/firmware/rtlwifi
