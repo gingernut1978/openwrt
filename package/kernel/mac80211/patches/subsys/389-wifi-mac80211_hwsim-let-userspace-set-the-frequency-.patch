@@ -38,6 +38,44 @@ ieee80211_radio_freq_range_valid() applies.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
+--- a/drivers/net/wireless/virtual/mac80211_hwsim.h
++++ b/drivers/net/wireless/virtual/mac80211_hwsim.h
+@@ -158,12 +158,25 @@ enum hwsim_commands {
+  * @HWSIM_ATTR_PMSR_RESULT: nested attributed used with %HWSIM_CMD_REPORT_PMSR
+  *	to provide peer measurement result (nl80211_peer_measurement_attrs)
+  * @HWSIM_ATTR_MULTI_RADIO: Register multiple wiphy radios (flag).
+- *	Adds one radio for each band. Number of supported channels will be set for
+- *	each radio instead of for the wiphy.
++ *	Adds one radio for each band, or the radios of %HWSIM_ATTR_RADIOS.
++ *	Number of supported channels will be set for each radio instead of for
++ *	the wiphy.
+  * @HWSIM_ATTR_SUPPORT_NAN_DEVICE: support NAN Device virtual interface (flag)
+  * @HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR: background radar/CAC support (flag)
+  * @HWSIM_ATTR_NO_MONITOR: skip monitor report for this TX status, e.g. in case
+  *	the frame was never reported to any receiver (flag)
++ * @HWSIM_ATTR_RADIOS: nested array of wiphy radios, used with
++ *	%HWSIM_CMD_NEW_RADIO. Each entry holds one or more
++ *	%NL80211_WIPHY_RADIO_ATTR_FREQ_RANGE attributes, each with
++ *	%NL80211_WIPHY_RADIO_FREQ_ATTR_START and %NL80211_WIPHY_RADIO_FREQ_ATTR_END
++ *	in kHz (&enum nl80211_wiphy_radio_attrs). The position of an entry is
++ *	the index of its radio. A range must cover at least one channel, and
++ *	ranges must not overlap. Channels outside all ranges are disabled,
++ *	also after a regulatory update. More than one entry requires
++ *	%HWSIM_ATTR_MULTI_RADIO; without it, the single entry only limits the
++ *	channels of the wiphy. %HWSIM_CMD_GET_RADIO and
++ *	the new radio notification report the radios of a multi-radio wiphy,
++ *	and the entry given for a single-radio wiphy.
+  * @__HWSIM_ATTR_MAX: enum limit
+  */
+ enum hwsim_attrs {
+@@ -200,6 +213,7 @@ enum hwsim_attrs {
+ 	HWSIM_ATTR_SUPPORT_NAN_DEVICE,
+ 	HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR,
+ 	HWSIM_ATTR_NO_MONITOR,
++	HWSIM_ATTR_RADIOS,
+ 	__HWSIM_ATTR_MAX,
+ };
+ #define HWSIM_ATTR_MAX (__HWSIM_ATTR_MAX - 1)
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 @@ -66,8 +66,9 @@ struct mac80211_hwsim_data {
@@ -54,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -862,6 +862,22 @@ hwsim_pmsr_capa_policy[NL80211_PMSR_ATTR
+@@ -862,6 +862,22 @@ hwsim_pmsr_capa_policy[NL80211_PMSR_ATTR_MAX + 1] = {
  	[NL80211_PMSR_ATTR_PEERS] = { .type = NLA_REJECT }, // only for request.
  };
  
@@ -77,15 +115,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static const struct nla_policy hwsim_genl_policy[HWSIM_ATTR_MAX + 1] = {
  	[HWSIM_ATTR_ADDR_RECEIVER] = NLA_POLICY_ETH_ADDR_COMPAT,
  	[HWSIM_ATTR_ADDR_TRANSMITTER] = NLA_POLICY_ETH_ADDR_COMPAT,
-@@ -895,6 +911,7 @@ static const struct nla_policy hwsim_gen
- 	[HWSIM_ATTR_MULTI_RADIO] = { .type = NLA_FLAG },
+@@ -896,6 +912,7 @@ static const struct nla_policy hwsim_genl_policy[HWSIM_ATTR_MAX + 1] = {
  	[HWSIM_ATTR_SUPPORT_NAN_DEVICE] = { .type = NLA_FLAG },
  	[HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR] = { .type = NLA_FLAG },
+ 	[HWSIM_ATTR_NO_MONITOR] = { .type = NLA_FLAG },
 +	[HWSIM_ATTR_RADIOS] = NLA_POLICY_NESTED_ARRAY(hwsim_radio_policy),
  };
  
  #if IS_REACHABLE(CONFIG_VIRTIO)
-@@ -4370,6 +4387,8 @@ struct hwsim_new_radio_params {
+@@ -4406,6 +4423,8 @@ struct hwsim_new_radio_params {
  	const struct cfg80211_pmsr_capabilities *pmsr_capa;
  	bool nan_device;
  	bool background_radar;
@@ -93,9 +131,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	int n_radio;
  };
  
- static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb,
-@@ -4383,6 +4402,42 @@ static void hwsim_mcast_config_msg(struc
- 				  HWSIM_MCGRP_CONFIG, GFP_KERNEL);
+ static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb, struct net *net,
+@@ -4419,6 +4438,42 @@ static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb, struct net *net,
+ 					HWSIM_MCGRP_CONFIG, GFP_KERNEL);
  }
  
 +static int hwsim_radios_put(struct sk_buff *skb,
@@ -137,7 +175,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int append_radio_msg(struct sk_buff *skb, int id,
  			    struct hwsim_new_radio_params *param)
  {
-@@ -4461,6 +4516,12 @@ static int append_radio_msg(struct sk_bu
+@@ -4497,6 +4552,12 @@ static int append_radio_msg(struct sk_buff *skb, int id,
  		if (ret < 0)
  			return ret;
  	}
@@ -150,7 +188,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return 0;
  }
  
-@@ -5598,6 +5659,179 @@ static void mac80211_hwsim_sband_capab(s
+@@ -5635,6 +5696,179 @@ static void mac80211_hwsim_sband_capab(struct ieee80211_supported_band *sband)
  	}
  }
  
@@ -330,7 +368,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_MAC80211_MESH
  #define HWSIM_MESH_BIT BIT(NL80211_IFTYPE_MESH_POINT)
  #else
-@@ -5659,7 +5893,6 @@ static int mac80211_hwsim_new_radio(stru
+@@ -5731,7 +5965,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  	struct net *net;
  	int idx, i;
  	int n_limits = 0;
@@ -338,7 +376,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (WARN_ON(param->channels > 1 && !param->use_chanctx))
  		return -EINVAL;
-@@ -5964,9 +6197,6 @@ static int mac80211_hwsim_new_radio(stru
+@@ -6036,9 +6269,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  
  	for (band = NL80211_BAND_2GHZ; band < NUM_NL80211_BANDS; band++) {
  		struct ieee80211_supported_band *sband = &data->bands[band];
@@ -348,7 +386,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  		sband->band = band;
  
-@@ -6035,31 +6265,22 @@ static int mac80211_hwsim_new_radio(stru
+@@ -6107,31 +6337,22 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  		mac80211_hwsim_sband_capab(sband);
  
  		hw->wiphy->bands[band] = sband;
@@ -356,17 +394,17 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 -		if (!param->multi_radio)
 -			continue;
-+	err = mac80211_hwsim_radios_init(data, param);
-+	if (err)
-+		goto failed_hw;
- 
+-
 -		c = sband->channels;
 -		radio_range = &data->radio_range[n_bands];
 -		radio_range->start_freq = ieee80211_channel_to_khz(c) - 10000;
 -
 -		c += sband->n_channels - 1;
 -		radio_range->end_freq = ieee80211_channel_to_khz(c) + 10000;
--
++	err = mac80211_hwsim_radios_init(data, param);
++	if (err)
++		goto failed_hw;
+ 
 -		radio = &data->radio[n_bands++];
 -		radio->freq_range = radio_range;
 -		radio->n_freq_range = 1;
@@ -388,16 +426,16 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	if (data->use_chanctx)
-@@ -6165,6 +6386,8 @@ static int mac80211_hwsim_new_radio(stru
- 	hwsim_radios_generation++;
- 	spin_unlock_bh(&hwsim_radio_lock);
+@@ -6240,6 +6461,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  
+ 	/* alloc/register can change the name, we want the right one */
+ 	param->hwname = wiphy_name(hw->wiphy);
 +	param->radio = data->radio;
 +	param->n_radio = data->n_radio;
- 	hwsim_mcast_new_radio(idx, info, param);
  
- 	return idx;
-@@ -6177,6 +6400,7 @@ failed_hw:
+ 	hwsim_mcast_new_radio(idx, wiphy_net(data->hw->wiphy), info, param);
+ 
+@@ -6253,6 +6476,7 @@ failed_hw:
  failed_bind:
  	device_unregister(data->dev);
  failed_drvdata:
@@ -405,7 +443,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_free_hw(hw);
  failed:
  	return err;
-@@ -6226,6 +6450,7 @@ static void mac80211_hwsim_del_radio(str
+@@ -6302,6 +6526,7 @@ static void mac80211_hwsim_del_radio(struct mac80211_hwsim_data *data,
  	ieee80211_unregister_hw(data->hw);
  	device_release_driver(data->dev);
  	device_unregister(data->dev);
@@ -413,7 +451,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_free_hw(data->hw);
  }
  
-@@ -6263,6 +6488,8 @@ static int mac80211_hwsim_get_radio(stru
+@@ -6339,6 +6564,8 @@ static int mac80211_hwsim_get_radio(struct sk_buff *skb,
  	param.background_radar =
  		wiphy_ext_feature_isset(data->hw->wiphy,
  					NL80211_EXT_FEATURE_RADAR_BACKGROUND);
@@ -422,7 +460,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	res = append_radio_msg(skb, data->idx, &param);
  	if (res < 0)
-@@ -6749,9 +6976,186 @@ static int parse_pmsr_capa(const struct
+@@ -6907,9 +7134,186 @@ static int parse_pmsr_capa(const struct nlattr *pmsr_capa, struct cfg80211_pmsr_
  	return 0;
  }
  
@@ -609,7 +647,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	const char *hwname = NULL;
  	int ret;
  
-@@ -6886,6 +7290,24 @@ static int hwsim_new_radio_nl(struct sk_
+@@ -7044,6 +7448,24 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
  		param.hwname = hwname;
  	}
  
@@ -634,7 +672,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (info->attrs[HWSIM_ATTR_PMSR_SUPPORT]) {
  		struct cfg80211_pmsr_capabilities *pmsr_capa;
  
-@@ -6906,6 +7328,8 @@ static int hwsim_new_radio_nl(struct sk_
+@@ -7064,6 +7486,8 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
  out_free:
  	kfree(hwname);
  	kfree(param.pmsr_capa);
@@ -643,41 +681,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return ret;
  }
  
---- a/drivers/net/wireless/virtual/mac80211_hwsim.h
-+++ b/drivers/net/wireless/virtual/mac80211_hwsim.h
-@@ -158,12 +158,25 @@ enum hwsim_commands {
-  * @HWSIM_ATTR_PMSR_RESULT: nested attributed used with %HWSIM_CMD_REPORT_PMSR
-  *	to provide peer measurement result (nl80211_peer_measurement_attrs)
-  * @HWSIM_ATTR_MULTI_RADIO: Register multiple wiphy radios (flag).
-- *	Adds one radio for each band. Number of supported channels will be set for
-- *	each radio instead of for the wiphy.
-+ *	Adds one radio for each band, or the radios of %HWSIM_ATTR_RADIOS.
-+ *	Number of supported channels will be set for each radio instead of for
-+ *	the wiphy.
-  * @HWSIM_ATTR_SUPPORT_NAN_DEVICE: support NAN Device virtual interface (flag)
-  * @HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR: background radar/CAC support (flag)
-  * @HWSIM_ATTR_NO_MONITOR: skip monitor report for this TX status, e.g. in case
-  *	the frame was never reported to any receiver (flag)
-+ * @HWSIM_ATTR_RADIOS: nested array of wiphy radios, used with
-+ *	%HWSIM_CMD_NEW_RADIO. Each entry holds one or more
-+ *	%NL80211_WIPHY_RADIO_ATTR_FREQ_RANGE attributes, each with
-+ *	%NL80211_WIPHY_RADIO_FREQ_ATTR_START and %NL80211_WIPHY_RADIO_FREQ_ATTR_END
-+ *	in kHz (&enum nl80211_wiphy_radio_attrs). The position of an entry is
-+ *	the index of its radio. A range must cover at least one channel, and
-+ *	ranges must not overlap. Channels outside all ranges are disabled,
-+ *	also after a regulatory update. More than one entry requires
-+ *	%HWSIM_ATTR_MULTI_RADIO; without it, the single entry only limits the
-+ *	channels of the wiphy. %HWSIM_CMD_GET_RADIO and
-+ *	the new radio notification report the radios of a multi-radio wiphy,
-+ *	and the entry given for a single-radio wiphy.
-  * @__HWSIM_ATTR_MAX: enum limit
-  */
- enum hwsim_attrs {
-@@ -200,6 +213,7 @@ enum hwsim_attrs {
- 	HWSIM_ATTR_SUPPORT_NAN_DEVICE,
- 	HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR,
- 	HWSIM_ATTR_NO_MONITOR,
-+	HWSIM_ATTR_RADIOS,
- 	__HWSIM_ATTR_MAX,
- };
- #define HWSIM_ATTR_MAX (__HWSIM_ATTR_MAX - 1)

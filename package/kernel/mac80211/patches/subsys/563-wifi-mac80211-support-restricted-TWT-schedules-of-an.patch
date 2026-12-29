@@ -53,7 +53,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -6188,7 +6188,7 @@ static void mac80211_hwsim_del_btwt(stru
+@@ -6225,7 +6225,7 @@ static void mac80211_hwsim_del_btwt(struct ieee80211_hw *hw,
  static int mac80211_hwsim_btwt_sta_add(struct ieee80211_hw *hw,
  				       struct ieee80211_vif *vif,
  				       struct ieee80211_link_sta *link_sta,
@@ -90,7 +90,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u8 element_id;
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4102,10 +4102,14 @@ enum ieee80211_reconfig_type {
+@@ -4124,10 +4124,14 @@ enum ieee80211_reconfig_type {
   * @params: the parameters that user space set
   * @start_tsf: TSF of the start of a service period, a multiple of 1024 us;
   *	the other service periods start a multiple of the TWT Wake Interval
@@ -109,7 +109,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_btwt_sched {
  	struct cfg80211_broadcast_twt_settings params;
-@@ -4789,14 +4793,18 @@ struct ieee80211_flow_stats {
+@@ -4824,14 +4828,18 @@ struct ieee80211_flow_stats {
   * @add_btwt: Add a broadcast TWT schedule to an AP link, see
   *	%NL80211_CMD_ADD_BROADCAST_TWT. The driver can set @sched->start_tsf.
   *	mac80211 calls it again for each schedule after a hardware restart,
@@ -130,7 +130,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	membership when the driver returns an error, and calls it again for
   *	each membership after a hardware restart. This callback can sleep.
   * @btwt_sta_remove: End the membership of a station link in the broadcast
-@@ -5333,7 +5341,8 @@ struct ieee80211_ops {
+@@ -5380,7 +5388,8 @@ struct ieee80211_ops {
  	void (*del_btwt)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			 struct ieee80211_bss_conf *link_conf, u8 id);
  	int (*btwt_sta_add)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
@@ -140,7 +140,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	void (*btwt_sta_remove)(struct ieee80211_hw *hw,
  				struct ieee80211_vif *vif,
  				struct ieee80211_link_sta *link_sta, u8 id);
-@@ -6036,10 +6045,14 @@ void ieee80211_report_low_ack(struct iee
+@@ -6083,10 +6092,14 @@ void ieee80211_report_low_ack(struct ieee80211_sta *sta, u32 num_packets);
   * @mbssid_sta_prof_cntdwn.offs: positions of the counters; zero values
   *	should be ignored
   * @mbssid_sta_prof_cntdwn.link_conf: the link whose counter they carry
@@ -159,9 +159,77 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_mutable_offsets {
  	u16 tim_offset;
+--- a/net/mac80211/cfg.c
++++ b/net/mac80211/cfg.c
+@@ -6408,6 +6408,17 @@ void ieee80211_adv_ttlm_notify(struct ieee80211_vif *vif,
+ 			       gfp_t gfp)
+ {
+ 	struct ieee80211_sub_if_data *sdata = vif_to_sdata(vif);
++	struct ieee80211_if_ap *ap = &sdata->u.ap;
++
++	/* the established mapping can tear down restricted TWT memberships */
++	if (vif->type == NL80211_IFTYPE_AP &&
++	    event->cmd == NL80211_CMD_ADV_TTLM_ESTABLISHED) {
++		atomic64_set(&ap->adv_ttlm_established, event->cookie);
++		wiphy_work_queue(sdata->local->hw.wiphy, &ap->adv_ttlm_work);
++	} else if (vif->type == NL80211_IFTYPE_AP &&
++		   event->cmd == NL80211_CMD_ADV_TTLM_ENDED) {
++		atomic64_cmpxchg(&ap->adv_ttlm_established, event->cookie, 0);
++	}
+ 
+ 	cfg80211_adv_ttlm_notify(sdata->dev, event, gfp);
+ }
+@@ -6899,6 +6910,7 @@ ieee80211_adv_ttlm_request(struct wiphy *wiphy, struct net_device *dev,
+ {
+ 	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
+ 	struct ieee80211_link_data *link;
++	int ret;
+ 
+ 	if (sdata->vif.type != NL80211_IFTYPE_AP ||
+ 	    !ieee80211_vif_is_mld(&sdata->vif))
+@@ -6911,7 +6923,13 @@ ieee80211_adv_ttlm_request(struct wiphy *wiphy, struct net_device *dev,
+ 				return -EOPNOTSUPP;
+ 	}
+ 
+-	return drv_adv_ttlm_request(sdata->local, sdata, params);
++	ret = drv_adv_ttlm_request(sdata->local, sdata, params);
++	if (ret)
++		return ret;
++
++	sdata->u.ap.adv_ttlm_links = params->links;
++
++	return 0;
+ }
+ 
+ static int
+@@ -6922,7 +6940,7 @@ ieee80211_set_sta_ttlm(struct wiphy *wiphy, struct net_device *dev,
+ 	struct ieee80211_neg_ttlm ttlm = {};
+ 	struct sta_info *sta;
+ 	u16 links;
+-	int tid;
++	int tid, ret;
+ 
+ 	lockdep_assert_wiphy(sdata->local->hw.wiphy);
+ 
+@@ -6948,7 +6966,14 @@ ieee80211_set_sta_ttlm(struct wiphy *wiphy, struct net_device *dev,
+ 	}
+ 	ttlm.valid = !!params;
+ 
+-	return drv_set_sta_ttlm(sdata->local, sdata, sta, &ttlm);
++	ret = drv_set_sta_ttlm(sdata->local, sdata, sta, &ttlm);
++	if (ret)
++		return ret;
++
++	sta->neg_ttlm = ttlm;
++	ieee80211_btwt_ttlm_check(sta);
++
++	return 0;
+ }
+ 
+ static void
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1805,7 +1805,8 @@ static inline void drv_del_btwt(struct i
+@@ -1795,7 +1795,8 @@ static inline void drv_del_btwt(struct ieee80211_local *local,
  
  static inline int drv_btwt_sta_add(struct ieee80211_local *local,
  				   struct ieee80211_sub_if_data *sdata,
@@ -171,7 +239,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	int ret = -EOPNOTSUPP;
  
-@@ -1815,10 +1816,10 @@ static inline int drv_btwt_sta_add(struc
+@@ -1805,10 +1806,10 @@ static inline int drv_btwt_sta_add(struct ieee80211_local *local,
  	if (!check_sdata_in_driver(sdata))
  		return -EIO;
  
@@ -184,9 +252,54 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	trace_drv_return_int(local, ret);
  
  	return ret;
+--- a/net/mac80211/ieee80211_i.h
++++ b/net/mac80211/ieee80211_i.h
+@@ -384,6 +384,13 @@ struct ieee80211_if_ap {
+ 	unsigned long flow_gc_last;
+ 	atomic_t flow_gc_kick;
+ 	struct wiphy_work flow_flush_work;
++
++	/* the advertised TID-to-link mapping: requested links, and the cookie
++	 * of the one that the driver reported established
++	 */
++	u16 adv_ttlm_links;
++	atomic64_t adv_ttlm_established;
++	struct wiphy_work adv_ttlm_work;
+ };
+ 
+ struct ieee80211_if_vlan {
+@@ -2618,6 +2625,8 @@ void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
+ void ieee80211_btwt_sta_authorized(struct sta_info *sta, int link_id);
+ void ieee80211_btwt_sta_remove(struct sta_info *sta, int link_id);
+ void ieee80211_btwt_sta_reconfig(struct sta_info *sta);
++void ieee80211_btwt_ttlm_check(struct sta_info *sta);
++void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work);
+ const struct element *ieee80211_btwt_find_elem(const u8 *ies, size_t len);
+ void ieee80211_btwt_update_elems(u8 *ies, size_t len,
+ 				 struct ieee80211_btwt_list *list, u64 tsf);
+--- a/net/mac80211/iface.c
++++ b/net/mac80211/iface.c
+@@ -575,6 +575,8 @@ static void ieee80211_do_stop(struct ieee80211_sub_if_data *sdata, bool going_do
+ 
+ 	if (sdata->vif.type == NL80211_IFTYPE_AP) {
+ 		ieee80211_flow_tbl_destroy(sdata);
++		wiphy_work_cancel(local->hw.wiphy, &sdata->u.ap.adv_ttlm_work);
++		atomic64_set(&sdata->u.ap.adv_ttlm_established, 0);
+ 
+ 		local->fif_pspoll--;
+ 		local->fif_probe_req--;
+@@ -2091,6 +2093,8 @@ static void ieee80211_setup_sdata(struct ieee80211_sub_if_data *sdata,
+ 	case NL80211_IFTYPE_AP:
+ 		skb_queue_head_init(&sdata->u.ap.ps.bc_buf);
+ 		INIT_LIST_HEAD(&sdata->u.ap.vlans);
++		wiphy_work_init(&sdata->u.ap.adv_ttlm_work,
++				ieee80211_btwt_adv_ttlm_work);
+ 		sdata->vif.bss_conf.bssid = sdata->vif.addr;
+ 		break;
+ 	case NL80211_IFTYPE_P2P_CLIENT:
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -187,29 +187,92 @@ static bool ieee80211_btwt_sta_capable(s
+@@ -179,29 +179,92 @@ static bool ieee80211_btwt_sta_capable(struct link_sta_info *link_sta)
  		IEEE80211_HE_MAC_CAP2_BCAST_TWT);
  }
  
@@ -287,7 +400,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static void ieee80211_btwt_members_del(struct ieee80211_link_data *link,
-@@ -226,7 +289,7 @@ static void ieee80211_btwt_members_del(s
+@@ -218,7 +281,7 @@ static void ieee80211_btwt_members_del(struct ieee80211_link_data *link,
  
  		link_sta = sdata_dereference(sta->link[link->link_id], sdata);
  		if (link_sta)
@@ -296,7 +409,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  }
  
-@@ -243,7 +306,7 @@ static void ieee80211_btwt_implicit_join
+@@ -235,7 +298,7 @@ static void ieee80211_btwt_implicit_join(struct ieee80211_link_data *link,
  
  	list = sdata_dereference(link->u.ap.btwt, link->sdata);
  	if (ieee80211_btwt_find(list, 0))
@@ -305,7 +418,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  void ieee80211_btwt_sta_authorized(struct sta_info *sta, int link_id)
-@@ -301,7 +364,9 @@ void ieee80211_btwt_sta_reconfig(struct
+@@ -293,7 +356,9 @@ void ieee80211_btwt_sta_reconfig(struct sta_info *sta)
  		ids = link_sta->btwt_member;
  		for_each_set_bit(id, &ids, 32)
  			WARN_ON(drv_btwt_sta_add(sta->local, sta->sdata,
@@ -316,7 +429,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  }
  
-@@ -328,6 +393,33 @@ ieee80211_btwt_target_wake_time(const st
+@@ -320,6 +385,33 @@ ieee80211_btwt_target_wake_time(const struct ieee80211_btwt_sched *sched,
  	return (next >> 10) & 0xffff;
  }
  
@@ -350,7 +463,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_btwt_set(struct ieee80211_link_data *link,
  			       struct ieee80211_btwt_list *list)
  {
-@@ -373,6 +465,8 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -365,6 +457,8 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  		return ret;
  	}
  
@@ -359,7 +472,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	new->n = n + 1;
  	if (n)
  		memcpy(new->sched, old->sched, n * sizeof(*new->sched));
-@@ -458,9 +552,19 @@ void ieee80211_btwt_reconfig(struct ieee
+@@ -450,9 +544,19 @@ void ieee80211_btwt_reconfig(struct ieee80211_link_data *link)
  	if (WARN_ON(!list))
  		return;
  
@@ -382,7 +495,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	ieee80211_btwt_set(link, list);
  }
-@@ -510,7 +614,15 @@ static struct ieee80211_btwt_sched *
+@@ -502,7 +606,15 @@ static struct ieee80211_btwt_sched *
  ieee80211_btwt_set_sched(struct ieee80211_btwt_list *list,
  			 const struct ieee80211_twt_bcast_params *p)
  {
@@ -399,7 +512,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static bool ieee80211_btwt_dur_in_tu(struct ieee80211_btwt_list *list,
-@@ -547,13 +659,34 @@ static u8 *ieee80211_btwt_elem_sets_end(
+@@ -539,13 +651,34 @@ static u8 *ieee80211_btwt_elem_sets_end(const struct element *elem)
  				       elem->data + elem->datalen);
  }
  
@@ -436,7 +549,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	return NULL;
  }
-@@ -577,7 +710,8 @@ void ieee80211_btwt_update_elems(u8 *ies
+@@ -569,7 +702,8 @@ void ieee80211_btwt_update_elems(u8 *ies, size_t len,
  
  			pos += ieee80211_btwt_set_len(p);
  			sched = ieee80211_btwt_set_sched(list, p);
@@ -446,7 +559,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				continue;
  
  			/* a Beacon frame goes out at its TBTT */
-@@ -607,10 +741,11 @@ static bool ieee80211_btwt_demand_ok(con
+@@ -599,10 +733,11 @@ static bool ieee80211_btwt_demand_ok(const struct ieee80211_btwt_sched *sched,
  
  static void ieee80211_btwt_accept(struct ieee80211_twt_bcast_params *p,
  				  const struct ieee80211_btwt_sched *sched,
@@ -459,7 +572,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	req &= IEEE80211_TWT_REQTYPE_LAST_BCAST_PARAM;
  	req |= u16_encode_bits(TWT_SETUP_CMD_ACCEPT,
-@@ -626,10 +761,20 @@ static void ieee80211_btwt_accept(struct
+@@ -618,10 +753,20 @@ static void ieee80211_btwt_accept(struct ieee80211_twt_bcast_params *p,
  	p->min_twt_dur = dur_tu ? s->min_wake_dur / IEEE80211_BTWT_DUR_PER_TU :
  				  s->min_wake_dur;
  	p->mantissa = cpu_to_le16(s->mantissa);
@@ -484,7 +597,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /* The margin covers the time from the TSF read to the queueing of the frame */
-@@ -654,11 +799,128 @@ void ieee80211_btwt_accept_twts(struct i
+@@ -646,11 +791,128 @@ void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
  		if (!sched)
  			continue;
  
@@ -614,7 +727,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool ieee80211_btwt_rx_set(struct ieee80211_link_data *link,
  				  struct sta_info *sta,
  				  struct link_sta_info *link_sta,
-@@ -669,12 +931,11 @@ static bool ieee80211_btwt_rx_set(struct
+@@ -661,12 +923,11 @@ static bool ieee80211_btwt_rx_set(struct ieee80211_link_data *link,
  	u16 info = le16_to_cpu(p->bcast_info);
  	struct ieee80211_btwt_sched *sched;
  	u16 req = le16_to_cpu(p->req_type);
@@ -628,7 +741,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	    !ieee80211_btwt_sta_capable(link_sta))
  		return false;
  
-@@ -682,14 +943,27 @@ static bool ieee80211_btwt_rx_set(struct
+@@ -674,14 +935,27 @@ static bool ieee80211_btwt_rx_set(struct ieee80211_link_data *link,
  	if (!sched)
  		return false;
  
@@ -671,7 +784,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @link_hash_node: hash node for rhashtable
   * @sta: Points to the STA info
   * @gtk: group keys negotiated with this station, if any
-@@ -536,6 +540,8 @@ struct link_sta_info {
+@@ -537,6 +541,8 @@ struct link_sta_info {
  	u8 op_mode_nss, capa_nss;
  
  	u32 btwt_member;
@@ -680,7 +793,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	struct rhlist_head link_hash_node;
  
-@@ -796,6 +802,8 @@ struct ieee80211_flow_entry {
+@@ -798,6 +804,8 @@ struct ieee80211_flow_entry {
   * @mscs: the MSCS list, an RCU list that the wiphy mutex protects. Those that
   *	the station requested come before the configured ones.
   * @n_mscs: number of entries in @mscs
@@ -689,7 +802,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @tdls_chandef: a TDLS peer can have a wider chandef that is compatible to
   *	the BSS one.
   * @frags: fragment cache
-@@ -835,6 +843,7 @@ struct sta_info {
+@@ -837,6 +845,7 @@ struct sta_info {
  	struct ieee80211_scs_sta __rcu *scs;
  	struct list_head mscs;
  	u8 n_mscs;
@@ -699,7 +812,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct mesh_sta *mesh;
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -2699,11 +2699,40 @@ DECLARE_EVENT_CLASS(local_sdata_link_sta
+@@ -2727,11 +2727,40 @@ DECLARE_EVENT_CLASS(local_sdata_link_sta_btwt,
  	)
  );
  
@@ -743,116 +856,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  );
  
  DEFINE_EVENT(local_sdata_link_sta_btwt, drv_btwt_sta_remove,
---- a/net/mac80211/cfg.c
-+++ b/net/mac80211/cfg.c
-@@ -6062,6 +6062,17 @@ void ieee80211_adv_ttlm_notify(struct ie
- 			       gfp_t gfp)
- {
- 	struct ieee80211_sub_if_data *sdata = vif_to_sdata(vif);
-+	struct ieee80211_if_ap *ap = &sdata->u.ap;
-+
-+	/* the established mapping can tear down restricted TWT memberships */
-+	if (vif->type == NL80211_IFTYPE_AP &&
-+	    event->cmd == NL80211_CMD_ADV_TTLM_ESTABLISHED) {
-+		atomic64_set(&ap->adv_ttlm_established, event->cookie);
-+		wiphy_work_queue(sdata->local->hw.wiphy, &ap->adv_ttlm_work);
-+	} else if (vif->type == NL80211_IFTYPE_AP &&
-+		   event->cmd == NL80211_CMD_ADV_TTLM_ENDED) {
-+		atomic64_cmpxchg(&ap->adv_ttlm_established, event->cookie, 0);
-+	}
- 
- 	cfg80211_adv_ttlm_notify(sdata->dev, event, gfp);
- }
-@@ -6551,6 +6562,7 @@ ieee80211_adv_ttlm_request(struct wiphy
- {
- 	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
- 	struct ieee80211_link_data *link;
-+	int ret;
- 
- 	if (sdata->vif.type != NL80211_IFTYPE_AP ||
- 	    !ieee80211_vif_is_mld(&sdata->vif))
-@@ -6563,7 +6575,13 @@ ieee80211_adv_ttlm_request(struct wiphy
- 				return -EOPNOTSUPP;
- 	}
- 
--	return drv_adv_ttlm_request(sdata->local, sdata, params);
-+	ret = drv_adv_ttlm_request(sdata->local, sdata, params);
-+	if (ret)
-+		return ret;
-+
-+	sdata->u.ap.adv_ttlm_links = params->links;
-+
-+	return 0;
- }
- 
- static int
-@@ -6574,7 +6592,7 @@ ieee80211_set_sta_ttlm(struct wiphy *wip
- 	struct ieee80211_neg_ttlm ttlm = {};
- 	struct sta_info *sta;
- 	u16 links;
--	int tid;
-+	int tid, ret;
- 
- 	lockdep_assert_wiphy(sdata->local->hw.wiphy);
- 
-@@ -6600,7 +6618,14 @@ ieee80211_set_sta_ttlm(struct wiphy *wip
- 	}
- 	ttlm.valid = !!params;
- 
--	return drv_set_sta_ttlm(sdata->local, sdata, sta, &ttlm);
-+	ret = drv_set_sta_ttlm(sdata->local, sdata, sta, &ttlm);
-+	if (ret)
-+		return ret;
-+
-+	sta->neg_ttlm = ttlm;
-+	ieee80211_btwt_ttlm_check(sta);
-+
-+	return 0;
- }
- 
- static void
---- a/net/mac80211/ieee80211_i.h
-+++ b/net/mac80211/ieee80211_i.h
-@@ -375,6 +375,13 @@ struct ieee80211_if_ap {
- 	unsigned long flow_gc_last;
- 	atomic_t flow_gc_kick;
- 	struct wiphy_work flow_flush_work;
-+
-+	/* the advertised TID-to-link mapping: requested links, and the cookie
-+	 * of the one that the driver reported established
-+	 */
-+	u16 adv_ttlm_links;
-+	atomic64_t adv_ttlm_established;
-+	struct wiphy_work adv_ttlm_work;
- };
- 
- struct ieee80211_if_vlan {
-@@ -2582,6 +2589,8 @@ void ieee80211_btwt_accept_twts(struct i
- void ieee80211_btwt_sta_authorized(struct sta_info *sta, int link_id);
- void ieee80211_btwt_sta_remove(struct sta_info *sta, int link_id);
- void ieee80211_btwt_sta_reconfig(struct sta_info *sta);
-+void ieee80211_btwt_ttlm_check(struct sta_info *sta);
-+void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work);
- const struct element *ieee80211_btwt_find_elem(const u8 *ies, size_t len);
- void ieee80211_btwt_update_elems(u8 *ies, size_t len,
- 				 struct ieee80211_btwt_list *list, u64 tsf);
---- a/net/mac80211/iface.c
-+++ b/net/mac80211/iface.c
-@@ -543,6 +543,8 @@ static void ieee80211_do_stop(struct iee
- 
- 	if (sdata->vif.type == NL80211_IFTYPE_AP) {
- 		ieee80211_flow_tbl_destroy(sdata);
-+		wiphy_work_cancel(local->hw.wiphy, &sdata->u.ap.adv_ttlm_work);
-+		atomic64_set(&sdata->u.ap.adv_ttlm_established, 0);
- 
- 		local->fif_pspoll--;
- 		local->fif_probe_req--;
-@@ -2030,6 +2032,8 @@ static void ieee80211_setup_sdata(struct
- 	case NL80211_IFTYPE_AP:
- 		skb_queue_head_init(&sdata->u.ap.ps.bc_buf);
- 		INIT_LIST_HEAD(&sdata->u.ap.vlans);
-+		wiphy_work_init(&sdata->u.ap.adv_ttlm_work,
-+				ieee80211_btwt_adv_ttlm_work);
- 		sdata->vif.bss_conf.bssid = sdata->vif.addr;
- 		break;
- 	case NL80211_IFTYPE_P2P_CLIENT:

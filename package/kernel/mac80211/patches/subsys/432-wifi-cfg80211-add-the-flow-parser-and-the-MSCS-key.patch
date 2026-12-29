@@ -23,10 +23,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4242,6 +4242,43 @@ struct cfg80211_tclas {
+@@ -4270,6 +4270,43 @@ struct cfg80211_tclas {
+ 	};
  };
  
- /**
++/**
 + * struct cfg80211_flow_info - classifier parameters of one MSDU
 + *
 + * @key: every parameter the source carries, with nothing masked out
@@ -63,13 +64,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +			     enum cfg80211_flow_dir dir,
 +			     struct cfg80211_flow_key *key);
 +
-+/**
+ /**
   * DOC: Neighbor Awareness Networking (NAN)
   *
-  * NAN uses two interface types:
 --- a/net/wireless/scs.c
 +++ b/net/wireless/scs.c
-@@ -474,3 +474,226 @@ int cfg80211_parse_tclas_mask(const u8 *
+@@ -474,3 +474,226 @@ int cfg80211_parse_tclas_mask(const u8 *elems, size_t len, u32 *fields)
  
  	return 0;
  }

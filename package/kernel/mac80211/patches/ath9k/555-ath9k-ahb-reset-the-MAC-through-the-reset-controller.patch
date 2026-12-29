@@ -49,7 +49,7 @@ Assisted-by: LLM
  	const struct soc_device_attribute *soc;
  };
  
-@@ -85,6 +92,60 @@ static int ath_ahb_soc_rev(struct ath_hw
+@@ -85,6 +92,60 @@ static int ath_ahb_soc_rev(struct ath_hw *ah)
  	return (uintptr_t)ath_ahb_from_ah(ah)->soc->data;
  }
  
@@ -149,7 +149,7 @@ Assisted-by: LLM
  	return 0;
  }
  
-@@ -128,12 +202,25 @@ static int ath_ahb_get_resources(struct
+@@ -128,12 +202,25 @@ static int ath_ahb_get_resources(struct platform_device *pdev,
  				 struct ath_ahb *ahb)
  {
  	struct device *dev = &pdev->dev;

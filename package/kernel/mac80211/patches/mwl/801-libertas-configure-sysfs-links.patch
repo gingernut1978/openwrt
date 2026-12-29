@@ -1,6 +1,6 @@
 --- a/drivers/net/wireless/marvell/libertas/cfg.c
 +++ b/drivers/net/wireless/marvell/libertas/cfg.c
-@@ -2107,6 +2107,8 @@ struct wireless_dev *lbs_cfg_alloc(struc
+@@ -2107,6 +2107,8 @@ struct wireless_dev *lbs_cfg_alloc(struct device *dev)
  		goto err_wiphy_new;
  	}
  
@@ -11,7 +11,7 @@
   err_wiphy_new:
 --- a/drivers/net/wireless/marvell/libertas/main.c
 +++ b/drivers/net/wireless/marvell/libertas/main.c
-@@ -852,6 +852,7 @@ struct lbs_private *lbs_add_card(void *c
+@@ -852,6 +852,7 @@ struct lbs_private *lbs_add_card(void *card, struct device *dmdev)
  		goto err_adapter;
  	}
  

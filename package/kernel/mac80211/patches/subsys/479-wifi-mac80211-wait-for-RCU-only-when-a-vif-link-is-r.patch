@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -234,6 +234,9 @@ static void ieee80211_tear_down_links(st
+@@ -236,6 +236,9 @@ static void ieee80211_tear_down_links(struct ieee80211_sub_if_data *sdata,
  	LIST_HEAD(keys);
  	unsigned int link_id;
  

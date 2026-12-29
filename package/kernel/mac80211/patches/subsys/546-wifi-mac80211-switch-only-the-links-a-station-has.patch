@@ -19,7 +19,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -607,6 +607,8 @@ static int _ieee80211_set_active_links(s
+@@ -617,6 +617,8 @@ static int _ieee80211_set_active_links(struct ieee80211_sub_if_data *sdata,
  	}
  
  	list_for_each_entry(sta, &local->sta_list, list) {
@@ -28,7 +28,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (sdata != sta->sdata)
  			continue;
  
-@@ -615,8 +617,9 @@ static int _ieee80211_set_active_links(s
+@@ -625,8 +627,9 @@ static int _ieee80211_set_active_links(struct ieee80211_sub_if_data *sdata,
  						  old_active | active_links);
  
  		ret = drv_change_sta_links(local, sdata, &sta->sta,
@@ -40,7 +40,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		WARN_ON_ONCE(ret);
  	}
  
-@@ -624,14 +627,17 @@ static int _ieee80211_set_active_links(s
+@@ -634,14 +637,17 @@ static int _ieee80211_set_active_links(struct ieee80211_sub_if_data *sdata,
  	WARN_ON_ONCE(ret);
  
  	list_for_each_entry(sta, &local->sta_list, list) {

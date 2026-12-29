@@ -61,9 +61,23 @@ schedule of the request up again.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
+--- a/include/net/mac80211.h
++++ b/include/net/mac80211.h
+@@ -4131,7 +4131,10 @@ enum ieee80211_reconfig_type {
+  * @params: the parameters that user space set
+  * @start_tsf: TSF of the start of a service period, a multiple of 1024 us;
+  *	the other service periods start a multiple of the TWT Wake Interval
+- *	after it. 0 unless the driver sets it in the add_btwt callback; for 0
++ *	after it. For a schedule that mac80211 creates for a Demand TWT, the
++ *	first service period at the requested Target Wake Time, which the
++ *	driver keeps or moves by a multiple of the TWT Wake Interval; else 0
++ *	unless the driver sets it in the add_btwt callback; for 0
+  *	mac80211 sets it after the callback to the first multiple of the TWT
+  *	Wake Interval at or after the TSF of the link, which is the first
+  *	service period of the schedule. When mac80211 adds the schedule again
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2239,6 +2239,8 @@ static int ieee80211_start_ap(struct wip
+@@ -2402,6 +2402,8 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  	link_conf->enable_beacon = true;
  	link_conf->allow_p2p_go_ps = sdata->vif.p2p;
  	link_conf->twt_responder = params->twt_responder;
@@ -72,7 +86,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	link_conf->he_obss_pd = params->he_obss_pd;
  	link_conf->he_bss_color = params->beacon.he_bss_color;
  	link_conf->s1g_long_beacon_period = params->s1g_long_beacon_period;
-@@ -2359,6 +2361,9 @@ static int ieee80211_change_beacon(struc
+@@ -2522,6 +2524,9 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  
  	link_conf = link->conf;
  
@@ -82,7 +96,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (params->csa_update)
  		return ieee80211_update_csa_beacons(sdata, link, params);
  
-@@ -2546,6 +2551,8 @@ static int ieee80211_stop_ap(struct wiph
+@@ -2903,6 +2908,8 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
  	link_conf->fils_discovery.max_interval = 0;
  	link_conf->unsol_bcast_probe_resp_interval = 0;
  
@@ -91,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__sta_info_flush(sdata, true, link_id, NULL);
  	ieee80211_btwt_flush(link);
  
-@@ -6812,6 +6819,7 @@ ieee80211_add_btwt(struct wiphy *wiphy,
+@@ -7173,6 +7180,7 @@ ieee80211_add_btwt(struct wiphy *wiphy, struct net_device *dev,
  	if (!link)
  		return -ENOLINK;
  
@@ -101,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1272,6 +1272,14 @@ struct ieee80211_link_data_ap {
+@@ -1288,6 +1288,14 @@ struct ieee80211_link_data_ap {
  	u64 btwt_del[32];
  	/* TSF at the end of the upload of the countdown template */
  	u64 btwt_tmpl_end;
@@ -118,7 +132,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -3713,16 +3713,23 @@ ieee80211_rx_h_mgmt_check(struct ieee802
+@@ -3690,16 +3690,23 @@ ieee80211_rx_h_mgmt_check(struct ieee80211_rx_data *rx)
  	return ieee80211_drop_unencrypted_mgmt(rx);
  }
  
@@ -146,7 +160,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return false;
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -220,6 +220,8 @@ static u32 ieee80211_btwt_members_count(
+@@ -212,6 +212,8 @@ static u32 ieee80211_btwt_members_count(struct ieee80211_link_data *link,
  	return members;
  }
  
@@ -155,7 +169,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_btwt_members_notify(struct sta_info *sta,
  					  struct link_sta_info *link_sta,
  					  u8 id, u32 members)
-@@ -228,13 +230,19 @@ static void ieee80211_btwt_members_notif
+@@ -220,13 +222,19 @@ static void ieee80211_btwt_members_notify(struct sta_info *sta,
  	struct ieee80211_link_data *link;
  
  	link = sdata_dereference(sdata->link[link_sta->link_id], sdata);
@@ -178,7 +192,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	int ret;
  
-@@ -249,7 +257,8 @@ static int ieee80211_btwt_member_add(str
+@@ -241,7 +249,8 @@ static int ieee80211_btwt_member_add(struct sta_info *sta,
  	link_sta->btwt_member |= BIT(id);
  	link_sta->btwt_dl_tids[id] = dl_tids;
  	link_sta->btwt_ul_tids[id] = ul_tids;
@@ -188,7 +202,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	return 0;
  }
-@@ -325,7 +334,7 @@ static void ieee80211_btwt_implicit_join
+@@ -317,7 +326,7 @@ static void ieee80211_btwt_implicit_join(struct ieee80211_link_data *link,
  
  	list = sdata_dereference(link->u.ap.btwt, link->sdata);
  	if (ieee80211_btwt_find(list, 0) && !ieee80211_btwt_ending(link, 0))
@@ -197,7 +211,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  void ieee80211_btwt_sta_authorized(struct sta_info *sta, int link_id)
-@@ -389,22 +398,30 @@ void ieee80211_btwt_sta_reconfig(struct
+@@ -381,22 +390,30 @@ void ieee80211_btwt_sta_reconfig(struct sta_info *sta)
  	}
  }
  
@@ -237,7 +251,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (strict && next == tsf)
  		next += interval;
  
-@@ -484,6 +501,7 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -512,6 +529,7 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  	struct ieee80211_btwt_list *old, *new;
  	struct ieee80211_btwt_sched sched = {
  		.params = *settings,
@@ -245,7 +259,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	};
  	int n = 0, ret;
  
-@@ -562,6 +580,21 @@ static void ieee80211_btwt_cntdwn_clear(
+@@ -590,6 +608,21 @@ static void ieee80211_btwt_cntdwn_clear(struct ieee80211_link_data *link,
  
  	ap->btwt_ended &= ~BIT(id);
  	ap->btwt_del[id] = 0;
@@ -267,7 +281,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static int ieee80211_btwt_remove(struct ieee80211_link_data *link, u8 id,
-@@ -578,7 +611,8 @@ static int ieee80211_btwt_remove(struct
+@@ -606,7 +639,8 @@ static int ieee80211_btwt_remove(struct ieee80211_link_data *link, u8 id,
  		return -ENOENT;
  
  	if (old->n > 1) {
@@ -277,7 +291,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (!new)
  			return -ENOMEM;
  
-@@ -642,13 +676,17 @@ static void ieee80211_btwt_work_arm(stru
+@@ -670,13 +704,17 @@ static void ieee80211_btwt_work_arm(struct ieee80211_link_data *link, u64 tsf)
  }
  
  static struct ieee80211_btwt_list *
@@ -298,7 +312,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /*
-@@ -660,7 +698,8 @@ ieee80211_btwt_dup(struct ieee80211_link
+@@ -688,7 +726,8 @@ ieee80211_btwt_dup(struct ieee80211_link_data *link)
   * TBTT before (802.11-2024 26.8.3.2); the end moves out by one interval.
   */
  static int ieee80211_btwt_cntdwn_step(struct ieee80211_link_data *link,
@@ -308,7 +322,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct ieee80211_local *local = link->sdata->local;
  	struct ieee80211_link_data_ap *ap = &link->u.ap;
-@@ -673,7 +712,7 @@ static int ieee80211_btwt_cntdwn_step(st
+@@ -701,7 +740,7 @@ static int ieee80211_btwt_cntdwn_step(struct ieee80211_link_data *link,
  	bool late;
  	u8 id;
  
@@ -317,7 +331,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!list)
  		return -ENOMEM;
  
-@@ -1055,7 +1094,7 @@ int ieee80211_btwt_del(struct ieee80211_
+@@ -1083,7 +1122,7 @@ int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id)
  	}
  
  	if (ieee80211_btwt_beacon_pulled(link)) {
@@ -326,7 +340,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (!list)
  			return -ENOMEM;
  
-@@ -1065,7 +1104,8 @@ int ieee80211_btwt_del(struct ieee80211_
+@@ -1093,7 +1132,8 @@ int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id)
  		list->cntdwn.ending |= BIT(id);
  		ieee80211_btwt_set(link, list);
  	} else {
@@ -336,7 +350,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (ret)
  			return ret;
  	}
-@@ -1078,6 +1118,15 @@ int ieee80211_btwt_del(struct ieee80211_
+@@ -1105,6 +1145,15 @@ int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id)
  	return 0;
  }
  
@@ -352,7 +366,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_btwt_work(struct wiphy *wiphy, struct wiphy_work *work)
  {
  	struct ieee80211_link_data *link =
-@@ -1146,7 +1195,8 @@ void ieee80211_btwt_work(struct wiphy *w
+@@ -1173,7 +1222,8 @@ void ieee80211_btwt_work(struct wiphy *wiphy, struct wiphy_work *work)
  		notify = !ieee80211_btwt_id31_update(link, beacon, tsf);
  
  	/* a failed step is a TBTT without a template of its own */
@@ -362,7 +376,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		notify = false;
  
  	if (notify)
-@@ -1279,6 +1329,27 @@ ieee80211_btwt_set_sched(struct ieee8021
+@@ -1306,6 +1356,27 @@ ieee80211_btwt_set_sched(struct ieee80211_btwt_list *list,
  	return sched;
  }
  
@@ -390,7 +404,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool ieee80211_btwt_dur_in_tu(struct ieee80211_btwt_list *list,
  				     u8 *pos, const u8 *end)
  {
-@@ -1509,35 +1580,87 @@ void ieee80211_btwt_beacon_assigned(stru
+@@ -1536,35 +1607,87 @@ void ieee80211_btwt_beacon_assigned(struct ieee80211_link_data *link,
  		ap->btwt_del[id] = tbtt;
  }
  
@@ -484,7 +498,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	       u16_encode_bits(s->trigger, IEEE80211_TWT_REQTYPE_TRIGGER) |
  	       u16_encode_bits(s->unannounced,
  			       IEEE80211_TWT_REQTYPE_FLOWTYPE) |
-@@ -1568,6 +1691,7 @@ static void ieee80211_btwt_accept(struct
+@@ -1595,6 +1718,7 @@ static void ieee80211_btwt_accept(struct ieee80211_twt_bcast_params *p,
  /* The margin covers the time from the TSF read to the queueing of the frame */
  #define IEEE80211_BTWT_ACCEPT_MARGIN_US	1024
  
@@ -492,7 +506,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
  				const u8 *end, u64 tsf)
  {
-@@ -1576,11 +1700,12 @@ void ieee80211_btwt_accept_twts(struct i
+@@ -1603,11 +1727,12 @@ void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
  	while (pos < end) {
  		struct ieee80211_twt_bcast_params *p = (void *)pos;
  		struct ieee80211_btwt_sched *sched;
@@ -507,7 +521,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			continue;
  
  		sched = ieee80211_btwt_set_sched(list, p);
-@@ -1625,35 +1750,50 @@ static void ieee80211_btwt_mapped_tids(s
+@@ -1652,35 +1777,50 @@ static void ieee80211_btwt_mapped_tids(struct sta_info *sta,
  	}
  }
  
@@ -578,7 +592,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /*
-@@ -1678,12 +1818,13 @@ void ieee80211_btwt_ttlm_check(struct st
+@@ -1705,12 +1845,13 @@ void ieee80211_btwt_ttlm_check(struct sta_info *sta)
  		if (!link_sta || !link)
  			continue;
  
@@ -593,7 +607,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			sched = ieee80211_btwt_find(list, id);
  			if (!sched || !ieee80211_btwt_restricted(sched) ||
  			    link_sta->btwt_dl_tids[id] & dl_mapped ||
-@@ -1709,51 +1850,315 @@ void ieee80211_btwt_adv_ttlm_work(struct
+@@ -1736,51 +1877,315 @@ void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work)
  			ieee80211_btwt_ttlm_check(sta);
  }
  
@@ -937,7 +951,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static void ieee80211_btwt_rx_setup(struct ieee80211_sub_if_data *sdata,
-@@ -1762,7 +2167,7 @@ static void ieee80211_btwt_rx_setup(stru
+@@ -1789,7 +2194,7 @@ static void ieee80211_btwt_rx_setup(struct ieee80211_sub_if_data *sdata,
  {
  	struct ieee80211_mgmt *mgmt = (void *)skb->data;
  	struct ieee80211_twt_setup *twt = (void *)mgmt->u.action.s1g.variable;
@@ -946,7 +960,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_btwt_list *list = NULL;
  	struct ieee80211_link_data *link;
  	struct link_sta_info *link_sta;
-@@ -1798,9 +2203,10 @@ static void ieee80211_btwt_rx_setup(stru
+@@ -1825,9 +2230,10 @@ static void ieee80211_btwt_rx_setup(struct ieee80211_sub_if_data *sdata,
  						  ieee80211_btwt_set_id(p));
  		} else {
  			respond = true;
@@ -960,7 +974,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				continue;
  			}
  		}
-@@ -1826,9 +2232,11 @@ static void ieee80211_btwt_rx_setup(stru
+@@ -1853,9 +2259,11 @@ static void ieee80211_btwt_rx_setup(struct ieee80211_sub_if_data *sdata,
  	twt->control |= IEEE80211_TWT_CONTROL_RX_DISABLED;
  
  	/* read after the driver calls of the members, right before the queueing */
@@ -973,17 +987,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		ieee80211_btwt_accept_twts(list, twt->params, end,
  					   tsf == -1ULL ? 0 : tsf);
  	}
---- a/include/net/mac80211.h
-+++ b/include/net/mac80211.h
-@@ -4109,7 +4109,10 @@ enum ieee80211_reconfig_type {
-  * @params: the parameters that user space set
-  * @start_tsf: TSF of the start of a service period, a multiple of 1024 us;
-  *	the other service periods start a multiple of the TWT Wake Interval
-- *	after it. 0 unless the driver sets it in the add_btwt callback; for 0
-+ *	after it. For a schedule that mac80211 creates for a Demand TWT, the
-+ *	first service period at the requested Target Wake Time, which the
-+ *	driver keeps or moves by a multiple of the TWT Wake Interval; else 0
-+ *	unless the driver sets it in the add_btwt callback; for 0
-  *	mac80211 sets it after the callback to the first multiple of the TWT
-  *	Wake Interval at or after the TSF of the link, which is the first
-  *	service period of the schedule. When mac80211 adds the schedule again

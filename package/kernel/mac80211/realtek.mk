@@ -1,8 +1,9 @@
 PKG_DRIVERS += \
 	rtlwifi rtlwifi-pci rtlwifi-btcoexist rtlwifi-usb rtl8192c-common rtl8192d-common \
 	rtl8192ce rtl8192se rtl8192de rtl8192cu rtl8192du rtl8723-common rtl8723be \
-	rtl8723bs rtl8821ae rtl8xxxu rtw88 rtw88-pci rtw88-usb rtw88-sdio rtw88-8821c \
-	rtw88-8822b rtw88-8822c rtw88-8723x rtw88-8723d rtw88-8821ce rtw88-8821cu \
+	rtl8821ae rtl8xxxu rtw88 rtw88-pci rtw88-usb rtw88-sdio rtw88-8821c \
+	rtw88-8822b rtw88-8822c rtw88-8723x rtw88-8723b rtw88-8723bs rtw88-8723d \
+	rtw88-8821ce rtw88-8821cu \
 	rtw88-8822be rtw88-8822bu rtw88-8822ce rtw88-8822cs rtw88-8822cu rtw88-8723de \
 	rtw88-8723ds rtw88-88xxa rtw88-8821a rtw88-8812a rtw88-8821au rtw88-8812au \
 	rtw88-8814a rtw88-8814ae rtw88-8814au \
@@ -31,9 +32,6 @@ config-y += RTL8XXXU_UNTESTED
 config-$(call config_package,rtl8723-common) += RTL8723_COMMON
 config-$(call config_package,rtl8723be) += RTL8723BE
 
-config-$(call config_package,rtl8723bs) += RTL8723BS
-config-y += STAGING
-
 config-$(call config_package,rtw88) += RTW88 RTW88_CORE
 config-$(call config_package,rtw88-pci) += RTW88_PCI
 config-$(call config_package,rtw88-usb) += RTW88_USB
@@ -49,6 +47,8 @@ config-$(call config_package,rtw88-8822ce) += RTW88_8822CE
 config-$(call config_package,rtw88-8822cs) += RTW88_8822CS
 config-$(call config_package,rtw88-8822cu) += RTW88_8822CU
 config-$(call config_package,rtw88-8723x) += RTW88_8723X
+config-$(call config_package,rtw88-8723b) += RTW88_8723B
+config-$(call config_package,rtw88-8723bs) += RTW88_8723BS
 config-$(call config_package,rtw88-8723d) += RTW88_8723D
 config-$(call config_package,rtw88-8723de) += RTW88_8723DE
 config-$(call config_package,rtw88-8723ds) += RTW88_8723DS
@@ -351,6 +351,15 @@ define KernelPackage/rtw88-8723x
   HIDDEN:=1
 endef
 
+define KernelPackage/rtw88-8723b
+  $(call KernelPackage/mac80211/Default)
+  TITLE:=Realtek RTL8723B family support
+  DEPENDS+= +kmod-rtw88-8723x +rtl8723bs-firmware
+  FILES:=$(PKG_BUILD_DIR)/drivers/net/wireless/realtek/rtw88/rtw88_8723b.ko
+  AUTOLOAD:=$(call AutoProbe,rtw88_8723b)
+  HIDDEN:=1
+endef
+
 define KernelPackage/rtw88-8723d
   $(call KernelPackage/mac80211/Default)
   TITLE:=Realtek RTL8723D family support
@@ -448,6 +457,14 @@ define KernelPackage/rtw88-8822cu
   AUTOLOAD:=$(call AutoProbe,rtw88_8822cu)
 endef
 
+define KernelPackage/rtw88-8723bs
+  $(call KernelPackage/mac80211/Default)
+  TITLE:=Realtek RTL8723BS support
+  DEPENDS+= +kmod-rtw88-sdio +kmod-rtw88-8723b
+  FILES:= $(PKG_BUILD_DIR)/drivers/net/wireless/realtek/rtw88/rtw88_8723bs.ko
+  AUTOLOAD:=$(call AutoProbe,rtw88_8723bs)
+endef
+
 define KernelPackage/rtw88-8723de
   $(call KernelPackage/mac80211/Default)
   TITLE:=Realtek RTL8723DE support
@@ -486,20 +503,6 @@ define KernelPackage/rtl8723be
   DEPENDS+= +kmod-rtlwifi-btcoexist +kmod-rtlwifi-pci +kmod-rtl8723-common +rtl8723be-firmware
   FILES:= $(PKG_BUILD_DIR)/drivers/net/wireless/realtek/rtlwifi/rtl8723be/rtl8723be.ko
   AUTOLOAD:=$(call AutoProbe,rtl8723be)
-endef
-
-define KernelPackage/rtl8723bs
-  $(call KernelPackage/mac80211/Default)
-  TITLE:=Realtek RTL8723BS SDIO Wireless LAN NIC driver (staging)
-  DEPENDS+=+kmod-mmc +kmod-mac80211
-  FILES:=$(PKG_BUILD_DIR)/drivers/staging/rtl8723bs/r8723bs.ko
-  AUTOLOAD:=$(call AutoProbe,r8723bs)
-endef
-
-define KernelPackage/rtl8723bs/description
- This option enables support for RTL8723BS SDIO drivers, such as the wifi found
- on the 1st gen Intel Compute Stick, the CHIP and many other Intel Atom and ARM
- based devices.
 endef
 
 define KernelPackage/rtw89/config

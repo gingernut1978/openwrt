@@ -37,26 +37,26 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -713,8 +713,15 @@ static void ieee80211_do_stop(struct iee
+@@ -747,8 +747,15 @@ static void ieee80211_do_stop(struct ieee80211_sub_if_data *sdata, bool going_do
  		ieee80211_free_txskb(&local->hw, skb);
  	}
  
 -	if (sdata->vif.type == NL80211_IFTYPE_AP_VLAN)
 +	if (sdata->vif.type == NL80211_IFTYPE_AP_VLAN) {
- 		ieee80211_txq_remove_vlan(local, sdata);
++		ieee80211_txq_remove_vlan(local, sdata);
 +		/*
 +		 * A TXQ dequeue can hold a frame of this VLAN, read sdata->bss
 +		 * and queue the further fragments of the frame.
 +		 */
 +		synchronize_rcu();
-+		ieee80211_txq_remove_vlan(local, sdata);
+ 		ieee80211_txq_remove_vlan(local, sdata);
 +	}
  
  	if (sdata->vif.txq)
  		ieee80211_txq_purge(sdata->local, to_txq_info(sdata->vif.txq));
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -1506,38 +1506,129 @@ static void ieee80211_txq_enqueue(struct
+@@ -1529,38 +1529,129 @@ static void ieee80211_txq_enqueue(struct ieee80211_local *local,
  	spin_unlock_bh(&fq->lock);
  }
  
@@ -75,8 +75,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -	struct ieee80211_tx_info *info = IEEE80211_SKB_CB(skb);
 +	return ieee80211_skb_is_vlan(skb, data);
 +}
- 
--	return info->control.vif == data;
++
 +static void ieee80211_txqi_remove_vlan(struct ieee80211_local *local,
 +				       struct txq_info *txqi,
 +				       struct ieee80211_vif *vlan)
@@ -117,7 +116,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		__skb_queue_tail(&freeq, skb);
 +	}
 +	spin_unlock_irqrestore(&queue->lock, flags);
-+
+ 
+-	return info->control.vif == data;
 +	removed = skb_queue_len(&freeq);
 +	while ((skb = __skb_dequeue(&freeq)))
 +		ieee80211_free_txskb(&local->hw, skb);
@@ -175,26 +175,25 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 -	if (!ap->vif.txq)
 -		return;
--
--	txqi = to_txq_info(ap->vif.txq);
--	tin = &txqi->tin;
 +	if (ap->vif.txq)
 +		ieee80211_txqi_remove_vlan(local, to_txq_info(ap->vif.txq),
 +					   &sdata->vif);
-+
+ 
+-	txqi = to_txq_info(ap->vif.txq);
+-	tin = &txqi->tin;
 +	if (ap->vif.txq_mgmt)
 +		ieee80211_txqi_remove_vlan(local, to_txq_info(ap->vif.txq_mgmt),
 +					   &sdata->vif);
-+
-+	/* a station that left this VLAN keeps the frames queued through it */
-+	list_for_each_entry(sta, &local->sta_list, list) {
-+		if (sta->sdata->bss != sdata->bss)
-+			continue;
  
 -	spin_lock_bh(&fq->lock);
 -	fq_tin_filter(fq, tin, fq_vlan_filter_func, &sdata->vif,
 -		      fq_skb_free_func);
 -	spin_unlock_bh(&fq->lock);
++	/* a station that left this VLAN keeps the frames queued through it */
++	list_for_each_entry(sta, &local->sta_list, list) {
++		if (sta->sdata->bss != sdata->bss)
++			continue;
++
 +		ieee80211_sta_remove_vlan(local, sta, &sdata->vif);
 +	}
  }

@@ -16,7 +16,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
 
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -4505,6 +4505,16 @@ static void ieee80211_ml_reconf_reset(st
+@@ -4508,6 +4508,16 @@ static void ieee80211_ml_reconf_reset(struct ieee80211_sub_if_data *sdata)
  	}
  }
  
@@ -33,7 +33,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
  				   u16 stype, u16 reason, bool tx,
  				   u8 *frame_buf)
-@@ -8567,9 +8577,8 @@ int ieee80211_req_neg_ttlm(struct ieee80
+@@ -8640,9 +8650,8 @@ int ieee80211_req_neg_ttlm(struct ieee80211_sub_if_data *sdata,
  		return -EINVAL;
  
  	ieee80211_apply_neg_ttlm(sdata, neg_ttlm);
@@ -44,7 +44,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  	wiphy_delayed_work_cancel(sdata->local->hw.wiphy,
  				  &sdata->u.mgd.neg_ttlm_timeout_work);
  	wiphy_delayed_work_queue(sdata->local->hw.wiphy,
-@@ -11207,7 +11216,7 @@ ieee80211_build_ml_reconf_req(struct iee
+@@ -11323,7 +11332,7 @@ ieee80211_build_ml_reconf_req(struct ieee80211_sub_if_data *sdata,
  	mgmt->u.action.action_code = WLAN_PROTECTED_EHT_ACTION_LINK_RECONFIG_REQ;
  
  	/* allocate a dialog token and store it */
@@ -53,7 +53,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  	mgmt->u.action.ml_reconf_req.dialog_token =
  		sdata->u.mgd.reconf.dialog_token;
  
-@@ -11615,7 +11624,7 @@ int ieee80211_mgd_set_epcs(struct ieee80
+@@ -11731,7 +11740,7 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  		mgmt->u.action.action_code =
  			WLAN_PROTECTED_EHT_ACTION_EPCS_ENABLE_REQ;
  

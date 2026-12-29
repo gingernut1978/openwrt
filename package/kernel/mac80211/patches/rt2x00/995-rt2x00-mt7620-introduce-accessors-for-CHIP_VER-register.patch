@@ -23,7 +23,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  };
  
  static inline u32 rt2800_register_read(struct rt2x00_dev *rt2x00dev,
-@@ -184,6 +187,27 @@ static inline unsigned int rt2800_drv_ge
+@@ -184,6 +187,27 @@ static inline unsigned int rt2800_drv_get_dma_done(struct data_queue *queue)
  	return rt2800ops->drv_get_dma_done(queue);
  }
  
@@ -53,7 +53,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  			const u8 arg0, const u8 arg1);
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800pci.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800pci.c
-@@ -292,6 +292,10 @@ static int rt2800pci_read_eeprom(struct
+@@ -292,6 +292,10 @@ static int rt2800pci_read_eeprom(struct rt2x00_dev *rt2x00dev)
  	return retval;
  }
  
@@ -64,7 +64,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  static const struct ieee80211_ops rt2800pci_mac80211_ops = {
  	.add_chanctx = ieee80211_emulate_add_chanctx,
  	.remove_chanctx = ieee80211_emulate_remove_chanctx,
-@@ -340,6 +344,9 @@ static const struct rt2800_ops rt2800pci
+@@ -340,6 +344,9 @@ static const struct rt2800_ops rt2800pci_rt2800_ops = {
  	.drv_init_registers	= rt2800mmio_init_registers,
  	.drv_get_txwi		= rt2800mmio_get_txwi,
  	.drv_get_dma_done	= rt2800mmio_get_dma_done,
@@ -89,7 +89,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  /* Allow hardware encryption to be disabled. */
  static bool modparam_nohwcrypt;
  module_param_named(nohwcrypt, modparam_nohwcrypt, bool, 0444);
-@@ -159,6 +165,27 @@ static int rt2800soc_resume(struct platf
+@@ -159,6 +165,27 @@ static int rt2800soc_resume(struct platform_device *pdev)
  }
  #endif /* CONFIG_PM */
  
@@ -117,7 +117,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  static const struct ieee80211_ops rt2800soc_mac80211_ops = {
  	.add_chanctx = ieee80211_emulate_add_chanctx,
  	.remove_chanctx = ieee80211_emulate_remove_chanctx,
-@@ -207,6 +234,9 @@ static const struct rt2800_ops rt2800soc
+@@ -207,6 +234,9 @@ static const struct rt2800_ops rt2800soc_rt2800_ops = {
  	.drv_init_registers	= rt2800mmio_init_registers,
  	.drv_get_txwi		= rt2800mmio_get_txwi,
  	.drv_get_dma_done	= rt2800mmio_get_dma_done,
@@ -129,7 +129,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  static const struct rt2x00lib_ops rt2800soc_rt2x00_ops = {
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
-@@ -653,6 +653,10 @@ static int rt2800usb_probe_hw(struct rt2
+@@ -653,6 +653,10 @@ static int rt2800usb_probe_hw(struct rt2x00_dev *rt2x00dev)
  	return 0;
  }
  
@@ -140,7 +140,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
  static const struct ieee80211_ops rt2800usb_mac80211_ops = {
  	.add_chanctx = ieee80211_emulate_add_chanctx,
  	.remove_chanctx = ieee80211_emulate_remove_chanctx,
-@@ -702,6 +706,9 @@ static const struct rt2800_ops rt2800usb
+@@ -702,6 +706,9 @@ static const struct rt2800_ops rt2800usb_rt2800_ops = {
  	.drv_init_registers	= rt2800usb_init_registers,
  	.drv_get_txwi		= rt2800usb_get_txwi,
  	.drv_get_dma_done	= rt2800usb_get_dma_done,

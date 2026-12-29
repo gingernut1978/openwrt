@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -2423,6 +2423,17 @@ static int mac80211_hwsim_set_key(struct
+@@ -2431,6 +2431,17 @@ static int mac80211_hwsim_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  	case WLAN_CIPHER_SUITE_GCMP:
  	case WLAN_CIPHER_SUITE_GCMP_256:
  		break;
@@ -39,15 +39,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	default:
  		return 1;
  	}
-@@ -3311,6 +3322,11 @@ static void __mac80211_hwsim_beacon_tx(s
- 		dev_kfree_skb(skb);
+@@ -3336,6 +3347,11 @@ static void __mac80211_hwsim_beacon_tx(struct ieee80211_bss_conf *link_conf,
  		return;
  	}
-+
+ 
 +	if (ieee80211_encrypt_tx_skb(skb) < 0) {
 +		dev_kfree_skb(skb);
 +		return;
 +	}
- 
++
  	info = IEEE80211_SKB_CB(skb);
  	if (ieee80211_hw_check(hw, SUPPORTS_RC_TABLE))
+ 		ieee80211_get_tx_rates(vif, NULL, skb,

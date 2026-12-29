@@ -13,7 +13,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
-@@ -241,7 +241,14 @@ static void brcmf_feat_firmware_capabili
+@@ -243,7 +243,14 @@ static void brcmf_feat_firmware_capabilities(struct brcmf_if *ifp)
  	brcmf_dbg(INFO, "[ %s]\n", caps);
  
  	for (i = 0; i < ARRAY_SIZE(brcmf_fwcap_map); i++) {

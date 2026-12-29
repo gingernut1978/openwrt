@@ -1,6 +1,6 @@
 --- a/net/wireless/reg.c
 +++ b/net/wireless/reg.c
-@@ -3356,6 +3356,8 @@ void regulatory_hint_country_ie(struct w
+@@ -3427,6 +3427,8 @@ void regulatory_hint_country_ie(struct wiphy *wiphy, enum nl80211_band band,
  	enum environment_cap env = ENVIRON_ANY;
  	struct regulatory_request *request = NULL, *lr;
  
@@ -9,10 +9,10 @@
  	/* IE len must be evenly divisible by 2 */
  	if (country_ie_len & 0x01)
  		return;
-@@ -3605,6 +3607,7 @@ static bool is_wiphy_all_set_reg_flag(en
- 
- void regulatory_hint_disconnect(void)
+@@ -3681,6 +3683,7 @@ void regulatory_hint_disconnect(void)
  {
+ 	lockdep_assert_held(&cfg80211_mutex);
+ 
 +	return;
  	/* Restore of regulatory settings is not required when wiphy(s)
  	 * ignore IE from connected access point but clearance of beacon hints

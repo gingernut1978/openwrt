@@ -17,7 +17,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  #include <linux/slab.h>
  
  #include "rt2x00.h"
-@@ -10963,6 +10964,47 @@ int rt2800_read_eeprom_efuse(struct rt2x
+@@ -10963,6 +10964,47 @@ int rt2800_read_eeprom_efuse(struct rt2x00_dev *rt2x00dev)
  }
  EXPORT_SYMBOL_GPL(rt2800_read_eeprom_efuse);
  
@@ -67,7 +67,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	struct device *dev = rt2x00dev->dev;
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.h
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.h
-@@ -248,6 +248,7 @@ void rt2800_disable_radio(struct rt2x00_
+@@ -248,6 +248,7 @@ void rt2800_disable_radio(struct rt2x00_dev *rt2x00dev);
  int rt2800_efuse_detect(struct rt2x00_dev *rt2x00dev);
  int rt2800_read_eeprom_efuse(struct rt2x00_dev *rt2x00dev);
  
@@ -77,7 +77,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  int rt2800_probe_hw(struct rt2x00_dev *rt2x00dev);
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800soc.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800soc.c
-@@ -97,6 +97,9 @@ static int rt2800soc_read_eeprom(struct
+@@ -97,6 +97,9 @@ static int rt2800soc_read_eeprom(struct rt2x00_dev *rt2x00dev)
  	if (!rt2800_read_eeprom_nvmem(rt2x00dev))
  		return 0;
  

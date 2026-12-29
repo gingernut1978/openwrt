@@ -36,10 +36,11 @@ after a channel switch or a colour change keeps the ID that user space
 gave for it.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+[7.4: also set the state in the lockless beacon update]
 ---
 --- a/include/linux/ieee80211.h
 +++ b/include/linux/ieee80211.h
-@@ -1384,6 +1384,8 @@ struct ieee80211_tdls_data {
+@@ -1395,6 +1395,8 @@ struct ieee80211_tdls_data {
  #define WLAN_CAPABILITY_PRIVACY		(1<<4)
  #define WLAN_CAPABILITY_SHORT_PREAMBLE	(1<<5)
  #define WLAN_CAPABILITY_PBCC		(1<<6)
@@ -50,7 +51,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /* 802.11h */
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5755,6 +5755,9 @@ void ieee80211_report_low_ack(struct iee
+@@ -5802,6 +5802,9 @@ void ieee80211_report_low_ack(struct ieee80211_sta *sta, u32 num_packets);
   *	to countdown counters.  This array can contain zero values which
   *	should be ignored.
   * @mbssid_off: position of the multiple bssid element
@@ -60,7 +61,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_mutable_offsets {
  	u16 tim_offset;
-@@ -5762,6 +5765,7 @@ struct ieee80211_mutable_offsets {
+@@ -5809,6 +5812,7 @@ struct ieee80211_mutable_offsets {
  
  	u16 cntdwn_counter_offs[IEEE80211_MAX_CNTDWN_COUNTERS_NUM];
  	u16 mbssid_off;
@@ -68,10 +69,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -5968,6 +5972,36 @@ bool ieee80211_beacon_cntdwn_is_complete
+@@ -6014,6 +6018,36 @@ bool ieee80211_beacon_cntdwn_is_complete(struct ieee80211_vif *vif,
+  */
  void ieee80211_color_change_finish(struct ieee80211_vif *vif, u8 link_id);
  
- /**
++/**
 + * ieee80211_crit_update_done - notify mac80211 that the Critical Update flag
 + *	of an AP link is clear
 + * @vif: &struct ieee80211_vif pointer from the add_interface callback.
@@ -101,14 +103,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +void ieee80211_crit_update_done(struct ieee80211_vif *vif,
 +				unsigned int link_id, u32 crit_update_id);
 +
-+/**
+ /**
   * ieee80211_proberesp_get - retrieve a Probe Response template
   * @hw: pointer obtained from ieee80211_alloc_hw().
-  * @vif: &struct ieee80211_vif pointer from the add_interface callback.
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1467,6 +1467,40 @@ static void ieee80211_update_ap_bandwidt
- 	ieee80211_recalc_chanctx_min_def(local, chanctx);
+@@ -1629,6 +1629,59 @@ static u8 ieee80211_beacon_bssid_indicator(struct beacon_data *beacon)
+ 	return 0;
  }
  
 +static bool
@@ -145,38 +146,49 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	return old;
 +}
 +
- static int
- ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
- 			struct ieee80211_link_data *link,
-@@ -1482,6 +1516,7 @@ ieee80211_assign_beacon(struct ieee80211
- 	int size, err;
- 	u64 _changed = BSS_CHANGED_BEACON;
- 	struct ieee80211_bss_conf *link_conf = link->conf;
++static void ieee80211_link_publish_beacon(struct ieee80211_link_data *link,
++					  struct beacon_data *new,
++					  u32 crit_update_id)
++{
 +	s64 crit_update;
- 
- 	old = sdata_dereference(link->u.ap.beacon, sdata);
- 
-@@ -1599,9 +1634,17 @@ ieee80211_assign_beacon(struct ieee80211
- 		_changed |= BSS_CHANGED_FTM_RESPONDER;
- 	}
- 
++
++	lockdep_assert_held(&link->ap_tmpl_lock);
++
 +	crit_update = atomic64_read(&link->u.ap.crit_update);
 +	new->crit_update = ieee80211_link_crit_update_next(link, new, crit_update,
-+							   params->crit_update_id);
++							   crit_update_id);
 +
- 	rcu_assign_pointer(link->u.ap.beacon, new);
- 	sdata->u.ap.active = true;
- 
++	rcu_assign_pointer(link->u.ap.beacon, new);
++
 +	/* keep the end that a Beacon frame of the old beacon set meanwhile */
 +	if (new->crit_update != crit_update)
 +		atomic64_set(&link->u.ap.crit_update, new->crit_update);
++}
 +
- 	if (old)
- 		kfree_rcu(old, rcu_head);
+ static int
+ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
+ 			struct ieee80211_link_data *link,
+@@ -1732,7 +1785,7 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
+ 	}
  
-@@ -2078,6 +2121,9 @@ static int ieee80211_stop_ap(struct wiph
- 	RCU_INIT_POINTER(link->u.ap.fils_discovery, NULL);
- 	RCU_INIT_POINTER(link->u.ap.unsol_bcast_probe_resp, NULL);
+ 	spin_lock(&link->ap_tmpl_lock);
+-	rcu_assign_pointer(link->u.ap.beacon, new);
++	ieee80211_link_publish_beacon(link, new, params->crit_update_id);
+ 	link->u.ap.bss_update_in_progress = false;
+ 	spin_unlock(&link->ap_tmpl_lock);
+ 	sdata->u.ap.active = true;
+@@ -2284,7 +2337,7 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 		/* only locked path copies old MBSSID data */
+ 		old = NULL;
+ 	} else {
+-		rcu_assign_pointer(link->u.ap.beacon, new);
++		ieee80211_link_publish_beacon(link, new, beacon->crit_update_id);
+ 		new = NULL;
+ 
+ 		if (new_presp)
+@@ -2400,6 +2453,9 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
+ 		RCU_INIT_POINTER(link->u.ap.unsol_bcast_probe_resp, NULL);
+ 	}
  	RCU_INIT_POINTER(link->u.ap.s1g_short_beacon, NULL);
 +	atomic64_set(&link->u.ap.crit_update,
 +		     IEEE80211_CRIT_UPDATE(IEEE80211_CRIT_UPDATE_IDLE, 0));
@@ -184,7 +196,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	kfree_rcu(old_beacon, rcu_head);
  	if (old_probe_resp)
  		kfree_rcu(old_probe_resp, rcu_head);
-@@ -4373,6 +4419,7 @@ cfg80211_beacon_dup(struct cfg80211_beac
+@@ -4710,6 +4766,7 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  
  	/* might copy -1, meaning no changes requested */
  	new_beacon->ftm_responder = beacon->ftm_responder;
@@ -192,7 +204,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (beacon->lci) {
  		new_beacon->lci_len = beacon->lci_len;
  		new_beacon->lci = pos;
-@@ -5706,6 +5753,67 @@ void ieee80211_color_change_finish(struc
+@@ -6030,6 +6087,67 @@ void ieee80211_color_change_finish(struct ieee80211_vif *vif, u8 link_id)
  }
  EXPORT_SYMBOL_GPL(ieee80211_color_change_finish);
  
@@ -262,7 +274,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				      u64 color_bitmap, u8 link_id)
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -299,6 +299,8 @@ struct beacon_data {
+@@ -308,6 +308,8 @@ struct beacon_data {
  	u8 cntdwn_current_counter;
  	struct cfg80211_mbssid_elems *mbssid_ies;
  	struct cfg80211_rnr_elems *rnr_ies;
@@ -271,7 +283,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct rcu_head rcu_head;
  };
  
-@@ -1102,6 +1104,34 @@ struct ieee80211_link_data_managed {
+@@ -1116,6 +1118,34 @@ struct ieee80211_link_data_managed {
  	int mu_edca_last_param_set;
  };
  
@@ -306,7 +318,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_link_data_ap {
  	struct beacon_data __rcu *beacon;
  	struct probe_resp __rcu *probe_resp;
-@@ -1113,6 +1143,9 @@ struct ieee80211_link_data_ap {
+@@ -1129,6 +1159,9 @@ struct ieee80211_link_data_ap {
  	struct cfg80211_beacon_data *next_beacon;
  
  	int dtim_count;
@@ -316,7 +328,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct ieee80211_link_data {
-@@ -1139,6 +1172,8 @@ struct ieee80211_link_data {
+@@ -1156,6 +1189,8 @@ struct ieee80211_link_data {
  	struct wiphy_delayed_work color_collision_detect_work;
  	u64 color_bitmap;
  
@@ -325,7 +337,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* context reservation -- protected with wiphy mutex */
  	struct ieee80211_chanctx *reserved_chanctx;
  	struct ieee80211_chan_req reserved;
-@@ -2193,6 +2228,12 @@ void ieee80211_color_change_finalize_wor
+@@ -2231,6 +2266,12 @@ void ieee80211_color_change_finalize_work(struct wiphy *wiphy,
  void ieee80211_color_collision_detection_work(struct wiphy *wiphy,
  					      struct wiphy_work *work);
  
@@ -340,7 +352,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  					 NETIF_F_HW_CSUM | NETIF_F_SG | \
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -572,6 +572,8 @@ static void ieee80211_do_stop(struct iee
+@@ -604,6 +604,8 @@ static void ieee80211_do_stop(struct ieee80211_sub_if_data *sdata, bool going_do
  	wiphy_work_cancel(local->hw.wiphy, &sdata->deflink.csa.finalize_work);
  	wiphy_work_cancel(local->hw.wiphy,
  			  &sdata->deflink.color_change_finalize_work);
@@ -351,7 +363,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -133,6 +133,8 @@ void ieee80211_link_init(struct ieee8021
+@@ -134,6 +134,8 @@ void ieee80211_link_init(struct ieee80211_sub_if_data *sdata,
  			ieee80211_color_change_finalize_work);
  	wiphy_delayed_work_init(&link->color_collision_detect_work,
  				ieee80211_color_collision_detection_work);
@@ -360,7 +372,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_hrtimer_work_init(&link->dfs_cac_timer_work,
  				ieee80211_dfs_cac_timer_work);
  
-@@ -170,6 +172,8 @@ void ieee80211_link_stop(struct ieee8021
+@@ -171,6 +173,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
  			  &link->color_change_finalize_work);
  	wiphy_work_cancel(link->sdata->local->hw.wiphy,
  			  &link->csa.finalize_work);
@@ -371,7 +383,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		wiphy_hrtimer_work_cancel(link->sdata->local->hw.wiphy,
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -5674,6 +5674,46 @@ ieee80211_beacon_add_mbssid(struct sk_bu
+@@ -5712,6 +5712,46 @@ ieee80211_beacon_add_mbssid(struct sk_buff *skb, struct beacon_data *beacon,
  			     beacon->mbssid_ies->elem[i].len);
  }
  
@@ -418,7 +430,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static struct sk_buff *
  __ieee80211_beacon_get_ap(struct ieee80211_hw *hw,
  			  struct ieee80211_vif *vif,
-@@ -5715,6 +5755,8 @@ __ieee80211_beacon_get_ap(struct ieee802
+@@ -5754,6 +5794,8 @@ __ieee80211_beacon_get_ap(struct ieee80211_hw *hw,
  	skb_put_data(skb, beacon->head, beacon->head_len);
  
  	ieee80211_beacon_add_tim(sdata, link, &ap->ps, skb, is_template);

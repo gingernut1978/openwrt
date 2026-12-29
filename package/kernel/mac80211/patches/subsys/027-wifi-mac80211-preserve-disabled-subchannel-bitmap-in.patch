@@ -28,7 +28,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
 
 --- a/net/mac80211/spectmgmt.c
 +++ b/net/mac80211/spectmgmt.c
-@@ -152,7 +152,12 @@ validate_chandef_by_6ghz_he_eht_oper(str
+@@ -152,7 +152,12 @@ validate_chandef_by_6ghz_he_eht_oper(struct ieee80211_sub_if_data *sdata,
  	struct ieee80211_he_6ghz_oper *_6ghz_oper =
  				(struct ieee80211_he_6ghz_oper *)he->optional;
  	DEFINE_RAW_FLEX(struct ieee80211_eht_operation, eht, optional,
@@ -42,7 +42,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  	struct ieee80211_eht_operation_info *_oper_info =
  			(struct ieee80211_eht_operation_info *)eht->optional;
  	const struct ieee80211_eht_operation *eht_oper;
-@@ -207,6 +212,13 @@ validate_chandef_by_6ghz_he_eht_oper(str
+@@ -207,6 +212,13 @@ validate_chandef_by_6ghz_he_eht_oper(struct ieee80211_sub_if_data *sdata,
  		eht_oper = NULL;
  	} else {
  		eht->params = IEEE80211_EHT_OPER_INFO_PRESENT;

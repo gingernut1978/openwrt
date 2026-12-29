@@ -28,7 +28,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2790,13 +2790,7 @@ static int ieee80211_set_sta_4addr(struc
+@@ -3130,13 +3130,7 @@ static int ieee80211_set_sta_4addr(struct ieee80211_local *local,
  				   struct ieee80211_sub_if_data *sdata,
  				   struct sta_info *sta)
  {
@@ -42,7 +42,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  
  	lockdep_assert_wiphy(local->hw.wiphy);
-@@ -2804,38 +2798,16 @@ static int ieee80211_set_sta_4addr(struc
+@@ -3144,38 +3138,16 @@ static int ieee80211_set_sta_4addr(struct ieee80211_local *local,
  	if (sdata->u.vlan.sta)
  		return -EBUSY;
  
@@ -85,7 +85,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	rcu_assign_pointer(sdata->u.vlan.sta, sta);
-@@ -6012,14 +5984,19 @@ ieee80211_add_link_station(struct wiphy
+@@ -6348,14 +6320,19 @@ ieee80211_add_link_station(struct wiphy *wiphy, struct net_device *dev,
  	if (sta->sta.valid_links & BIT(params->link_id))
  		return -EALREADY;
  
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	if (test_sta_flag(sta, WLAN_STA_ASSOC)) {
-@@ -6030,7 +6007,11 @@ ieee80211_add_link_station(struct wiphy
+@@ -6366,7 +6343,11 @@ ieee80211_add_link_station(struct wiphy *wiphy, struct net_device *dev,
  	}
  
  	/* ieee80211_sta_activate_link frees the link upon failure */
@@ -120,7 +120,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static int
-@@ -6075,6 +6056,7 @@ ieee80211_del_link_station(struct wiphy
+@@ -6411,6 +6392,7 @@ ieee80211_del_link_station(struct wiphy *wiphy, struct net_device *dev,
  		return -EINVAL;
  
  	ieee80211_sta_remove_link(sta, params->link_id);
@@ -130,7 +130,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2316,6 +2316,9 @@ static inline void ieee80211_vif_clear_l
+@@ -2354,6 +2354,9 @@ static inline void ieee80211_vif_clear_links(struct ieee80211_sub_if_data *sdata
  
  void ieee80211_apvlan_link_setup(struct ieee80211_sub_if_data *sdata);
  void ieee80211_apvlan_link_clear(struct ieee80211_sub_if_data *sdata);
@@ -237,14 +237,14 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -			vlan->wdev.valid_links |= BIT(link_id);
 -			ether_addr_copy(vlan->wdev.links[link_id].addr,
 -					sdata->wdev.links[link_id].addr);
--		}
--
--		for_each_set_bit(link_id, &rem, IEEE80211_MLD_MAX_NUM_LINKS) {
--			vlan->wdev.valid_links &= ~BIT(link_id);
--			eth_zero_addr(vlan->wdev.links[link_id].addr);
 +				links &= sta->sta.valid_links;
  		}
  
+-		for_each_set_bit(link_id, &rem, IEEE80211_MLD_MAX_NUM_LINKS) {
+-			vlan->wdev.valid_links &= ~BIT(link_id);
+-			eth_zero_addr(vlan->wdev.links[link_id].addr);
+-		}
+-
 -		ieee80211_vif_set_links(vlan, add, 0);
 -
 -		for_each_set_bit(link_id, &add, IEEE80211_MLD_MAX_NUM_LINKS) {

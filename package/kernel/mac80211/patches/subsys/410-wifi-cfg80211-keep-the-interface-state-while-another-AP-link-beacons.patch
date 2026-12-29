@@ -29,14 +29,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/wireless/ap.c
 +++ b/net/wireless/ap.c
-@@ -35,12 +35,15 @@ static int ___cfg80211_stop_ap(struct cf
+@@ -35,11 +35,14 @@ static int ___cfg80211_stop_ap(struct cfg80211_registered_device *rdev,
  
  	err = rdev_stop_ap(rdev, dev, link_id);
  	if (!err) {
 -		wdev->conn_owner_nlportid = 0;
- 		wdev->links[link_id].ap.beacon_interval = 0;
- 		memset(&wdev->links[link_id].ap.chandef, 0,
- 		       sizeof(wdev->links[link_id].ap.chandef));
+ 		memset(&wdev->links[link_id].ap, 0,
+ 		       sizeof(wdev->links[link_id].ap));
 -		wdev->u.ap.ssid_len = 0;
 -		rdev_set_qos_map(rdev, dev, NULL);
 +

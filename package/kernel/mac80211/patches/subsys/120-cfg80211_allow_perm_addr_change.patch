@@ -17,7 +17,7 @@ Subject: [PATCH] cfg80211: add support for changing the device mac address via
  #include <linux/module.h>
  #include <linux/netdevice.h>
  #include <linux/nl80211.h>
-@@ -24,18 +25,35 @@ static inline struct cfg80211_registered
+@@ -24,18 +25,35 @@ static inline struct cfg80211_registered_device *dev_to_rdev(
  	return container_of(dev, struct cfg80211_registered_device, wiphy.dev);
  }
  

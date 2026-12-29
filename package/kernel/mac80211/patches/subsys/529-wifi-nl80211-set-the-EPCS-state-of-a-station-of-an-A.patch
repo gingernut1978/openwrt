@@ -21,10 +21,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -2937,6 +2937,25 @@ struct ieee80211_txq_params {
+@@ -2961,6 +2961,25 @@ struct ieee80211_txq_params {
+ 	int link_id;
  };
  
- /**
++/**
 + * struct cfg80211_sta_epcs_params - EPCS priority access of a station
 + *
 + * Used with %NL80211_CMD_EPCS_CFG on an AP MLD interface.
@@ -43,11 +44,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +					[NL80211_NUM_ACS];
 +};
 +
-+/**
+ /**
   * DOC: Scanning and BSS list handling
   *
-  * The scanning process itself is fairly simple, but cfg80211 offers quite
-@@ -5665,6 +5684,9 @@ struct mgmt_frame_regs {
+@@ -5741,6 +5760,9 @@ struct mgmt_frame_regs {
   *	request. The driver ignores the cookie of a mapping that ended already.
   *	(invoked with the wiphy mutex held)
   * @set_epcs: Enable/Disable EPCS for station mode.
@@ -57,7 +57,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @get_radio_mask: get bitmask of radios in use.
   *	(invoked with the wiphy mutex held)
   * @assoc_ml_reconf: Request a non-AP MLO connection to perform ML
-@@ -6069,6 +6091,8 @@ struct cfg80211_ops {
+@@ -6165,6 +6187,8 @@ struct cfg80211_ops {
  				   struct cfg80211_ml_reconf_req *req);
  	int	(*set_epcs)(struct wiphy *wiphy, struct net_device *dev,
  			    bool val);
@@ -68,7 +68,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1424,6 +1424,17 @@
+@@ -1426,6 +1426,17 @@
   * @NL80211_CMD_EPCS_CFG: EPCS configuration for a station. Used by userland to
   *	control EPCS configuration. Used to notify userland on the current state
   *	of EPCS.
@@ -86,7 +86,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NL80211_CMD_NAN_NEXT_DW_NOTIFICATION: This command is used to notify
   *	user space about the next NAN Discovery Window (DW). User space may use
-@@ -3232,7 +3243,7 @@ enum nl80211_commands {
+@@ -3244,7 +3255,7 @@ enum nl80211_commands {
   *      to be removed from the MLO association.
   *
   * @NL80211_ATTR_EPCS: Flag attribute indicating that EPCS is enabled for a
@@ -95,7 +95,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NL80211_ATTR_EXT_MLD_CAPA_AND_OPS: Extended MLD capabilities and operations.
   *	For association and link reconfiguration, indicates extra capabilities
-@@ -7621,6 +7632,9 @@ enum nl80211_feature_flags {
+@@ -7644,6 +7655,9 @@ enum nl80211_feature_flags {
   *	%NL80211_ATTR_MBSSID_CRIT_UPDATE in the beacon of the transmitted
   *	BSSID. The driver clears the Nontransmitted BSSIDs Critical Update flag
   *	(9.4.1.4) in a Beacon frame in which no profile keeps its flag.
@@ -105,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7714,6 +7728,7 @@ enum nl80211_ext_feature_index {
+@@ -7737,6 +7751,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_AP_NEG_TTLM,
  	NL80211_EXT_FEATURE_STA_PROF_CNTDWN,
  	NL80211_EXT_FEATURE_MBSSID_CRIT_UPDATE,
@@ -115,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -20118,6 +20118,106 @@ out:
+@@ -20775,6 +20775,106 @@ out:
  	return err;
  }
  
@@ -222,7 +222,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  nl80211_epcs_cfg(struct sk_buff *skb, struct genl_info *info)
  {
-@@ -20126,6 +20226,9 @@ nl80211_epcs_cfg(struct sk_buff *skb, st
+@@ -20783,6 +20883,9 @@ nl80211_epcs_cfg(struct sk_buff *skb, struct genl_info *info)
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
  	bool val;
  
@@ -234,7 +234,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return -EOPNOTSUPP;
 --- a/net/wireless/rdev-ops.h
 +++ b/net/wireless/rdev-ops.h
-@@ -1712,4 +1712,20 @@ rdev_set_epcs(struct cfg80211_registered
+@@ -1783,4 +1783,20 @@ rdev_set_epcs(struct cfg80211_registered_device *rdev,
  	return ret;
  }
  
@@ -257,7 +257,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #endif /* __CFG80211_RDEV_OPS */
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -3339,6 +3339,29 @@ TRACE_EVENT(rdev_set_epcs,
+@@ -3408,6 +3408,29 @@ TRACE_EVENT(rdev_set_epcs,
  		  WIPHY_PR_ARG, NETDEV_PR_ARG, __entry->val)
  );
  

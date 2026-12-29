@@ -13,6 +13,7 @@ it recorded to the rate info that cfg80211 reports.
 Export ieee80211_tx_rate_to_rate_info() for that.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+[7.4: wrap the helper that upstream has, sta_set_rate_info_tx()]
 ---
  include/net/mac80211.h  | 19 +++++++++++++++++++
  net/mac80211/cfg.c      |  1 +
@@ -21,10 +22,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5625,6 +5625,17 @@ void ieee80211_tx_rate_update(struct iee
+@@ -5671,6 +5671,17 @@ void ieee80211_tx_rate_update(struct ieee80211_hw *hw,
+ 			      struct ieee80211_sta *pubsta,
  			      struct ieee80211_tx_info *info);
  
- /**
++/**
 + * ieee80211_tx_rate_to_rate_info - convert a TX rate to a rate info
 + *
 + * @sband: the band the frame was sent on, for a legacy rate; may be %NULL
@@ -35,29 +37,23 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +				    const struct ieee80211_tx_rate *rate,
 +				    struct rate_info *rinfo);
 +
-+/**
+ /**
   * ieee80211_tx_status_skb - transmit status callback
   *
-  * Call this function for all transmitted frames after they have been
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -993,6 +993,7 @@ void ieee80211_tx_rate_to_rate_info(stru
- 	if (rate->flags & IEEE80211_TX_RC_SHORT_GI)
+@@ -1025,6 +1025,14 @@ void sta_set_rate_info_tx(const struct ieee80211_tx_rate *rate,
  		rinfo->flags |= RATE_INFO_FLAGS_SHORT_GI;
  }
+ 
++void ieee80211_tx_rate_to_rate_info(struct ieee80211_supported_band *sband,
++				    const struct ieee80211_tx_rate *rate,
++				    struct rate_info *rinfo)
++{
++	sta_set_rate_info_tx(rate, rinfo, sband);
++}
 +EXPORT_SYMBOL(ieee80211_tx_rate_to_rate_info);
- 
- void sta_set_rate_info_tx(struct sta_info *sta,
- 			  const struct ieee80211_tx_rate *rate,
---- a/net/mac80211/sta_info.h
-+++ b/net/mac80211/sta_info.h
-@@ -984,9 +984,6 @@ static inline int sta_info_flush(struct
- 	return __sta_info_flush(sdata, false, link_id, NULL);
- }
- 
--void ieee80211_tx_rate_to_rate_info(struct ieee80211_supported_band *sband,
--				    const struct ieee80211_tx_rate *rate,
--				    struct rate_info *rinfo);
- void sta_set_rate_info_tx(struct sta_info *sta,
- 			  const struct ieee80211_tx_rate *rate,
- 			  struct rate_info *rinfo);
++
+ static int __ieee80211_dump_station(struct ieee80211_sub_if_data *sdata,
+ 				    int idx, u8 *mac,
+ 				    struct station_info *sinfo, bool locked)

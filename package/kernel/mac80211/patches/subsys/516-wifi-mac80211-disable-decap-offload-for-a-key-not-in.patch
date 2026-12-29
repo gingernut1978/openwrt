@@ -23,7 +23,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/key.c
 +++ b/net/mac80211/key.c
-@@ -538,11 +538,7 @@ static int ieee80211_key_replace(struct
+@@ -546,11 +546,7 @@ static int ieee80211_key_replace(struct ieee80211_sub_if_data *sdata,
  		} else {
  			rcu_assign_pointer(link_sta->gtk[idx], new);
  		}
@@ -36,7 +36,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			ieee80211_check_fast_rx(sta);
  	} else {
  		defunikey = old &&
-@@ -998,6 +994,8 @@ void ieee80211_reenable_keys(struct ieee
+@@ -1029,6 +1025,8 @@ void ieee80211_reenable_keys(struct ieee80211_sub_if_data *sdata)
  				increment_tailroom_need_count(sdata);
  			ieee80211_key_enable_hw_accel(key);
  		}
@@ -47,7 +47,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -4888,6 +4888,7 @@ void ieee80211_check_fast_rx(struct sta_
+@@ -4927,6 +4927,7 @@ void ieee80211_check_fast_rx(struct sta_info *sta)
  	bool set_offload = false;
  	bool assign = false;
  	bool offload;
@@ -55,7 +55,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* use sparse to check that we don't return without updating */
  	__acquire(check_fast_rx);
-@@ -4973,6 +4974,12 @@ void ieee80211_check_fast_rx(struct sta_
+@@ -5012,6 +5013,12 @@ void ieee80211_check_fast_rx(struct sta_info *sta)
  		goto clear;
  
  	rcu_read_lock();

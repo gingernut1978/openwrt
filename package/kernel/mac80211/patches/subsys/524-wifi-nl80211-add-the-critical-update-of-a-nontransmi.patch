@@ -25,10 +25,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1428,6 +1428,26 @@ struct cfg80211_rnr_elems {
+@@ -1448,6 +1448,26 @@ struct cfg80211_rnr_elems {
+ /* a Channel Switch Announcement and an Extended Channel Switch Announcement */
  #define CFG80211_MAX_STA_PROF_CNTDWN	2
  
- /**
++/**
 + * struct cfg80211_mbssid_crit_update - critical updates of nontransmitted
 + *	BSSIDs
 + *
@@ -48,11 +49,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	} entry[] __counted_by(cnt);
 +};
 +
-+/**
+ /**
   * struct cfg80211_beacon_data - beacon data
   * @link_id: the link ID for the AP MLD link sending this beacon
-  * @head: head portion of beacon (before TIM IE)
-@@ -1474,6 +1494,8 @@ struct cfg80211_rnr_elems {
+@@ -1495,6 +1515,8 @@ struct cfg80211_rnr_elems {
   * @sta_prof_cntdwn_offs: offsets in @tail of those counters, by the link ID
   *	of the link they count for; zero values are to be ignored, see
   *	%NL80211_ATTR_CNTDWN_OFFS_STA_PROF
@@ -61,7 +61,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_beacon_data {
  	unsigned int link_id;
-@@ -1511,6 +1533,8 @@ struct cfg80211_beacon_data {
+@@ -1532,6 +1554,8 @@ struct cfg80211_beacon_data {
  	u16 sta_prof_cntdwn_links;
  	u16 sta_prof_cntdwn_offs[IEEE80211_MLD_MAX_NUM_LINKS]
  				[CFG80211_MAX_STA_PROF_CNTDWN];
@@ -72,7 +72,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct mac_address {
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1578,7 +1578,8 @@
+@@ -1589,7 +1589,8 @@
   *	%NL80211_ATTR_WIPHY, %NL80211_ATTR_IFINDEX, %NL80211_ATTR_WDEV, for an
   *	AP MLD %NL80211_ATTR_MLO_LINK_ID, and %NL80211_ATTR_CRIT_UPDATE_ID if
   *	the critical update has an ID. See
@@ -82,7 +82,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NL80211_CMD_ADV_TTLM_REQUEST: Advertise a TID-to-link mapping of an AP
   *	MLD (IEEE 802.11be-2024, 35.3.7.2.4) that maps all TIDs, in both
-@@ -3475,6 +3476,16 @@ enum nl80211_commands {
+@@ -3487,6 +3488,16 @@ enum nl80211_commands {
   *	%NL80211_CMD_CHANNEL_SWITCH and %NL80211_CMD_COLOR_CHANGE_REQUEST, and
   *	in %NL80211_CMD_FRAME, see %NL80211_EXT_FEATURE_STA_PROF_CNTDWN.
   *
@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
   * @__NL80211_ATTR_AFTER_LAST: internal use
-@@ -4099,6 +4110,8 @@ enum nl80211_attrs {
+@@ -4111,6 +4122,8 @@ enum nl80211_attrs {
  	NL80211_ATTR_AP_REMOVAL_LINK_TBTT,
  	NL80211_ATTR_CNTDWN_OFFS_STA_PROF,
  
@@ -108,7 +108,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add attributes here, update the policy in nl80211.c */
  
  	__NL80211_ATTR_AFTER_LAST,
-@@ -7554,8 +7567,8 @@ enum nl80211_feature_flags {
+@@ -7577,8 +7590,8 @@ enum nl80211_feature_flags {
   *	if there is none. After the DTIM Beacon frame, the driver keeps the
   *	flag out of the Beacon frames until a beacon update without the flag
   *	or with a new ID. User space keeps the flag until the event with the
@@ -119,7 +119,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NL80211_EXT_FEATURE_AP_ADV_TTLM: The driver advertises a TID-to-link
   *	mapping of an AP MLD with %NL80211_CMD_ADV_TTLM_REQUEST: it times the
-@@ -7596,6 +7609,18 @@ enum nl80211_feature_flags {
+@@ -7619,6 +7632,18 @@ enum nl80211_feature_flags {
   *	%NL80211_CMD_FRAME, and sets each of those counters to the channel
   *	switch count of the other link, and to 0 while that link does not
   *	switch.
@@ -138,7 +138,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7688,6 +7713,7 @@ enum nl80211_ext_feature_index {
+@@ -7711,6 +7736,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_AP_REMOVAL_TIMER_OFFLOAD,
  	NL80211_EXT_FEATURE_AP_NEG_TTLM,
  	NL80211_EXT_FEATURE_STA_PROF_CNTDWN,
@@ -146,10 +146,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* add new features before the definition below */
  	NUM_NL80211_EXT_FEATURES,
-@@ -9425,6 +9451,33 @@ enum nl80211_mbssid_config_attributes {
+@@ -9453,6 +9479,33 @@ enum nl80211_mbssid_config_attributes {
+ 	NL80211_MBSSID_CONFIG_ATTR_MAX = __NL80211_MBSSID_CONFIG_ATTR_LAST - 1,
  };
  
- /**
++/**
 + * enum nl80211_mbssid_crit_update_attrs - critical update of a nontransmitted
 + *	BSSID, see %NL80211_ATTR_MBSSID_CRIT_UPDATE
 + *
@@ -176,26 +177,25 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		__NL80211_MBSSID_CRIT_UPDATE_ATTR_LAST - 1,
 +};
 +
-+/**
+ /**
   * enum nl80211_ap_settings_flags - AP settings flags
   *
-  * @NL80211_AP_SETTINGS_EXTERNAL_AUTH_SUPPORT: AP supports external
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -662,6 +662,12 @@ nl80211_mbssid_config_policy[NL80211_MBS
+@@ -761,6 +761,12 @@ nl80211_mbssid_config_policy[NL80211_MBSSID_CONFIG_ATTR_MAX + 1] = {
+ 		NLA_POLICY_RANGE(NLA_U8, 0, IEEE80211_MLD_MAX_NUM_LINKS - 1),
  };
  
- static const struct nla_policy
++static const struct nla_policy
 +nl80211_mbssid_crit_update_policy[NL80211_MBSSID_CRIT_UPDATE_ATTR_MAX + 1] = {
 +	[NL80211_MBSSID_CRIT_UPDATE_ATTR_INDEX] = NLA_POLICY_MIN(NLA_U8, 1),
 +	[NL80211_MBSSID_CRIT_UPDATE_ATTR_ID] = NLA_POLICY_MIN(NLA_U32, 1),
 +};
 +
-+static const struct nla_policy
+ static const struct nla_policy
  nl80211_sta_wme_policy[NL80211_STA_WME_MAX + 1] = {
  	[NL80211_STA_WME_UAPSD_QUEUES] = { .type = NLA_U8 },
- 	[NL80211_STA_WME_MAX_SP] = { .type = NLA_U8 },
-@@ -1146,6 +1152,8 @@ static const struct nla_policy nl80211_p
+@@ -1250,6 +1256,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_AP_REMOVAL_LINK_TBTT] = { .type = NLA_U64 },
  	[NL80211_ATTR_CNTDWN_OFFS_STA_PROF] =
  		NLA_POLICY_NESTED_ARRAY(nl80211_policy),
@@ -204,7 +204,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -6600,6 +6608,61 @@ nl80211_parse_mbssid_elems(struct wiphy
+@@ -6762,6 +6770,61 @@ nl80211_parse_mbssid_elems(struct wiphy *wiphy, struct nlattr *attrs,
  	return elems;
  }
  
@@ -266,7 +266,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static struct cfg80211_rnr_elems *
  nl80211_parse_rnr_elems(struct wiphy *wiphy, struct nlattr *attrs,
  			struct netlink_ext_ack *extack)
-@@ -6954,6 +7017,20 @@ static int nl80211_parse_beacon(struct c
+@@ -7120,6 +7183,20 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  		}
  	}
  
@@ -287,7 +287,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	err = nl80211_calculate_ap_operation(attrs, bcn, extack);
  	if (err)
  		return err;
-@@ -7623,6 +7700,7 @@ static int nl80211_start_ap(struct sk_bu
+@@ -7791,6 +7868,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  out:
  	kfree(params->acl);
  	kfree(params->beacon.mbssid_ies);
@@ -295,15 +295,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (params->mbssid_config.tx_wdev &&
  	    params->mbssid_config.tx_wdev->netdev &&
  	    params->mbssid_config.tx_wdev->netdev != dev)
-@@ -7712,6 +7790,7 @@ static int nl80211_set_beacon(struct sk_
- 
- out:
+@@ -7879,6 +7957,7 @@ static int nl80211_change_beacon(struct cfg80211_registered_device *rdev,
+ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
+ {
  	kfree(params->beacon.mbssid_ies);
 +	kfree(params->beacon.mbssid_crit_update);
  	kfree(params->beacon.rnr_ies);
  	kfree(params);
- 	return err;
-@@ -12537,6 +12616,8 @@ skip_beacons:
+ }
+@@ -13040,6 +13119,8 @@ skip_beacons:
  free:
  	kfree(params.beacon_after.mbssid_ies);
  	kfree(params.beacon_csa.mbssid_ies);
@@ -312,7 +312,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	kfree(params.beacon_after.rnr_ies);
  	kfree(params.beacon_csa.rnr_ies);
  	kfree(csa_attrs);
-@@ -19580,6 +19661,8 @@ static int nl80211_color_change(struct s
+@@ -20217,6 +20298,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
  out:
  	kfree(params.beacon_next.mbssid_ies);
  	kfree(params.beacon_color_change.mbssid_ies);

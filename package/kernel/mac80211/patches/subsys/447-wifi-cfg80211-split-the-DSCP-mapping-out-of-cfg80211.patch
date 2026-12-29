@@ -18,10 +18,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -8097,13 +8097,42 @@ bool ieee80211_get_8023_tunnel_proto(con
+@@ -8204,14 +8204,43 @@ bool ieee80211_get_8023_tunnel_proto(const void *hdr, __be16 *proto);
+  */
  int ieee80211_strip_8023_mesh_hdr(struct sk_buff *skb);
  
- /**
++/**
 + * cfg80211_classify8021d_dscp - determine the 802.1p/1d tag and the DSCP
 + * @skb: the data frame
 + * @qos_map: Interworking QoS mapping or %NULL if not in use
@@ -36,7 +37,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +					 struct cfg80211_qos_map *qos_map,
 +					 int *dscp);
 +
-+/**
+ /**
   * cfg80211_classify8021d - determine the 802.1p/1d tag for a data frame
   * @skb: the data frame
   * @qos_map: Interworking QoS mapping or %NULL if not in use
@@ -65,7 +66,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * cfg80211_find_elem_match - match information element and byte array in data
 --- a/net/wireless/util.c
 +++ b/net/wireless/util.c
-@@ -962,13 +962,16 @@ void ieee80211_amsdu_to_8023s(struct sk_
+@@ -1056,13 +1056,16 @@ void ieee80211_amsdu_to_8023s(struct sk_buff *skb, struct sk_buff_head *list,
  EXPORT_SYMBOL(ieee80211_amsdu_to_8023s);
  
  /* Given a data frame determine the 802.1p/1d tag to use. */
@@ -85,20 +86,25 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* skb->priority values from 256->263 are magic values to
  	 * directly indicate a specific 802.1d priority.  This is used
  	 * to allow 802.1d priority to be passed directly in from VLAN
-@@ -990,10 +993,10 @@ unsigned int cfg80211_classify8021d(stru
+@@ -1092,7 +1095,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+ 		if (!iph)
+ 			return 0;
  
- 	switch (skb->protocol) {
- 	case htons(ETH_P_IP):
--		dscp = ipv4_get_dsfield(ip_hdr(skb)) & 0xfc;
-+		dsfield = ipv4_get_dsfield(ip_hdr(skb)) & 0xfc;
+-		dscp = ipv4_get_dsfield(iph) & 0xfc;
++		dsfield = ipv4_get_dsfield(iph) & 0xfc;
  		break;
- 	case htons(ETH_P_IPV6):
--		dscp = ipv6_get_dsfield(ipv6_hdr(skb)) & 0xfc;
-+		dsfield = ipv6_get_dsfield(ipv6_hdr(skb)) & 0xfc;
+ 	}
+ 	case htons(ETH_P_IPV6): {
+@@ -1104,7 +1107,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+ 		if (!ip6h)
+ 			return 0;
+ 
+-		dscp = ipv6_get_dsfield(ip6h) & 0xfc;
++		dsfield = ipv6_get_dsfield(ip6h) & 0xfc;
  		break;
+ 	}
  	case htons(ETH_P_MPLS_UC):
- 	case htons(ETH_P_MPLS_MC): {
-@@ -1015,19 +1018,31 @@ unsigned int cfg80211_classify8021d(stru
+@@ -1127,19 +1130,31 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  		return 0;
  	}
  
@@ -134,7 +140,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				ret = i;
  				goto out;
  			}
-@@ -1038,7 +1053,7 @@ unsigned int cfg80211_classify8021d(stru
+@@ -1150,7 +1165,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  	 * Most Significant Bits (MSBs) of the DSCP are used as the
  	 * corresponding L2 markings.
  	 */
@@ -143,7 +149,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* Handle specific DSCP values for which the default mapping (as
  	 * described above) doesn't adhere to the intended usage of the DSCP
-@@ -1051,7 +1066,7 @@ unsigned int cfg80211_classify8021d(stru
+@@ -1163,7 +1178,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  	 * - Real-Time Interactive: CS4
  	 * - Signaling: CS5
  	 */
@@ -152,7 +158,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	case 10:
  	case 12:
  	case 14:
-@@ -1096,7 +1111,7 @@ unsigned int cfg80211_classify8021d(stru
+@@ -1208,7 +1223,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  out:
  	return array_index_nospec(ret, IEEE80211_NUM_TIDS);
  }

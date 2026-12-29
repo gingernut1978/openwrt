@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/debugfs_sta.c
 +++ b/net/mac80211/debugfs_sta.c
-@@ -227,6 +227,9 @@ static int sta_scs_seq_show(struct seq_f
+@@ -227,6 +227,9 @@ static int sta_scs_seq_show(struct seq_file *s, void *v)
  
  	seq_printf(s, "scsid %u up %u processing %s", desc->id, desc->up, proc);
  
@@ -35,7 +35,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (desc->qos_char)
  		seq_printf(s, " qos_char %u direction %u", desc->qos_char_len,
  			   ieee80211_qos_char_direction(desc->qos_char));
-@@ -273,102 +276,49 @@ static const struct file_operations sta_
+@@ -273,102 +276,49 @@ static const struct file_operations sta_scs_ops = {
  	.release = seq_release,
  };
  
@@ -63,7 +63,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -
 -	if (*pos == 0)
 -		return SEQ_START_TOKEN;
--
+ 
 -	return seq_list_start(&iter->mscs->entries, *pos - 1);
 -}
 -
@@ -83,12 +83,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -	__releases(RCU)
 -{
 -	struct sta_mscs_iter *iter = s->private;
- 
--	if (iter->mscs)
--		spin_unlock_bh(&iter->mscs->lock);
 +	list_for_each_entry_rcu(mscs, &sta->mscs, list) {
 +		spin_lock_bh(&mscs->lock);
  
+-	if (iter->mscs)
+-		spin_unlock_bh(&iter->mscs->lock);
+-
 -	rcu_read_unlock();
 -}
 -
@@ -181,7 +181,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  static const struct rhashtable_params flow_rht_params = {
  	.head_offset = offsetof(struct ieee80211_flow_entry, node),
-@@ -118,31 +119,24 @@ static void ieee80211_scs_sta_fill(struc
+@@ -118,31 +119,24 @@ static void ieee80211_scs_sta_fill(struct ieee80211_scs_sta *scs,
  	}
  }
  
@@ -220,7 +220,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!cfg80211_flow_key_build(info, mscs->layout, CFG80211_FLOW_AS_IS,
  				     &hkey.key)) {
  		verdict->undecided = true;
-@@ -161,6 +155,30 @@ static bool ieee80211_flow_lookup(struct
+@@ -161,6 +155,30 @@ static bool ieee80211_flow_lookup(struct sta_info *sta,
  	return true;
  }
  
@@ -251,7 +251,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
   * ieee80211_flow_classify - give an MSDU the user priority of its stream
   *
-@@ -175,7 +193,7 @@ bool ieee80211_flow_classify(struct sta_
+@@ -175,7 +193,7 @@ bool ieee80211_flow_classify(struct sta_info *sta, struct sk_buff *skb)
  	struct cfg80211_scs_verdict verdict;
  	struct cfg80211_flow_info info;
  
@@ -260,7 +260,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return false;
  
  	if (!cfg80211_flow_parse(skb, &info))
-@@ -260,6 +278,19 @@ ieee80211_flow_expired_find(struct ieee8
+@@ -260,6 +278,19 @@ ieee80211_flow_expired_find(struct ieee80211_mscs_sta *mscs)
  	return NULL;
  }
  
@@ -280,7 +280,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /*
   * An expired entry survives while the hardware still forwards its flow. The
   * offloaded uplink frames do not reach the learn path, so the flow is dropped
-@@ -293,18 +324,14 @@ static bool ieee80211_flow_entry_refresh
+@@ -293,18 +324,14 @@ static bool ieee80211_flow_entry_refresh(struct ieee80211_sub_if_data *sdata,
  }
  
  /* Return the time until the next entry expires, zero when none is left */
@@ -302,7 +302,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/*
  	 * Entries are freed only by this work and by an MSCS change, both under
  	 * the wiphy lock, so @entry stays valid outside the spinlock.
-@@ -342,6 +369,25 @@ static unsigned long ieee80211_flow_gc_s
+@@ -342,6 +369,25 @@ static unsigned long ieee80211_flow_gc_sta(struct ieee80211_sub_if_data *sdata,
  	return delay;
  }
  
@@ -328,7 +328,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_flow_gc_work(struct wiphy *wiphy, struct wiphy_work *work)
  {
  	struct ieee80211_sub_if_data *sdata;
-@@ -386,33 +432,16 @@ static void ieee80211_flow_gc_work(struc
+@@ -386,33 +432,16 @@ static void ieee80211_flow_gc_work(struct wiphy *wiphy, struct wiphy_work *work)
  		wiphy_delayed_work_queue(wiphy, &ap->flow_gc_work, 1);
  }
  
@@ -365,7 +365,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	spin_lock_bh(&mscs->lock);
  	list_for_each_entry(entry, &mscs->entries, list) {
-@@ -429,6 +458,17 @@ static void ieee80211_flow_flush_sta(str
+@@ -429,6 +458,17 @@ static void ieee80211_flow_flush_sta(struct ieee80211_sub_if_data *sdata,
  	spin_unlock_bh(&mscs->lock);
  }
  
@@ -383,7 +383,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_flow_flush_work(struct wiphy *wiphy,
  				      struct wiphy_work *work)
  {
-@@ -498,7 +538,7 @@ static void ieee80211_flow_insert(struct
+@@ -498,7 +538,7 @@ static void ieee80211_flow_insert(struct ieee80211_sub_if_data *sdata,
  	if (!entry)
  		return;
  
@@ -392,7 +392,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	entry->hkey.key = hkey->key;
  	entry->up = up;
  	entry->last_update = jiffies;
-@@ -507,8 +547,8 @@ static void ieee80211_flow_insert(struct
+@@ -507,8 +547,8 @@ static void ieee80211_flow_insert(struct ieee80211_sub_if_data *sdata,
  
  	spin_lock_bh(&mscs->lock);
  
@@ -550,7 +550,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u32 tu;
  
  	lockdep_assert_wiphy(wiphy);
-@@ -736,39 +813,57 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -736,39 +813,57 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  	if (!sta)
  		return -ENOENT;
  
@@ -570,15 +570,16 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -		 */
 -		tu = min(desc->stream_timeout, IEEE80211_MSCS_TIMEOUT_MAX_TU);
 -		mscs->timeout = max(1UL, usecs_to_jiffies(tu * 1024));
+-
+-		spin_lock_init(&mscs->lock);
+-		INIT_LIST_HEAD(&mscs->entries);
 +	client = is_zero_ether_addr(desc->client) ? sta->sta.addr : desc->client;
 +	old = ieee80211_mscs_find(sta, client, desc->configured);
 +
 +	if (desc->req_type == NL80211_SCS_REQ_REMOVE) {
 +		if (!old)
 +			return 0;
- 
--		spin_lock_init(&mscs->lock);
--		INIT_LIST_HEAD(&mscs->entries);
++
 +		list_del_rcu(&old->list);
 +		sta->n_mscs--;
 +		ieee80211_mscs_free(sta->sdata->bss, old);
@@ -633,7 +634,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	drv_flow_offload_flush(sdata->local, sdata, sta, NULL);
  
  	return 0;
-@@ -801,7 +896,7 @@ void ieee80211_sta_scs_reconfig(struct s
+@@ -801,7 +896,7 @@ void ieee80211_sta_scs_reconfig(struct sta_info *sta)
  
  void ieee80211_sta_scs_free(struct sta_info *sta)
  {
@@ -642,7 +643,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_scs_sta *scs;
  
  	/* Nothing can reach the station any more, so no lock is needed */
-@@ -809,11 +904,9 @@ void ieee80211_sta_scs_free(struct sta_i
+@@ -809,11 +904,9 @@ void ieee80211_sta_scs_free(struct sta_info *sta)
  	RCU_INIT_POINTER(sta->scs, NULL);
  	kvfree(scs);
  
@@ -661,7 +662,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -689,6 +689,7 @@ __sta_info_alloc(struct ieee80211_sub_if
+@@ -689,6 +689,7 @@ __sta_info_alloc(struct ieee80211_sub_if_data *sdata,
  	sta->sta.cur = &sta->sta.deflink.agg;
  
  	spin_lock_init(&sta->lock);
@@ -671,7 +672,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_work_init(&sta->ampdu_mlme.work, ieee80211_ba_session_work);
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -651,25 +651,35 @@ struct ieee80211_scs_sta {
+@@ -653,25 +653,35 @@ struct ieee80211_scs_sta {
  };
  
  /**
@@ -711,7 +712,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct list_head entries;
  	u32 n_entries;
  };
-@@ -677,14 +687,15 @@ struct ieee80211_mscs_sta {
+@@ -679,14 +689,15 @@ struct ieee80211_mscs_sta {
  /**
   * struct ieee80211_flow_hkey - what a learned entry is looked up by
   *
@@ -730,7 +731,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct cfg80211_flow_key key;
  };
  
-@@ -771,7 +782,9 @@ struct ieee80211_flow_entry {
+@@ -773,7 +784,9 @@ struct ieee80211_flow_entry {
   * @fast_tx: TX fastpath information
   * @fast_rx: RX fastpath information
   * @scs: SCS rule set, or %NULL
@@ -741,7 +742,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @tdls_chandef: a TDLS peer can have a wider chandef that is compatible to
   *	the BSS one.
   * @frags: fragment cache
-@@ -809,7 +822,8 @@ struct sta_info {
+@@ -811,7 +824,8 @@ struct sta_info {
  	struct ieee80211_fast_rx __rcu *fast_rx;
  
  	struct ieee80211_scs_sta __rcu *scs;

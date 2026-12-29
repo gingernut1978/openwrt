@@ -21,10 +21,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4279,6 +4279,40 @@ bool cfg80211_flow_key_build(const struc
+@@ -4307,6 +4307,40 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
+ 			     enum cfg80211_flow_dir dir,
  			     struct cfg80211_flow_key *key);
  
- /**
++/**
 + * struct cfg80211_scs_desc - one SCS descriptor
 + *
 + * @tclas_processing: how the elements of @tclas relate
@@ -58,13 +59,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +			   const struct cfg80211_flow_info *info,
 +			   struct cfg80211_scs_verdict *verdict);
 +
-+/**
+ /**
   * DOC: Neighbor Awareness Networking (NAN)
   *
-  * NAN uses two interface types:
 --- a/net/wireless/scs.c
 +++ b/net/wireless/scs.c
-@@ -697,3 +697,212 @@ bool cfg80211_flow_key_build(const struc
+@@ -697,3 +697,212 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
  	return true;
  }
  EXPORT_SYMBOL(cfg80211_flow_key_build);

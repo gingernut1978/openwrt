@@ -28,7 +28,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4281,21 +4281,46 @@ bool cfg80211_flow_key_build(const struc
+@@ -4310,20 +4310,45 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
  /**
   * struct cfg80211_scs_desc - one SCS descriptor
   *
@@ -54,7 +54,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct cfg80211_tclas tclas[] __counted_by(n_tclas);
  };
  
- /**
++/**
 + * struct cfg80211_mscs_desc - the MSCS of one peer
 + *
 + * @req_type: add, remove or change
@@ -71,13 +71,38 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	u32 fields;
 +};
 +
-+/**
+ /**
   * struct cfg80211_scs_verdict - result of an SCS evaluation
   *
-  * @match: an SCS descriptor matched the MSDU
+--- a/include/uapi/linux/nl80211.h
++++ b/include/uapi/linux/nl80211.h
+@@ -6321,6 +6321,23 @@ enum nl80211_tx_power_setting {
+ 	NL80211_TX_POWER_FIXED,
+ };
+ 
++/**
++ * enum nl80211_scs_req_type - SCS or MSCS request type
++ *
++ * The values match the Request Type field of the descriptor on the air.
++ *
++ * @NL80211_SCS_REQ_ADD: create the stream, replacing an active one of the
++ *	same identifier
++ * @NL80211_SCS_REQ_REMOVE: terminate the stream
++ * @NL80211_SCS_REQ_CHANGE: modify an active stream, leaving it in force if
++ *	the request is declined
++ */
++enum nl80211_scs_req_type {
++	NL80211_SCS_REQ_ADD,
++	NL80211_SCS_REQ_REMOVE,
++	NL80211_SCS_REQ_CHANGE,
++};
++
+ /**
+  * enum nl80211_tid_config - TID config state
+  * @NL80211_TID_CONFIG_ENABLE: Enable config for the TID
 --- a/net/wireless/core.h
 +++ b/net/wireless/core.h
-@@ -646,6 +646,8 @@ int cfg80211_parse_tclas(const u8 *elems
+@@ -689,6 +689,8 @@ int cfg80211_parse_tclas(const u8 *elems, size_t len,
  			 struct cfg80211_tclas *out, u8 n_tclas,
  			 enum cfg80211_tclas_processing *processing);
  int cfg80211_parse_tclas_mask(const u8 *elems, size_t len, u32 *fields);
@@ -88,7 +113,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #define EXPORT_SYMBOL_IF_CFG80211_KUNIT(sym) EXPORT_SYMBOL_IF_KUNIT(sym)
 --- a/net/wireless/scs.c
 +++ b/net/wireless/scs.c
-@@ -906,3 +906,103 @@ void cfg80211_scs_evaluate(struct cfg802
+@@ -906,3 +906,103 @@ void cfg80211_scs_evaluate(struct cfg80211_scs_desc * const *desc, u8 n_desc,
  	}
  }
  EXPORT_SYMBOL(cfg80211_scs_evaluate);
@@ -192,29 +217,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	/* A zero timeout would expire every entry at the next collection */
 +	return remove || desc->stream_timeout;
 +}
---- a/include/uapi/linux/nl80211.h
-+++ b/include/uapi/linux/nl80211.h
-@@ -6299,6 +6299,23 @@ enum nl80211_tx_power_setting {
- };
- 
- /**
-+ * enum nl80211_scs_req_type - SCS or MSCS request type
-+ *
-+ * The values match the Request Type field of the descriptor on the air.
-+ *
-+ * @NL80211_SCS_REQ_ADD: create the stream, replacing an active one of the
-+ *	same identifier
-+ * @NL80211_SCS_REQ_REMOVE: terminate the stream
-+ * @NL80211_SCS_REQ_CHANGE: modify an active stream, leaving it in force if
-+ *	the request is declined
-+ */
-+enum nl80211_scs_req_type {
-+	NL80211_SCS_REQ_ADD,
-+	NL80211_SCS_REQ_REMOVE,
-+	NL80211_SCS_REQ_CHANGE,
-+};
-+
-+/**
-  * enum nl80211_tid_config - TID config state
-  * @NL80211_TID_CONFIG_ENABLE: Enable config for the TID
-  * @NL80211_TID_CONFIG_DISABLE: Disable config for the TID

@@ -18,19 +18,35 @@ tagged form of the request at NL80211_CMD_CONTROL_PORT_FRAME.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
+--- a/include/uapi/linux/nl80211.h
++++ b/include/uapi/linux/nl80211.h
+@@ -1225,9 +1225,10 @@
+  *	%NL80211_ATTR_CONTROL_PORT_NO_ENCRYPT and %NL80211_ATTR_MAC are added
+  *	indicating the protocol type of the received frame; whether the frame
+  *	was received unencrypted and the MAC address of the peer respectively.
+- *	A received control port frame with a C-Tag (Multi-AP Traffic
+- *	Separation) has the protocol type 0x8100, and its frame starts with the
+- *	TCI and the inner protocol type, the control port protocol.
++ *	A control port frame with a C-Tag (Multi-AP Traffic Separation), in a
++ *	request or in an event, has the protocol type 0x8100, and its frame
++ *	starts with the TCI and the inner protocol type, the control port
++ *	protocol.
+  *
+  * @NL80211_CMD_RELOAD_REGDB: Request that the regdb firmware file is reloaded.
+  *
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -2830,6 +2830,9 @@ static struct sk_buff *ieee80211_build_h
+@@ -2911,6 +2911,9 @@ static struct sk_buff *ieee80211_build_hdr(struct ieee80211_sub_if_data *sdata,
  	/* convert Ethernet header to proper 802.11 header (based on
  	 * operation mode) */
  	ethertype = (skb->data[12] << 8) | skb->data[13];
 +	/* a port control frame with a C-Tag keeps the form of an untagged one */
-+	if (ctrl_flags & IEEE80211_TX_CTRL_PORT_CTRL_PROTO)
++	if (info->control.flags & IEEE80211_TX_CTRL_PORT_CTRL_PROTO)
 +		ethertype = be16_to_cpu(skb->protocol);
  	fc = cpu_to_le16(IEEE80211_FTYPE_DATA | IEEE80211_STYPE_DATA);
  
  	if (!ieee80211_vif_is_mld(&sdata->vif))
-@@ -3975,7 +3978,8 @@ static bool ieee80211_xmit_fast(struct i
+@@ -4003,7 +4006,8 @@ static bool ieee80211_xmit_fast(struct ieee80211_sub_if_data *sdata,
  	u8 tid = IEEE80211_NUM_TIDS;
  
  	/* control port protocol needs a lot of special handling */
@@ -40,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return false;
  
  	/* only RFC 1042 SNAP */
-@@ -6843,6 +6847,7 @@ int ieee80211_tx_control_port(struct wip
+@@ -6884,18 +6888,24 @@ int ieee80211_tx_control_port(struct wiphy *wiphy, struct net_device *dev,
  	struct sta_info *sta;
  	struct sk_buff *skb;
  	struct ethhdr *ehdr;
@@ -48,9 +64,6 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u32 ctrl_flags = 0;
  	u32 flags = 0;
  	int err;
-@@ -6850,14 +6855,19 @@ int ieee80211_tx_control_port(struct wip
- 	/* mutex lock is only needed for incrementing the cookie counter */
- 	lockdep_assert_wiphy(local->hw.wiphy);
  
 +	/* Multi-AP Traffic Separation tags EAPOL on a backhaul link */
 +	port_control = proto == sdata->control_port_protocol ||
@@ -71,7 +84,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		ctrl_flags |= IEEE80211_TX_CTRL_PORT_CTRL_PROTO |
  			      IEEE80211_TX_CTRL_SKIP_MPATH_LOOKUP;
  
-@@ -6906,7 +6916,7 @@ int ieee80211_tx_control_port(struct wip
+@@ -6937,7 +6947,7 @@ int ieee80211_tx_control_port(struct wiphy *wiphy, struct net_device *dev,
  	ehdr->h_proto = proto;
  
  	skb->dev = dev;
@@ -80,19 +93,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	skb_reset_network_header(skb);
  	skb_reset_mac_header(skb);
  
---- a/include/uapi/linux/nl80211.h
-+++ b/include/uapi/linux/nl80211.h
-@@ -1223,9 +1223,10 @@
-  *	%NL80211_ATTR_CONTROL_PORT_NO_ENCRYPT and %NL80211_ATTR_MAC are added
-  *	indicating the protocol type of the received frame; whether the frame
-  *	was received unencrypted and the MAC address of the peer respectively.
-- *	A received control port frame with a C-Tag (Multi-AP Traffic
-- *	Separation) has the protocol type 0x8100, and its frame starts with the
-- *	TCI and the inner protocol type, the control port protocol.
-+ *	A control port frame with a C-Tag (Multi-AP Traffic Separation), in a
-+ *	request or in an event, has the protocol type 0x8100, and its frame
-+ *	starts with the TCI and the inner protocol type, the control port
-+ *	protocol.
-  *
-  * @NL80211_CMD_RELOAD_REGDB: Request that the regdb firmware file is reloaded.
-  *

@@ -40,7 +40,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
 
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
-@@ -1110,7 +1110,7 @@ void rt2800_txdone_entry(struct queue_en
+@@ -1110,7 +1110,7 @@ void rt2800_txdone_entry(struct queue_entry *entry, u32 status, __le32 *txwi,
  		/* RCU assures non-null sta will not be freed by mac80211. */
  		rcu_read_lock();
  		if (likely(wcid >= WCID_START && wcid <= WCID_END))
@@ -49,7 +49,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  		else
  			skbdesc->sta = NULL;
  		rt2x00lib_txdone_nomatch(entry, &txdesc);
-@@ -1946,7 +1946,7 @@ int rt2800_sta_add(struct ieee80211_hw *
+@@ -1946,7 +1946,7 @@ int rt2800_sta_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  		return 0;
  
  	__set_bit(wcid - WCID_START, drv_data->sta_ids);
@@ -58,7 +58,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  
  	/*
  	 * Clean up WCID attributes and write STA address to the device.
-@@ -1979,13 +1979,35 @@ int rt2800_sta_remove(struct ieee80211_h
+@@ -1979,13 +1979,35 @@ int rt2800_sta_remove(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  	 * get renewed when the WCID is reused.
  	 */
  	rt2800_config_wcid(rt2x00dev, NULL, wcid);
@@ -95,7 +95,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  void rt2800_pre_reset_hw(struct rt2x00_dev *rt2x00dev)
  {
  	struct rt2800_drv_data *drv_data = rt2x00dev->drv_data;
-@@ -1994,7 +2016,7 @@ void rt2800_pre_reset_hw(struct rt2x00_d
+@@ -1994,7 +2016,7 @@ void rt2800_pre_reset_hw(struct rt2x00_dev *rt2x00dev)
  	int i, wcid;
  
  	for (wcid = WCID_START; wcid <= WCID_END; wcid++) {
@@ -115,7 +115,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  };
  
  struct rt2800_ops {
-@@ -225,6 +225,9 @@ int rt2800_sta_add(struct ieee80211_hw *
+@@ -225,6 +225,9 @@ int rt2800_sta_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  		   struct ieee80211_sta *sta);
  int rt2800_sta_remove(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  		      struct ieee80211_sta *sta);
@@ -127,7 +127,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  void rt2800_config_intf(struct rt2x00_dev *rt2x00dev, struct rt2x00_intf *intf,
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800pci.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800pci.c
-@@ -313,6 +313,7 @@ static const struct ieee80211_ops rt2800
+@@ -313,6 +313,7 @@ static const struct ieee80211_ops rt2800pci_mac80211_ops = {
  	.set_rts_threshold	= rt2800_set_rts_threshold,
  	.sta_add		= rt2800_sta_add,
  	.sta_remove		= rt2800_sta_remove,
@@ -137,7 +137,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  	.get_tsf		= rt2800_get_tsf,
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800soc.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800soc.c
-@@ -180,6 +180,7 @@ static const struct ieee80211_ops rt2800
+@@ -180,6 +180,7 @@ static const struct ieee80211_ops rt2800soc_mac80211_ops = {
  	.set_rts_threshold	= rt2800_set_rts_threshold,
  	.sta_add		= rt2800_sta_add,
  	.sta_remove		= rt2800_sta_remove,
@@ -147,7 +147,7 @@ Signed-off-by: Marco Martins <marcomartins86@gmail.com>
  	.get_tsf		= rt2800_get_tsf,
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
-@@ -650,6 +650,7 @@ static const struct ieee80211_ops rt2800
+@@ -650,6 +650,7 @@ static const struct ieee80211_ops rt2800usb_mac80211_ops = {
  	.set_rts_threshold	= rt2800_set_rts_threshold,
  	.sta_add		= rt2800_sta_add,
  	.sta_remove		= rt2800_sta_remove,

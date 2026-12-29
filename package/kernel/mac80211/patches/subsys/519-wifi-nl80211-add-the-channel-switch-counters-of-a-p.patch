@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1424,6 +1424,9 @@ struct cfg80211_rnr_elems {
+@@ -1445,6 +1445,9 @@ struct cfg80211_rnr_elems {
  	} elem[] __counted_by(cnt);
  };
  
@@ -44,7 +44,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
   * struct cfg80211_beacon_data - beacon data
   * @link_id: the link ID for the AP MLD link sending this beacon
-@@ -1466,6 +1469,11 @@ struct cfg80211_rnr_elems {
+@@ -1487,6 +1490,11 @@ struct cfg80211_rnr_elems {
   * @crit_update_id: ID of the critical update to which the Critical Update
   *	flag in @head belongs, 0 if none is given, see
   *	%NL80211_ATTR_CRIT_UPDATE_ID
@@ -56,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_beacon_data {
  	unsigned int link_id;
-@@ -1499,6 +1507,10 @@ struct cfg80211_beacon_data {
+@@ -1520,6 +1528,10 @@ struct cfg80211_beacon_data {
  	const struct ieee80211_uhr_operation *uhr_oper;
  
  	u32 crit_update_id;
@@ -67,7 +67,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct mac_address {
-@@ -4044,6 +4056,11 @@ struct cfg80211_update_ft_ies_params {
+@@ -4073,6 +4085,11 @@ struct cfg80211_update_ft_ies_params {
   *	that the link ID isn't validated (much), it's in range but the
   *	link might not exist (or be used by the receiver STA)
   * @no_sta: set if the frame should not be transmitted using an existing STA
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_mgmt_tx_params {
  	struct ieee80211_channel *chan;
-@@ -4057,6 +4074,9 @@ struct cfg80211_mgmt_tx_params {
+@@ -4086,6 +4103,9 @@ struct cfg80211_mgmt_tx_params {
  	const u16 *csa_offsets;
  	int link_id;
  	bool no_sta;
@@ -91,7 +91,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -3465,6 +3465,15 @@ enum nl80211_commands {
+@@ -3477,6 +3477,15 @@ enum nl80211_commands {
   *	link of the AP MLD, in ns of %CLOCK_BOOTTIME, with the link's
   *	%NL80211_ATTR_MLO_LINK_ID in a nested attribute of
   *	%NL80211_ATTR_MLO_LINKS, see %NL80211_CMD_AP_REMOVAL_TIMER_STARTED.
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
-@@ -4088,6 +4097,7 @@ enum nl80211_attrs {
+@@ -4100,6 +4109,7 @@ enum nl80211_attrs {
  	NL80211_ATTR_AP_REMOVAL_TSF,
  	NL80211_ATTR_AP_REMOVAL_TBTT_BOOTTIME,
  	NL80211_ATTR_AP_REMOVAL_LINK_TBTT,
@@ -115,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* add attributes here, update the policy in nl80211.c */
  
-@@ -7581,6 +7591,11 @@ enum nl80211_feature_flags {
+@@ -7604,6 +7614,11 @@ enum nl80211_feature_flags {
   *	(IEEE 802.11be-2024, 35.3.7.2.3), set with
   *	%NL80211_CMD_SET_TID_TO_LINK_MAPPING on the AP interface: it sends the
   *	frames of each TID only on the links the mapping gives for it.
@@ -127,7 +127,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7672,6 +7687,7 @@ enum nl80211_ext_feature_index {
+@@ -7695,6 +7710,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_AP_ADV_TTLM,
  	NL80211_EXT_FEATURE_AP_REMOVAL_TIMER_OFFLOAD,
  	NL80211_EXT_FEATURE_AP_NEG_TTLM,
@@ -137,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1144,6 +1144,8 @@ static const struct nla_policy nl80211_p
+@@ -1248,6 +1248,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_AP_REMOVAL_TSF] = { .type = NLA_U64 },
  	[NL80211_ATTR_AP_REMOVAL_TBTT_BOOTTIME] = { .type = NLA_U64 },
  	[NL80211_ATTR_AP_REMOVAL_LINK_TBTT] = { .type = NLA_U64 },
@@ -146,7 +146,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -6751,8 +6753,69 @@ static int nl80211_calculate_ap_operatio
+@@ -6916,8 +6918,69 @@ static int nl80211_calculate_ap_operation(struct nlattr *attrs[],
  	return 0;
  }
  
@@ -217,7 +217,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				struct cfg80211_beacon_data *bcn,
  				struct ieee80211_channel *chan,
  				struct netlink_ext_ack *extack)
-@@ -6762,7 +6825,7 @@ static int nl80211_parse_beacon(struct c
+@@ -6927,7 +6990,7 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  
  	memset(bcn, 0, sizeof(*bcn));
  
@@ -226,7 +226,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (attrs[NL80211_ATTR_BEACON_HEAD]) {
  		bcn->head = nla_data(attrs[NL80211_ATTR_BEACON_HEAD]);
-@@ -6852,6 +6915,16 @@ static int nl80211_parse_beacon(struct c
+@@ -7017,6 +7080,16 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  			nla_get_u32(attrs[NL80211_ATTR_CRIT_UPDATE_ID]);
  	}
  
@@ -243,7 +243,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (attrs[NL80211_ATTR_MBSSID_ELEMS]) {
  		struct cfg80211_mbssid_elems *mbssid =
  			nl80211_parse_mbssid_elems(&rdev->wiphy,
-@@ -7404,7 +7477,7 @@ static int nl80211_start_ap(struct sk_bu
+@@ -7570,7 +7643,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  		goto out;
  	}
  
@@ -252,16 +252,17 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   params->chandef.chan, info->extack);
  	if (err)
  		goto out;
-@@ -7585,7 +7658,7 @@ static int nl80211_set_beacon(struct sk_
- 	if (!params)
- 		return -ENOMEM;
+@@ -7737,7 +7810,8 @@ static int nl80211_parse_ap_update(struct cfg80211_registered_device *rdev,
+ 	struct nlattr *attr;
+ 	int err;
  
--	err = nl80211_parse_beacon(rdev, info->attrs, &params->beacon,
-+	err = nl80211_parse_beacon(rdev, info->attrs, link_id, &params->beacon,
- 				   wdev->links[link_id].ap.chandef.chan,
- 				   info->extack);
+-	err = nl80211_parse_beacon(rdev, attrs, &params->beacon, chan, extack);
++	err = nl80211_parse_beacon(rdev, attrs, nl80211_link_id(attrs),
++				   &params->beacon, chan, extack);
  	if (err)
-@@ -12376,7 +12449,8 @@ static int nl80211_channel_switch(struct
+ 		return err;
+ 
+@@ -12869,7 +12943,8 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (!need_new_beacon)
  		goto skip_beacons;
  
@@ -271,7 +272,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   params.chandef.chan, info->extack);
  	if (err)
  		goto free;
-@@ -12393,7 +12467,7 @@ static int nl80211_channel_switch(struct
+@@ -12886,7 +12961,7 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto free;
  
@@ -280,7 +281,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   wdev->links[link_id].ap.chandef.chan,
  				   info->extack);
  	if (err)
-@@ -14938,6 +15012,23 @@ static int nl80211_tx_mgmt(struct sk_buf
+@@ -15474,6 +15549,23 @@ static int nl80211_tx_mgmt(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		return err;
  
@@ -304,9 +305,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!params.dont_wait_for_ack) {
  		msg = nlmsg_new(NLMSG_DEFAULT_SIZE, GFP_KERNEL);
  		if (!msg)
-@@ -19407,7 +19498,8 @@ static int nl80211_color_change(struct s
- 	if (!wdev->links[params.link_id].ap.beacon_interval)
- 		return -EINVAL;
+@@ -20038,7 +20130,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
+ 	if (!tb)
+ 		return -ENOMEM;
  
 -	err = nl80211_parse_beacon(rdev, info->attrs, &params.beacon_next,
 +	err = nl80211_parse_beacon(rdev, info->attrs, params.link_id,
@@ -314,7 +315,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   wdev->links[params.link_id].ap.chandef.chan,
  				   info->extack);
  	if (err)
-@@ -19423,7 +19515,8 @@ static int nl80211_color_change(struct s
+@@ -20050,7 +20143,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto out;
  

@@ -23,7 +23,7 @@ Link: https://patch.msgid.link/20261209152812.61713-3-pepe.schlehofer@gmail.com
 
 --- a/drivers/net/wireless/realtek/rtw89/core.c
 +++ b/drivers/net/wireless/realtek/rtw89/core.c
-@@ -6279,9 +6279,16 @@ static int rtw89_init_he_eht_cap(struct
+@@ -6366,9 +6366,16 @@ static int rtw89_init_he_eht_cap(struct rtw89_dev *rtwdev,
  		return -ENOMEM;
  
  	for (iftype = 0; iftype < NUM_NL80211_IFTYPES; iftype++) {
@@ -40,7 +40,7 @@ Link: https://patch.msgid.link/20261209152812.61713-3-pepe.schlehofer@gmail.com
  			break;
  		default:
  			continue;
-@@ -6292,7 +6299,7 @@ static int rtw89_init_he_eht_cap(struct
+@@ -6379,7 +6386,7 @@ static int rtw89_init_he_eht_cap(struct rtw89_dev *rtwdev,
  			break;
  		}
  

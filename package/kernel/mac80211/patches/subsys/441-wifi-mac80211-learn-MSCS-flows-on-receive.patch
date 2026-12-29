@@ -39,9 +39,42 @@ a flood of new flows causes no allocation per frame.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
+--- a/include/net/mac80211.h
++++ b/include/net/mac80211.h
+@@ -1645,7 +1645,9 @@ ieee80211_tx_info_clear_status(struct ieee80211_tx_info *info)
+  *	in &struct ieee80211_rx_status.  Note that if this value isn't
+  *	known the frame shouldn't be reported.
+  * @RX_FLAG_8023: the frame has an 802.3 header (decap offload performed by
+- *	hardware or driver)
++ *	hardware or driver). With %NL80211_EXT_FEATURE_MSCS, the driver sets
++ *	skb->priority to the TID of a QoS Data frame and sets
++ *	&ieee80211_rx_status.no_flow_learn where it applies.
+  * @RX_FLAG_RADIOTAP_VHT: VHT radiotap data is present
+  */
+ enum mac80211_rx_flags {
+@@ -1774,6 +1776,10 @@ enum mac80211_rx_encoding {
+  *	mac80211 internally, it uses @freq set by the driver to identify the
+  *	correct link per vif. Set to %IEEE80211_LINK_UNSPECIFIED for non-MLD
+  *	or if link information is not applicable.
++ * @no_flow_learn: MSCS learns no flow from this frame: a non-QoS Data frame,
++ *	a frame of a traffic stream or a No Ack frame. A driver that classifies
++ *	the user priority of a frame itself (for example of an %RX_FLAG_8023
++ *	frame) sets it, since mac80211 sees no 802.11 header then.
+  */
+ struct ieee80211_rx_status {
+ 	u64 mactime;
+@@ -1813,7 +1819,7 @@ struct ieee80211_rx_status {
+ 	u8 chains;
+ 	s8 chain_signal[IEEE80211_MAX_CHAINS];
+ 	u8 zero_length_psdu_type;
+-	u8 link_id:4;
++	u8 link_id:4, no_flow_learn:1;
+ };
+ 
+ static_assert(sizeof(struct ieee80211_rx_status) <= sizeof_field(struct sk_buff, cb));
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -210,6 +210,8 @@ struct ieee80211_tx_data {
+@@ -219,6 +219,8 @@ static inline bool ieee80211_is_tx_data(struct sk_buff *skb)
   * @IEEE80211_RX_AMSDU: a-MSDU packet
   * @IEEE80211_RX_MALFORMED_ACTION_FRM: action frame is malformed
   * @IEEE80211_RX_DEFERRED_RELEASE: frame was subjected to receive reordering
@@ -50,7 +83,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * These are per-frame flags that are attached to a frame in the
   * @rx_flags field of &struct ieee80211_rx_status.
-@@ -218,6 +220,7 @@ enum ieee80211_packet_rx_flags {
+@@ -227,6 +229,7 @@ enum ieee80211_packet_rx_flags {
  	IEEE80211_RX_AMSDU			= BIT(3),
  	IEEE80211_RX_MALFORMED_ACTION_FRM	= BIT(4),
  	IEEE80211_RX_DEFERRED_RELEASE		= BIT(5),
@@ -58,7 +91,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -352,6 +355,12 @@ struct ieee80211_if_ap {
+@@ -361,6 +364,12 @@ struct ieee80211_if_ap {
  
  	bool multicast_to_unicast;
  	bool active;
@@ -71,7 +104,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct ieee80211_if_vlan {
-@@ -2281,6 +2290,9 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -2319,6 +2328,9 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		       const u8 *peer, struct cfg80211_mscs_desc *desc);
  void ieee80211_sta_scs_free(struct sta_info *sta);
  bool ieee80211_flow_classify(struct sta_info *sta, struct sk_buff *skb);
@@ -83,7 +116,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_link_setup(struct ieee80211_link_data *link);
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -542,6 +542,8 @@ static void ieee80211_do_stop(struct iee
+@@ -574,6 +574,8 @@ static void ieee80211_do_stop(struct ieee80211_sub_if_data *sdata, bool going_do
  		atomic_dec(&local->iff_allmultis);
  
  	if (sdata->vif.type == NL80211_IFTYPE_AP) {
@@ -92,7 +125,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		local->fif_pspoll--;
  		local->fif_probe_req--;
  	} else if (sdata->vif.type == NL80211_IFTYPE_ADHOC) {
-@@ -1419,6 +1421,10 @@ int ieee80211_do_open(struct wireless_de
+@@ -1480,6 +1482,10 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
  		break;
  		}
  	case NL80211_IFTYPE_AP:
@@ -103,7 +136,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	case NL80211_IFTYPE_MESH_POINT:
  	case NL80211_IFTYPE_STATION:
  	case NL80211_IFTYPE_MONITOR:
-@@ -1453,7 +1459,7 @@ int ieee80211_do_open(struct wireless_de
+@@ -1514,7 +1520,7 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
  			 * no need to worry about AP_VLAN/NAN_DATA cleanup since
  			 * in that case we can't have open_count == 0
  			 */
@@ -112,7 +145,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		}
  		ieee80211_led_radio(local, true);
  		ieee80211_mod_tpt_led_trig(local,
-@@ -1629,6 +1635,9 @@ int ieee80211_do_open(struct wireless_de
+@@ -1690,6 +1696,9 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
  		list_del(&sdata->u.vlan.list);
  	/* Might not be initialized yet, but it is harmless */
  	sdata->bss = NULL;
@@ -124,7 +157,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -994,6 +994,10 @@ static void ieee80211_parse_qos(struct i
+@@ -974,6 +974,10 @@ static void ieee80211_parse_qos(struct ieee80211_rx_data *rx)
  		tid = *qc & IEEE80211_QOS_CTL_TID_MASK;
  		if (*qc & IEEE80211_QOS_CTL_A_MSDU_PRESENT)
  			status->rx_flags |= IEEE80211_RX_AMSDU;
@@ -135,7 +168,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  		seqno_idx = tid;
  		security_idx = tid;
-@@ -1014,6 +1018,7 @@ static void ieee80211_parse_qos(struct i
+@@ -994,6 +998,7 @@ static void ieee80211_parse_qos(struct ieee80211_rx_data *rx)
  		if (ieee80211_is_mgmt(hdr->frame_control))
  			security_idx = IEEE80211_NUM_TIDS;
  		tid = 0;
@@ -143,7 +176,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	rx->seqno_idx = seqno_idx;
-@@ -2815,6 +2820,9 @@ ieee80211_deliver_skb(struct ieee80211_r
+@@ -2797,6 +2802,9 @@ ieee80211_deliver_skb(struct ieee80211_rx_data *rx)
  		u64_stats_update_end(&rx->link_sta->rx_stats.syncp);
  	}
  
@@ -153,7 +186,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if ((sdata->vif.type == NL80211_IFTYPE_AP ||
  	     sdata->vif.type == NL80211_IFTYPE_AP_VLAN) &&
  	    !(sdata->flags & IEEE80211_SDATA_DONT_BRIDGE_PACKETS) &&
-@@ -3151,6 +3159,8 @@ __ieee80211_rx_h_amsdu(struct ieee80211_
+@@ -3134,6 +3142,8 @@ __ieee80211_rx_h_amsdu(struct ieee80211_rx_data *rx, u8 data_offset)
  	struct sk_buff_head frame_list;
  	struct ethhdr ethhdr;
  	const u8 *check_da = ethhdr.h_dest, *check_sa = ethhdr.h_source;
@@ -162,7 +195,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (unlikely(ieee80211_has_a4(hdr->frame_control))) {
  		check_da = NULL;
-@@ -3209,6 +3219,7 @@ __ieee80211_rx_h_amsdu(struct ieee80211_
+@@ -3192,6 +3202,7 @@ __ieee80211_rx_h_amsdu(struct ieee80211_rx_data *rx, u8 data_offset)
  
  	while (!skb_queue_empty(&frame_list)) {
  		rx->skb = __skb_dequeue(&frame_list);
@@ -170,7 +203,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  		switch (ieee80211_rx_mesh_data(rx->sdata, rx->sta, rx->skb)) {
  		case RX_QUEUED:
-@@ -4995,6 +5006,10 @@ static void ieee80211_rx_8023(struct iee
+@@ -5034,6 +5045,10 @@ static void ieee80211_rx_8023(struct ieee80211_rx_data *rx,
  	u64_stats_add(&stats->bytes, orig_len);
  	u64_stats_update_end(&stats->syncp);
  
@@ -207,7 +240,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static size_t ieee80211_scs_rule_size(const struct cfg80211_scs_desc *desc)
  {
  	return ALIGN(struct_size(desc, tclas, desc->n_tclas) +
-@@ -115,6 +132,243 @@ bool ieee80211_flow_classify(struct sta_
+@@ -115,6 +132,243 @@ bool ieee80211_flow_classify(struct sta_info *sta, struct sk_buff *skb)
  	return true;
  }
  
@@ -451,7 +484,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  		      const u8 *peer, struct cfg80211_scs_desc * const *desc,
  		      u16 *status, u8 n_desc)
-@@ -191,6 +445,10 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -191,6 +445,10 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  
  	lockdep_assert_wiphy(wiphy);
  
@@ -462,7 +495,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	sta = sta_info_get_bss(sdata, peer);
  	if (!sta)
  		return -ENOENT;
-@@ -211,12 +469,22 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -211,12 +469,22 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		 */
  		tu = min(desc->stream_timeout, IEEE80211_MSCS_TIMEOUT_MAX_TU);
  		mscs->timeout = max(1UL, usecs_to_jiffies(tu * 1024));
@@ -486,7 +519,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	return 0;
  }
-@@ -233,5 +501,9 @@ void ieee80211_sta_scs_free(struct sta_i
+@@ -233,5 +501,9 @@ void ieee80211_sta_scs_free(struct sta_info *sta)
  
  	mscs = rcu_dereference_raw(sta->mscs);
  	RCU_INIT_POINTER(sta->mscs, NULL);
@@ -498,7 +531,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -658,6 +658,9 @@ struct ieee80211_scs_sta {
+@@ -660,6 +660,9 @@ struct ieee80211_scs_sta {
   * @up_bitmap: user priorities that the AP learns from, one bit each
   * @up_limit: ceiling for the assigned user priority
   * @timeout: minimum lifetime of a learned value, in jiffies
@@ -508,7 +541,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_mscs_sta {
  	struct rcu_head rcu_head;
-@@ -665,6 +668,43 @@ struct ieee80211_mscs_sta {
+@@ -667,6 +670,43 @@ struct ieee80211_mscs_sta {
  	u8 up_bitmap;
  	u8 up_limit;
  	unsigned long timeout;
@@ -552,36 +585,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
---- a/include/net/mac80211.h
-+++ b/include/net/mac80211.h
-@@ -1633,7 +1633,9 @@ ieee80211_tx_info_clear_status(struct ie
-  *	in &struct ieee80211_rx_status.  Note that if this value isn't
-  *	known the frame shouldn't be reported.
-  * @RX_FLAG_8023: the frame has an 802.3 header (decap offload performed by
-- *	hardware or driver)
-+ *	hardware or driver). With %NL80211_EXT_FEATURE_MSCS, the driver sets
-+ *	skb->priority to the TID of a QoS Data frame and sets
-+ *	&ieee80211_rx_status.no_flow_learn where it applies.
-  * @RX_FLAG_RADIOTAP_VHT: VHT radiotap data is present
-  */
- enum mac80211_rx_flags {
-@@ -1762,6 +1764,10 @@ enum mac80211_rx_encoding {
-  *	is set only when connection is MLO.
-  * @link_id: id of the link used to receive the packet. This is used along with
-  *	@link_valid.
-+ * @no_flow_learn: MSCS learns no flow from this frame: a non-QoS Data frame,
-+ *	a frame of a traffic stream or a No Ack frame. A driver that classifies
-+ *	the user priority of a frame itself (for example of an %RX_FLAG_8023
-+ *	frame) sets it, since mac80211 sees no 802.11 header then.
-  */
- struct ieee80211_rx_status {
- 	u64 mactime;
-@@ -1801,7 +1807,7 @@ struct ieee80211_rx_status {
- 	u8 chains;
- 	s8 chain_signal[IEEE80211_MAX_CHAINS];
- 	u8 zero_length_psdu_type;
--	u8 link_valid:1, link_id:4;
-+	u8 link_valid:1, link_id:4, no_flow_learn:1;
- };
- 
- static_assert(sizeof(struct ieee80211_rx_status) <= sizeof_field(struct sk_buff, cb));

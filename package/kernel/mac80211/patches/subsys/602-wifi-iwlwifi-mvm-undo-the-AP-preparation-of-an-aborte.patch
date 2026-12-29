@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/drivers/net/wireless/intel/iwlwifi/mvm/mac80211.c
 +++ b/drivers/net/wireless/intel/iwlwifi/mvm/mac80211.c
-@@ -1587,6 +1587,16 @@ void iwl_mvm_abort_channel_switch(struct
+@@ -1587,6 +1587,16 @@ void iwl_mvm_abort_channel_switch(struct ieee80211_hw *hw,
  		.action = cpu_to_le32(FW_CTXT_ACTION_REMOVE),
  	};
  

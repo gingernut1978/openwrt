@@ -82,7 +82,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  #define WMM_CWMAX_CFG_CWMAX0		FIELD32(0x0000000f)
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
-@@ -837,7 +837,8 @@ void rt2800_write_tx_data(struct queue_e
+@@ -837,7 +837,8 @@ void rt2800_write_tx_data(struct queue_entry *entry,
  			   txdesc->key_idx : txdesc->u.ht.wcid);
  	rt2x00_set_field32(&word, TXWI_W1_MPDU_TOTAL_BYTE_COUNT,
  			   txdesc->length);
@@ -92,7 +92,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  	rt2x00_set_field32(&word, TXWI_W1_PACKETID_ENTRY, (entry->entry_idx % 3) + 1);
  	rt2x00_desc_write(txwi, 1, word);
  
-@@ -1127,6 +1128,12 @@ void rt2800_txdone(struct rt2x00_dev *rt
+@@ -1127,6 +1128,12 @@ void rt2800_txdone(struct rt2x00_dev *rt2x00dev, unsigned int quota)
  	u32 reg;
  	u8 qid;
  	bool match;
@@ -105,7 +105,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  
  	while (quota-- > 0 && kfifo_get(&rt2x00dev->txstatus_fifo, &reg)) {
  		/*
-@@ -1134,6 +1141,8 @@ void rt2800_txdone(struct rt2x00_dev *rt
+@@ -1134,6 +1141,8 @@ void rt2800_txdone(struct rt2x00_dev *rt2x00dev, unsigned int quota)
  		 * guaranteed to be one of the TX QIDs .
  		 */
  		qid = rt2x00_get_field32(reg, TX_STA_FIFO_PID_QUEUE);
@@ -114,7 +114,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  		queue = rt2x00queue_get_tx_queue(rt2x00dev, qid);
  
  		if (unlikely(rt2x00queue_empty(queue))) {
-@@ -12266,8 +12275,9 @@ int rt2800_conf_tx(struct ieee80211_hw *
+@@ -12266,8 +12275,9 @@ int rt2800_conf_tx(struct ieee80211_hw *hw,
  	queue = rt2x00queue_get_tx_queue(rt2x00dev, queue_idx);
  
  	/* Update WMM TXOP register */
@@ -126,7 +126,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  	field.bit_mask = 0xffff << field.bit_offset;
  
  	reg = rt2800_register_read(rt2x00dev, offset);
-@@ -12275,7 +12285,7 @@ int rt2800_conf_tx(struct ieee80211_hw *
+@@ -12275,7 +12285,7 @@ int rt2800_conf_tx(struct ieee80211_hw *hw,
  	rt2800_register_write(rt2x00dev, offset, reg);
  
  	/* Update WMM registers */
@@ -135,7 +135,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  	field.bit_mask = 0xf << field.bit_offset;
  
  	reg = rt2800_register_read(rt2x00dev, WMM_AIFSN_CFG);
-@@ -12291,7 +12301,7 @@ int rt2800_conf_tx(struct ieee80211_hw *
+@@ -12291,7 +12301,7 @@ int rt2800_conf_tx(struct ieee80211_hw *hw,
  	rt2800_register_write(rt2x00dev, WMM_CWMAX_CFG, reg);
  
  	/* Update EDCA registers */
@@ -146,7 +146,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  	rt2x00_set_field32(&reg, EDCA_AC0_CFG_TX_OP, queue->txop);
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800mmio.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800mmio.c
-@@ -35,7 +35,7 @@ unsigned int rt2800mmio_get_dma_done(str
+@@ -35,7 +35,7 @@ unsigned int rt2800mmio_get_dma_done(struct data_queue *queue)
  	case QID_AC_VI:
  	case QID_AC_BE:
  	case QID_AC_BK:
@@ -155,7 +155,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  		idx = rt2x00mmio_register_read(rt2x00dev, TX_DTX_IDX(qid));
  		break;
  	case QID_MGMT:
-@@ -456,6 +456,7 @@ void rt2800mmio_kick_queue(struct data_q
+@@ -456,6 +456,7 @@ void rt2800mmio_kick_queue(struct data_queue *queue)
  {
  	struct rt2x00_dev *rt2x00dev = queue->rt2x00dev;
  	struct queue_entry *entry;
@@ -163,7 +163,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  
  	switch (queue->qid) {
  	case QID_AC_VO:
-@@ -464,7 +465,8 @@ void rt2800mmio_kick_queue(struct data_q
+@@ -464,7 +465,8 @@ void rt2800mmio_kick_queue(struct data_queue *queue)
  	case QID_AC_BK:
  		WARN_ON_ONCE(rt2x00queue_empty(queue));
  		entry = rt2x00queue_get_entry(queue, Q_INDEX);
@@ -173,7 +173,7 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  					  entry->entry_idx);
  		hrtimer_start(&rt2x00dev->txstatus_timer,
  			      TXSTATUS_TIMEOUT, HRTIMER_MODE_REL);
-@@ -666,36 +668,36 @@ int rt2800mmio_init_queues(struct rt2x00
+@@ -666,36 +668,36 @@ int rt2800mmio_init_queues(struct rt2x00_dev *rt2x00dev)
  	 * Initialize registers.
  	 */
  	entry_priv = rt2x00dev->tx[0].entries[0].priv_data;
@@ -228,10 +228,11 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
  	rt2x00mmio_register_write(rt2x00dev, TX_MAX_CNT4, 0);
 --- a/drivers/net/wireless/ralink/rt2x00/rt2x00queue.h
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2x00queue.h
-@@ -57,6 +57,26 @@ enum data_queue_qid {
+@@ -56,6 +56,26 @@ enum data_queue_qid {
+ 	QID_ATIM,
  };
  
- /**
++/**
 + * rt2x00_ac_to_hwq - Convert IEEE80211 queue id to Ralink hardware
 + * queue register index.
 + * @ac: TX queue id.
@@ -251,7 +252,6 @@ Signed-off-by: Shiji Yang <yangshiji66@outlook.com>
 +	return ralink_queue_map[ac];
 +}
 +
-+/**
+ /**
   * enum skb_frame_desc_flags: Flags for &struct skb_frame_desc
   *
-  * @SKBDESC_DMA_MAPPED_RX: &skb_dma field has been mapped for RX

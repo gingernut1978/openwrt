@@ -32,7 +32,7 @@ Assisted-by: LLM
  };
  
  static const struct of_device_id ath9k_of_match_table[] = {
-@@ -58,6 +60,19 @@ static const struct ath_bus_ops ath_ahb_
+@@ -58,6 +60,19 @@ static const struct ath_bus_ops ath_ahb_bus_ops  = {
  	.eeprom_read = ath_ahb_eeprom_read,
  };
  
@@ -52,7 +52,7 @@ Assisted-by: LLM
  static struct ath_ahb *ath_ahb_from_ah(struct ath_hw *ah)
  {
  	struct ath_softc *sc = ah->hw->priv;
-@@ -65,14 +80,28 @@ static struct ath_ahb *ath_ahb_from_ah(s
+@@ -65,14 +80,28 @@ static struct ath_ahb *ath_ahb_from_ah(struct ath_hw *ah)
  	return container_of(sc, struct ath_ahb, sc);
  }
  
@@ -100,7 +100,7 @@ Assisted-by: LLM
  	return 0;
  }
  
-@@ -96,6 +134,8 @@ static int ath_ahb_get_resources(struct
+@@ -96,6 +134,8 @@ static int ath_ahb_get_resources(struct platform_device *pdev,
  		return dev_err_probe(dev, PTR_ERR(ahb->ref_clk),
  				     "failed to get the reference clock\n");
  

@@ -17,7 +17,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/wireless/util.c
 +++ b/net/wireless/util.c
-@@ -321,10 +321,13 @@ bool cfg80211_valid_key_idx(struct wirel
+@@ -321,10 +321,13 @@ bool cfg80211_valid_key_idx(struct wireless_dev *wdev,
  	case NL80211_IFTYPE_ADHOC:
  		if (!(wdev->wiphy->flags & WIPHY_FLAG_IBSS_RSN))
  			return false;

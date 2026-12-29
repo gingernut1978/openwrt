@@ -16,10 +16,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -11374,6 +11374,19 @@ void cfg80211_btwt_members(struct net_de
+@@ -11497,6 +11497,19 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
+ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  			   u8 id, u32 members);
  
- /**
++/**
 + * cfg80211_links_changed - notify that the links of a non-AP MLD changed
 + * @dev: network device of the station
 + * @active_links: bitmap of the active links
@@ -32,13 +33,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +void cfg80211_links_changed(struct net_device *dev, u16 active_links,
 +			    u16 dormant_links);
 +
-+/**
+ /**
   * cfg80211_crit_update_done - notify that the Critical Update flag is clear
   * @dev: network device of the AP
-  * @link_id: link ID of the AP link, 0 for an AP that is not an AP MLD
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1689,6 +1689,16 @@
+@@ -1700,6 +1700,16 @@
   *	MLD. Not sent when the schedule is deleted; at a stop of the link, the
   *	removal of the last member station sends it with 0 members.
   *
@@ -55,7 +55,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_CMD_MAX: highest used command number
   * @__NL80211_CMD_AFTER_LAST: internal use
   */
-@@ -1992,6 +2002,8 @@ enum nl80211_commands {
+@@ -2003,6 +2013,8 @@ enum nl80211_commands {
  	NL80211_CMD_DEL_BROADCAST_TWT,
  	NL80211_CMD_BROADCAST_TWT_MEMBERS,
  
@@ -64,7 +64,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add new commands above here */
  
  	/* used to define NL80211_CMD_MAX below */
-@@ -3558,6 +3570,12 @@ enum nl80211_commands {
+@@ -3570,6 +3582,12 @@ enum nl80211_commands {
   *	%NL80211_ATTR_MLO_LINKS in %NL80211_CMD_ASSOCIATE, see
   *	%NL80211_EXT_FEATURE_MLO_STA_LINK_ADDR.
   *
@@ -77,7 +77,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
   * @__NL80211_ATTR_AFTER_LAST: internal use
-@@ -4188,6 +4206,9 @@ enum nl80211_attrs {
+@@ -4200,6 +4218,9 @@ enum nl80211_attrs {
  
  	NL80211_ATTR_MLO_LINK_ADDR,
  
@@ -89,7 +89,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__NL80211_ATTR_AFTER_LAST,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1174,6 +1174,8 @@ static const struct nla_policy nl80211_p
+@@ -1278,6 +1278,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_BROADCAST_TWT_PARAMS] =
  		NLA_POLICY_NESTED(nl80211_broadcast_twt_policy),
  	[NL80211_ATTR_MLO_LINK_ADDR] = NLA_POLICY_EXACT_LEN(ETH_ALEN),
@@ -98,7 +98,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -24979,6 +24981,47 @@ void cfg80211_btwt_members(struct net_de
+@@ -25760,6 +25762,47 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  }
  EXPORT_SYMBOL(cfg80211_btwt_members);
  
@@ -148,7 +148,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4626,6 +4626,25 @@ TRACE_EVENT(cfg80211_btwt_members,
+@@ -4695,6 +4695,25 @@ TRACE_EVENT(cfg80211_btwt_members,
  		  __entry->members)
  );
  

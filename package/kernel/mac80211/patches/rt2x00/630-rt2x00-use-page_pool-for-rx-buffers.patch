@@ -127,7 +127,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	skb_put(skb, frame_size);
  
  	/*
-@@ -1145,8 +1168,28 @@ static void rt2x00queue_free_skbs(struct
+@@ -1145,8 +1168,28 @@ static void rt2x00queue_free_skbs(struct data_queue *queue)
  
  static int rt2x00queue_alloc_rxskbs(struct data_queue *queue)
  {
@@ -156,7 +156,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  	for (i = 0; i < queue->limit; i++) {
  		skb = rt2x00queue_alloc_rxskb(&queue->entries[i], GFP_KERNEL);
-@@ -1203,6 +1246,9 @@ void rt2x00queue_uninitialize(struct rt2
+@@ -1203,6 +1246,9 @@ void rt2x00queue_uninitialize(struct rt2x00_dev *rt2x00dev)
  
  	rt2x00queue_free_skbs(rt2x00dev->rx);
  

@@ -33,7 +33,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cyw/core.c
-@@ -10,6 +10,7 @@
+@@ -9,6 +9,7 @@
  #include <fwvid.h>
  #include <fwil.h>
  #include <fweh.h>
@@ -41,7 +41,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  
  #include "vops.h"
  #include "fwil_types.h"
-@@ -232,10 +233,43 @@ brcmf_cyw_external_auth(struct wiphy *wi
+@@ -230,10 +231,43 @@ brcmf_cyw_external_auth(struct wiphy *wiphy, struct net_device *dev,
  	return ret;
  }
  
@@ -88,7 +88,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  }
  
  static s32
-@@ -373,9 +407,9 @@ static void brcmf_cyw_register_event_han
+@@ -376,10 +410,10 @@ static int brcmf_cyw_configure_sae_pwe(struct brcmf_if *ifp, u32 sae_pwe)
  }
  
  const struct brcmf_fwvid_ops brcmf_cyw_ops = {
@@ -98,6 +98,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  	.activate_events = brcmf_cyw_activate_events,
 -	.get_cfg80211_ops = brcmf_cyw_get_cfg80211_ops,
  	.register_event_handlers = brcmf_cyw_register_event_handlers,
+ 	.configure_sae_pwe = brcmf_cyw_configure_sae_pwe,
  };
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c

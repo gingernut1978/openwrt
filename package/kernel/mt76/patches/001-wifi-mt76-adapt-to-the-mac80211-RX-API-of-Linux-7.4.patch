@@ -1,0 +1,100 @@
+From 51af906892c4ae05693e862c693ee1f45b5b7186 Mon Sep 17 00:00:00 2001
+From: Andrew Sim <andrewsimz@gmail.com>
+Date: Tue, 29 Dec 2026 10:09:29 +0100
+Subject: [PATCH] wifi: mt76: adapt to the mac80211 RX API of Linux 7.4
+
+mac80211 takes the link station of a received frame instead of the station
+and a link ID in the RX status. Pass it like mt76 in Linux 7.4 does, and
+include linux/hex.h for mac_pton(), which newer kernels do not include
+through other headers.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ mac80211.c       | 25 ++++++++++++++-----------
+ mt7615/debugfs.c |  1 +
+ 2 files changed, 15 insertions(+), 11 deletions(-)
+
+diff --git a/mac80211.c b/mac80211.c
+index a40129ba..8f101b09 100644
+--- a/mac80211.c
++++ b/mac80211.c
+@@ -1402,11 +1402,12 @@ EXPORT_SYMBOL(mt76_rx_signal);
+ static void
+ mt76_rx_convert(struct mt76_dev *dev, struct sk_buff *skb,
+ 		struct ieee80211_hw **hw,
+-		struct ieee80211_sta **sta)
++		struct ieee80211_link_sta **link_sta)
+ {
+ 	struct ieee80211_rx_status *status = IEEE80211_SKB_RXCB(skb);
+ 	struct ieee80211_hdr *hdr = mt76_skb_get_hdr(skb);
+ 	struct mt76_rx_status mstat;
++	struct ieee80211_sta *sta;
+ 
+ 	mstat = *((struct mt76_rx_status *)skb->cb);
+ 	memset(status, 0, sizeof(*status));
+@@ -1448,12 +1449,14 @@ mt76_rx_convert(struct mt76_dev *dev, struct sk_buff *skb,
+ 	memcpy(status->chain_signal, mstat.chain_signal,
+ 	       sizeof(mstat.chain_signal));
+ 
+-	if (mstat.wcid) {
+-		status->link_valid = mstat.wcid->link_valid;
+-		status->link_id = mstat.wcid->link_id;
+-	}
++	sta = wcid_to_sta(mstat.wcid);
++	if (!sta)
++		*link_sta = NULL;
++	else if (mstat.wcid->link_valid)
++		*link_sta = rcu_dereference(sta->link[mstat.wcid->link_id]);
++	else
++		*link_sta = &sta->deflink;
+ 
+-	*sta = wcid_to_sta(mstat.wcid);
+ 	*hw = mt76_phy_hw(dev, mstat.phy_idx);
+ }
+ 
+@@ -1789,7 +1792,7 @@ mt76_check_sta(struct mt76_dev *dev, struct sk_buff *skb)
+ void mt76_rx_complete(struct mt76_dev *dev, struct sk_buff_head *frames,
+ 		      struct napi_struct *napi)
+ {
+-	struct ieee80211_sta *sta;
++	struct ieee80211_link_sta *link_sta;
+ 	struct ieee80211_hw *hw;
+ 	struct sk_buff *skb, *tmp;
+ 	LIST_HEAD(list);
+@@ -1808,10 +1811,10 @@ void mt76_rx_complete(struct mt76_dev *dev, struct sk_buff_head *frames,
+ 		}
+ 
+ 		skb_shinfo(skb)->frag_list = NULL;
+-		mt76_rx_convert(dev, skb, &hw, &sta);
++		mt76_rx_convert(dev, skb, &hw, &link_sta);
+ 		if (nskb)
+ 			IEEE80211_SKB_RXCB(skb)->flag |= RX_FLAG_AMSDU_MORE;
+-		ieee80211_rx_list(hw, sta, skb, &list);
++		ieee80211_rx_list(hw, link_sta, skb, &list);
+ 
+ 		/* subsequent amsdu frames */
+ 		while (nskb) {
+@@ -1823,10 +1826,10 @@ void mt76_rx_complete(struct mt76_dev *dev, struct sk_buff_head *frames,
+ 			if (only_monitor)
+ 				status->flag |= RX_FLAG_ONLY_MONITOR;
+ 
+-			mt76_rx_convert(dev, skb, &hw, &sta);
++			mt76_rx_convert(dev, skb, &hw, &link_sta);
+ 			if (nskb)
+ 				IEEE80211_SKB_RXCB(skb)->flag |= RX_FLAG_AMSDU_MORE;
+-			ieee80211_rx_list(hw, sta, skb, &list);
++			ieee80211_rx_list(hw, link_sta, skb, &list);
+ 		}
+ 	}
+ 	spin_unlock(&dev->rx_lock);
+diff --git a/mt7615/debugfs.c b/mt7615/debugfs.c
+index 630f2906..c3a01b56 100644
+--- a/mt7615/debugfs.c
++++ b/mt7615/debugfs.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: BSD-3-Clause-Clear
+ 
++#include <linux/hex.h>
+ #include "mt7615.h"
+ 
+ static int

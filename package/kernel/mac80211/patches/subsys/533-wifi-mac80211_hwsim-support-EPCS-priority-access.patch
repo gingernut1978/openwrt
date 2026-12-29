@@ -31,7 +31,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct cfg80211_pmsr_request *pmsr_request;
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -2886,6 +2886,24 @@ static void hwsim_ul_streams_del(struct
+@@ -2904,6 +2904,24 @@ static void hwsim_ul_streams_del(struct mac80211_hwsim_data *data,
  	}
  }
  
@@ -56,15 +56,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int mac80211_hwsim_start(struct ieee80211_hw *hw)
  {
  	struct mac80211_hwsim_data *data = hw->priv;
-@@ -2906,6 +2924,7 @@ static void mac80211_hwsim_stop(struct i
+@@ -2930,6 +2948,7 @@ static void mac80211_hwsim_stop(struct ieee80211_hw *hw, bool suspend)
  		hrtimer_cancel(&data->link_data[i].beacon_timer);
  
  	hwsim_ul_streams_del(data, NULL, -1);
 +	hwsim_epcs_links_del(data);
  
- 	while (!skb_queue_empty(&data->pending))
- 		ieee80211_free_txskb(hw, skb_dequeue(&data->pending));
-@@ -4521,6 +4540,82 @@ mac80211_hwsim_set_sta_ttlm(struct ieee8
+ 	while ((skb = skb_dequeue(&data->pending)))
+ 		ieee80211_free_txskb(hw, skb);
+@@ -4545,6 +4564,82 @@ mac80211_hwsim_set_sta_ttlm(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  	return 0;
  }
  
@@ -147,7 +147,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_NL80211_TESTMODE
  /*
   * This section contains example code for using netlink
-@@ -5988,6 +6083,7 @@ static const struct ieee80211_ops mac802
+@@ -6025,6 +6120,7 @@ static const struct ieee80211_ops mac80211_hwsim_mlo_ops = {
  	.adv_ttlm_request = mac80211_hwsim_adv_ttlm_request,
  	.adv_ttlm_cancel = mac80211_hwsim_adv_ttlm_cancel,
  	.set_sta_ttlm = mac80211_hwsim_set_sta_ttlm,
@@ -155,7 +155,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct hwsim_new_radio_params {
-@@ -6236,6 +6332,8 @@ static const struct ieee80211_sband_ifty
+@@ -6274,6 +6370,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_2ghz[] = {
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
  					IEEE80211_EHT_MAC_CAP0_TRIG_TXOP_SHARING_MODE1,
@@ -164,7 +164,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
  					IEEE80211_EHT_PHY_CAP0_NDP_4_EHT_LFT_32_GI |
-@@ -6516,6 +6614,8 @@ static const struct ieee80211_sband_ifty
+@@ -6554,6 +6652,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_5ghz[] = {
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
  					IEEE80211_EHT_MAC_CAP0_TRIG_TXOP_SHARING_MODE1,
@@ -173,7 +173,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
  					IEEE80211_EHT_PHY_CAP0_NDP_4_EHT_LFT_32_GI |
-@@ -6839,6 +6939,8 @@ static const struct ieee80211_sband_ifty
+@@ -6877,6 +6977,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_6ghz[] = {
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
  					IEEE80211_EHT_MAC_CAP0_TRIG_TXOP_SHARING_MODE1,
@@ -182,7 +182,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_320MHZ_IN_6GHZ |
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
-@@ -7593,6 +7695,8 @@ static int mac80211_hwsim_new_radio(stru
+@@ -7658,6 +7760,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  
  	skb_queue_head_init(&data->pending);
  	INIT_LIST_HEAD(&data->ul_streams);
@@ -191,7 +191,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	SET_IEEE80211_DEV(hw, data->dev);
  	if (!param->perm_addr) {
-@@ -7801,6 +7905,7 @@ static int mac80211_hwsim_new_radio(stru
+@@ -7867,6 +7971,7 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  				      NL80211_EXT_FEATURE_AP_ADV_TTLM);
  		wiphy_ext_feature_set(hw->wiphy,
  				      NL80211_EXT_FEATURE_MBSSID_CRIT_UPDATE);
@@ -199,7 +199,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		wiphy_ext_feature_set(hw->wiphy,
  				      NL80211_EXT_FEATURE_AP_NEG_TTLM);
  		wiphy_ext_feature_set(hw->wiphy,
-@@ -8033,6 +8138,8 @@ static int mac80211_hwsim_new_radio(stru
+@@ -8101,6 +8206,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  			    &hwsim_fops_rx_rssi);
  	debugfs_create_u16("scs_status", 0600, data->debugfs,
  			   &data->scs_status);

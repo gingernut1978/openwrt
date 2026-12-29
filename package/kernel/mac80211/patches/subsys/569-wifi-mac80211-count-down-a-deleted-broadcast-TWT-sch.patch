@@ -88,10 +88,11 @@ schedules and the broadcast TWT operations, since it needs nothing more
 of the driver.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+[7.4: fold into ieee80211_alloc_beacon(), and make a lockless beacon update retry with the wiphy mutex while a countdown uses the beacon]
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -3321,6 +3321,12 @@ enum ieee80211_hw_flags {
+@@ -3343,6 +3343,12 @@ enum ieee80211_hw_flags {
   * 	The power level at idx 0 shall be the maximum positive power level.
   *
   * @max_txpwr_levels_idx: the maximum valid idx of 'tx_power_levels' list.
@@ -104,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_hw {
  	struct ieee80211_conf conf;
-@@ -3359,6 +3365,7 @@ struct ieee80211_hw {
+@@ -3381,6 +3387,7 @@ struct ieee80211_hw {
  	u32 max_mtu;
  	const s8 *tx_power_levels;
  	u8 max_txpwr_levels_idx;
@@ -112,7 +113,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static inline bool _ieee80211_hw_check(struct ieee80211_hw *hw,
-@@ -6334,7 +6341,9 @@ void ieee80211_adv_ttlm_duration_set(str
+@@ -6381,7 +6388,9 @@ void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
   * A driver that gets each Beacon frame from mac80211 at its TBTT calls this
   * before ieee80211_beacon_get(). mac80211 then writes the Target Wake Time
   * field of each broadcast TWT parameter set of a schedule of the link, see
@@ -125,64 +126,103 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			       unsigned int link_id, u64 tbtt);
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1628,8 +1628,10 @@ ieee80211_assign_beacon(struct ieee80211
- 	u64 _changed = BSS_CHANGED_BEACON;
- 	struct ieee80211_bss_conf *link_conf = link->conf;
- 	struct cfg80211_mbssid_crit_update *crit = NULL;
-+	struct cfg80211_btwt_id31_sources *id31;
- 	s64 crit_update;
- 	int crit_off = 0;
-+	int id31_off = 0;
+@@ -1565,6 +1565,7 @@ static struct beacon_data *
+ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+ 		       struct cfg80211_rnr_elems *rnr,
+ 		       const struct cfg80211_mbssid_crit_update *crit,
++		       const struct cfg80211_btwt_id31_sources *id31,
+ 		       int head_len, int tail_len)
+ {
+ 	struct beacon_data *new;
+@@ -1583,6 +1584,9 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
  
- 	old = sdata_dereference(link->u.ap.beacon, sdata);
+ 	if (crit)
+ 		size += array_size(crit->cnt, sizeof(*new->mbssid_crit_update));
++	if (id31)
++		size += ALIGN(struct_size(id31, entry, id31->cnt),
++			      __alignof__(*new));
  
-@@ -1671,6 +1673,14 @@ ieee80211_assign_beacon(struct ieee80211
- 		}
- 	}
- 
-+	/* the offsets belong to the tail */
-+	id31 = params->tail || !old ? params->btwt_id31_sources :
-+				      old->btwt_id31;
-+	if (id31) {
-+		id31_off = ALIGN(size, __alignof__(*id31));
-+		size = id31_off + struct_size(id31, entry, id31->cnt);
-+	}
-+
  	new = kzalloc(size, GFP_KERNEL);
  	if (!new)
- 		return -ENOMEM;
-@@ -1711,6 +1721,12 @@ ieee80211_assign_beacon(struct ieee80211
- 		new->n_mbssid_crit_update = crit->cnt;
+@@ -1592,6 +1596,7 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+ 	 * pointers go into the block we allocated, the order in memory is
+ 	 *  - struct beacon_data
+ 	 *  - array of struct ieee80211_mbssid_crit_update
++	 *  - struct cfg80211_btwt_id31_sources (including variable array)
+ 	 *  - struct mbssid_ies (including variable array)
+ 	 *  - struct rnr_ies (including variable array)
+ 	 *  - beacon head
+@@ -1606,6 +1611,14 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+ 		pos += crit->cnt * sizeof(*new->mbssid_crit_update);
  	}
  
 +	if (id31) {
-+		new->btwt_id31 = (void *)new + id31_off;
++		new->btwt_id31 = (void *)pos;
 +		memcpy(new->btwt_id31, id31,
 +		       struct_size(id31, entry, id31->cnt));
++		pos += ALIGN(struct_size(id31, entry, id31->cnt),
++			     __alignof__(*new));
 +	}
 +
- 	if (csa) {
- 		new->cntdwn_current_counter = csa->count;
- 		memcpy(new->cntdwn_counter_offsets, csa->counter_offsets_beacon,
-@@ -1763,6 +1779,8 @@ ieee80211_assign_beacon(struct ieee80211
+ 	if (mbssid) {
+ 		new->mbssid_ies = (void *)pos;
+ 		pos += struct_size(new->mbssid_ies, elem, mbssid->cnt);
+@@ -1874,6 +1887,10 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
+ 	new = ieee80211_alloc_beacon(mbssid, rnr,
+ 				     params->mbssid_ies ?
+ 				     params->mbssid_crit_update : NULL,
++				     /* the offsets belong to the tail */
++				     params->tail || !old ?
++				     params->btwt_id31_sources :
++				     old->btwt_id31,
+ 				     new_head_len, new_tail_len);
+ 	if (!new) {
+ 		err = -ENOMEM;
+@@ -1932,12 +1949,16 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
  		_changed |= BSS_CHANGED_FTM_RESPONDER;
  	}
  
 +	ieee80211_btwt_id31_assign(link, new);
 +
- 	crit_update = atomic64_read(&link->u.ap.crit_update);
- 	rcu_read_lock();
- 	if (!link_conf->nontransmitted) {
-@@ -1788,6 +1806,8 @@ ieee80211_assign_beacon(struct ieee80211
- 	}
- 	rcu_read_unlock();
+ 	spin_lock(&link->ap_tmpl_lock);
+ 	ieee80211_link_publish_beacon(link, new, params);
+ 	link->u.ap.bss_update_in_progress = false;
+ 	spin_unlock(&link->ap_tmpl_lock);
+ 	sdata->u.ap.active = true;
  
 +	ieee80211_btwt_beacon_assigned(link, new);
 +
  	if (old)
  		kfree_rcu(old, rcu_head);
  
-@@ -4603,10 +4623,15 @@ static void ieee80211_end_cac(struct wip
+@@ -2534,11 +2555,15 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 	if (ieee80211_hw_check(&local->hw, AP_REMOVAL_BEACON_HOLD))
+ 		return -EAGAIN;
+ 
++	/* the TSF of the driver and the countdown need the wiphy mutex */
++	if (beacon->btwt_id31_sources)
++		return -EAGAIN;
++
+ 	new = ieee80211_alloc_beacon(beacon->mbssid_ies,
+ 				     beacon->mbssid_ies ? beacon->rnr_ies : NULL,
+ 				     beacon->mbssid_ies ?
+ 				     beacon->mbssid_crit_update : NULL,
+-				     beacon->head_len, beacon->tail_len);
++				     NULL, beacon->head_len, beacon->tail_len);
+ 	if (!new)
+ 		return -ENOMEM;
+ 	memcpy(new->head, beacon->head, beacon->head_len);
+@@ -2642,6 +2667,9 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 	} else if (READ_ONCE(old->cntdwn_current_counter)) {
+ 		/* a countdown just started, must keep the offsets */
+ 		old = NULL;
++	} else if (ieee80211_btwt_beacon_pinned(link, old)) {
++		/* the countdown of a broadcast TWT schedule uses it */
++		old = NULL;
+ 	} else if (old->mbssid_ies && !new->mbssid_ies) {
+ 		/* only locked path copies old MBSSID data */
+ 		old = NULL;
+@@ -4962,10 +4990,15 @@ static void ieee80211_end_cac(struct wiphy *wiphy,
  static struct cfg80211_beacon_data *
  cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  {
@@ -198,7 +238,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	len = beacon->head_len + beacon->tail_len + beacon->beacon_ies_len +
  	      beacon->proberesp_ies_len + beacon->assocresp_ies_len +
  	      beacon->probe_resp_len + beacon->lci_len + beacon->civicloc_len;
-@@ -4616,7 +4641,7 @@ cfg80211_beacon_dup(struct cfg80211_beac
+@@ -4975,7 +5008,7 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  						       beacon->rnr_ies,
  						       beacon->mbssid_ies->cnt);
  
@@ -207,7 +247,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!new_beacon)
  		return NULL;
  
-@@ -4657,6 +4682,11 @@ cfg80211_beacon_dup(struct cfg80211_beac
+@@ -5016,6 +5049,11 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  	}
  
  	pos = (u8 *)(new_beacon + 1);
@@ -221,7 +261,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		new_beacon->head = pos;
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -311,6 +311,7 @@ struct beacon_data {
+@@ -320,6 +320,7 @@ struct beacon_data {
  	/* the critical updates of the profiles in mbssid_ies */
  	struct ieee80211_mbssid_crit_update *mbssid_crit_update;
  	u8 n_mbssid_crit_update;
@@ -229,7 +269,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct rcu_head rcu_head;
  };
  
-@@ -1199,12 +1200,42 @@ ieee80211_mbssid_link(struct ieee80211_l
+@@ -1213,12 +1214,42 @@ ieee80211_mbssid_link(struct ieee80211_link_data *link, u8 bssid_index);
  
  #define IEEE80211_ADV_TTLM_DURATION_SET	BIT(31)
  
@@ -272,7 +312,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_link_data_ap {
  	struct beacon_data __rcu *beacon;
  	struct probe_resp __rcu *probe_resp;
-@@ -1231,6 +1262,15 @@ struct ieee80211_link_data_ap {
+@@ -1247,6 +1278,15 @@ struct ieee80211_link_data_ap {
  	struct ieee80211_btwt_list __rcu *btwt;
  	/* ieee80211_beacon_tbtt_set() */
  	atomic64_t beacon_tbtt;
@@ -288,7 +328,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct ieee80211_link_data {
-@@ -1274,6 +1314,8 @@ struct ieee80211_link_data {
+@@ -1291,6 +1331,8 @@ struct ieee80211_link_data {
  	bool radar_required;
  	struct wiphy_hrtimer_work dfs_cac_timer_work;
  
@@ -297,13 +337,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	union {
  		struct ieee80211_link_data_managed mgd;
  		struct ieee80211_link_data_ap ap;
-@@ -2595,6 +2637,16 @@ void ieee80211_btwt_adv_ttlm_work(struct
+@@ -2631,6 +2673,18 @@ void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work);
  const struct element *ieee80211_btwt_find_elem(const u8 *ies, size_t len);
  void ieee80211_btwt_update_elems(u8 *ies, size_t len,
  				 struct ieee80211_btwt_list *list, u64 tsf);
 +void ieee80211_btwt_cntdwn_elems(u8 *ies, size_t len,
 +				 struct ieee80211_btwt_list *list,
 +				 u64 beacon_int, u64 tbtt);
++bool ieee80211_btwt_beacon_pinned(struct ieee80211_link_data *link,
++				  const struct beacon_data *beacon);
 +void ieee80211_btwt_beacon_assigned(struct ieee80211_link_data *link,
 +				    struct beacon_data *beacon);
 +void ieee80211_btwt_id31_assign(struct ieee80211_link_data *link,
@@ -316,7 +358,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				      struct link_sta_info *link_sta);
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -580,6 +580,7 @@ static void ieee80211_do_stop(struct iee
+@@ -612,6 +612,7 @@ static void ieee80211_do_stop(struct ieee80211_sub_if_data *sdata, bool going_do
  			  &sdata->deflink.crit_update_done_work);
  	wiphy_hrtimer_work_cancel(local->hw.wiphy,
  				  &sdata->deflink.dfs_cac_timer_work);
@@ -326,7 +368,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		chandef = sdata->vif.bss_conf.chanreq.oper;
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -174,6 +174,7 @@ void ieee80211_link_init(struct ieee8021
+@@ -175,6 +175,7 @@ void ieee80211_link_init(struct ieee80211_sub_if_data *sdata,
  			ieee80211_crit_update_done_work);
  	wiphy_hrtimer_work_init(&link->dfs_cac_timer_work,
  				ieee80211_dfs_cac_timer_work);
@@ -334,7 +376,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (!deflink) {
  		switch (sdata->vif.type) {
-@@ -211,6 +212,8 @@ void ieee80211_link_stop(struct ieee8021
+@@ -212,6 +213,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
  			  &link->csa.finalize_work);
  	wiphy_work_cancel(link->sdata->local->hw.wiphy,
  			  &link->crit_update_done_work);
@@ -345,7 +387,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		wiphy_hrtimer_work_cancel(link->sdata->local->hw.wiphy,
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -1628,6 +1628,13 @@ int ieee80211_register_hw(struct ieee802
+@@ -1634,6 +1634,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
  		wiphy_ext_feature_set(local->hw.wiphy,
  				      NL80211_EXT_FEATURE_EPPKE);
  
@@ -361,7 +403,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		goto fail_wiphy_register;
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -276,7 +276,7 @@ static void ieee80211_btwt_member_del(st
+@@ -268,7 +268,7 @@ static void ieee80211_btwt_member_del(struct sta_info *sta,
  }
  
  static void ieee80211_btwt_members_del(struct ieee80211_link_data *link,
@@ -370,7 +412,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct ieee80211_sub_if_data *sdata = link->sdata;
  	struct sta_info *sta;
-@@ -288,11 +288,30 @@ static void ieee80211_btwt_members_del(s
+@@ -280,11 +280,30 @@ static void ieee80211_btwt_members_del(struct ieee80211_link_data *link,
  			continue;
  
  		link_sta = sdata_dereference(sta->link[link->link_id], sdata);
@@ -402,7 +444,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_btwt_implicit_join(struct ieee80211_link_data *link,
  					 struct sta_info *sta)
  {
-@@ -305,7 +324,7 @@ static void ieee80211_btwt_implicit_join
+@@ -297,7 +316,7 @@ static void ieee80211_btwt_implicit_join(struct ieee80211_link_data *link,
  		return;
  
  	list = sdata_dereference(link->u.ap.btwt, link->sdata);
@@ -411,7 +453,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		ieee80211_btwt_member_add(sta, link_sta, 0, 0, 0);
  }
  
-@@ -431,6 +450,32 @@ static void ieee80211_btwt_set(struct ie
+@@ -423,6 +442,68 @@ static void ieee80211_btwt_set(struct ieee80211_link_data *link,
  		kfree_rcu(old, rcu_head);
  }
  
@@ -421,21 +463,57 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +					  struct beacon_data *beacon, u8 id);
 +
 +/*
++ * A Beacon with restricted TWT parameter sets of ID 31 that name their source,
++ * and each Beacon of a link while a schedule on it counts down, stays until
++ * an update that holds the wiphy mutex: ieee80211_update_beacon() checks this
++ * under the ap_tmpl_lock of the link before it replaces the Beacon.
++ */
++bool ieee80211_btwt_beacon_pinned(struct ieee80211_link_data *link,
++				  const struct beacon_data *beacon)
++{
++	struct ieee80211_btwt_list *list;
++
++	lockdep_assert_held(&link->ap_tmpl_lock);
++
++	if (beacon->btwt_id31)
++		return true;
++
++	list = rcu_dereference_check(link->u.ap.btwt,
++				     lockdep_is_held(&link->sdata->local->hw.wiphy->mtx));
++
++	return list && list->cntdwn.ending;
++}
++
++/* The Beacon of the link if it is pinned, else %NULL */
++static struct beacon_data *
++ieee80211_btwt_beacon(struct ieee80211_link_data *link)
++{
++	struct beacon_data *beacon;
++
++	lockdep_assert_wiphy(link->sdata->local->hw.wiphy);
++
++	guard(spinlock)(&link->ap_tmpl_lock);
++
++	beacon = ap_tmpl_dereference(link, link->u.ap.beacon);
++	if (!beacon || !ieee80211_btwt_beacon_pinned(link, beacon))
++		return NULL;
++
++	return beacon;
++}
++
++/*
 + * The end of a schedule waits for a Beacon without its set to go out. Once
 + * the end is reported and user space removed the set, an add of the ID ends
 + * the old schedule at once, before the driver gets the new one.
 + */
 +static int ieee80211_btwt_end_for_add(struct ieee80211_link_data *link, u8 id)
 +{
-+	struct ieee80211_sub_if_data *sdata = link->sdata;
-+
 +	if (!ieee80211_btwt_ending(link, id))
 +		return -EEXIST;
 +
 +	if (!(link->u.ap.btwt_ended & BIT(id)) ||
-+	    ieee80211_btwt_beacon_has_set(link,
-+					  sdata_dereference(link->u.ap.beacon,
-+							    sdata), id))
++	    ieee80211_btwt_beacon_has_set(link, ieee80211_btwt_beacon(link),
++					  id))
 +		return -EBUSY;
 +
 +	return ieee80211_btwt_remove(link, id, true);
@@ -444,7 +522,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  int ieee80211_btwt_add(struct ieee80211_link_data *link,
  		       const struct cfg80211_broadcast_twt_settings *settings,
  		       u64 *start_tsf)
-@@ -449,8 +494,13 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -441,8 +522,13 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  		return -EOPNOTSUPP;
  
  	old = sdata_dereference(link->u.ap.btwt, sdata);
@@ -460,7 +538,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (old)
  		n = old->n;
-@@ -468,6 +518,8 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -460,6 +546,8 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  	ieee80211_btwt_start_tsf(link, &sched);
  
  	new->n = n + 1;
@@ -469,7 +547,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (n)
  		memcpy(new->sched, old->sched, n * sizeof(*new->sched));
  	new->sched[n] = sched;
-@@ -486,15 +538,40 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -478,15 +566,40 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  	return 0;
  }
  
@@ -513,7 +591,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	old = sdata_dereference(link->u.ap.btwt, sdata);
  	sched = ieee80211_btwt_find(old, id);
  	if (!sched)
-@@ -505,33 +582,600 @@ int ieee80211_btwt_del(struct ieee80211_
+@@ -497,33 +610,599 @@ int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id)
  		if (!new)
  			return -ENOMEM;
  
@@ -887,7 +965,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +			struct beacon_data *beacon;
 +			u64 tsf;
 +
-+			beacon = sdata_dereference(link->u.ap.beacon, sdata);
++			beacon = ieee80211_btwt_beacon(link);
 +			if (!ieee80211_btwt_id31_names(beacon, src, id))
 +				continue;
 +
@@ -1007,8 +1085,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +			return ret;
 +	}
 +
-+	ieee80211_btwt_beacon_assigned(link, sdata_dereference(ap->beacon,
-+							       sdata));
++	ieee80211_btwt_beacon_assigned(link, ieee80211_btwt_beacon(link));
 +	ieee80211_btwt_work_arm(link, tsf);
 +	ieee80211_btwt_id31_start(link, id);
 +
@@ -1029,7 +1106,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	u8 id;
 +
 +	pulled = ieee80211_btwt_beacon_pulled(link);
-+	beacon = sdata_dereference(ap->beacon, link->sdata);
++	beacon = ieee80211_btwt_beacon(link);
 +	ids = ieee80211_btwt_ending_ids(link);
 +	id31 = !pulled && ieee80211_btwt_id31_ending(link, beacon);
 +	if (!ids && !id31)
@@ -1117,7 +1194,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	ieee80211_btwt_set(link, NULL);
-@@ -541,7 +1185,17 @@ void ieee80211_btwt_reconfig(struct ieee
+@@ -533,7 +1212,17 @@ void ieee80211_btwt_reconfig(struct ieee80211_link_data *link)
  {
  	struct ieee80211_sub_if_data *sdata = link->sdata;
  	struct ieee80211_btwt_list *list;
@@ -1135,7 +1212,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	list = sdata_dereference(link->u.ap.btwt, sdata);
  	if (!list)
-@@ -691,8 +1345,11 @@ const struct element *ieee80211_btwt_fin
+@@ -683,8 +1372,11 @@ const struct element *ieee80211_btwt_find_elem(const u8 *ies, size_t len)
  	return NULL;
  }
  
@@ -1149,7 +1226,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	const struct element *elem;
  
-@@ -705,22 +1362,153 @@ void ieee80211_btwt_update_elems(u8 *ies
+@@ -697,22 +1389,153 @@ void ieee80211_btwt_update_elems(u8 *ies, size_t len,
  
  		while (pos < end) {
  			struct ieee80211_twt_bcast_params *p = (void *)pos;
@@ -1313,7 +1390,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool ieee80211_btwt_demand_ok(const struct ieee80211_btwt_sched *sched,
  				     const struct ieee80211_twt_bcast_params *p,
  				     bool dur_tu)
-@@ -940,7 +1728,7 @@ static bool ieee80211_btwt_rx_set(struct
+@@ -932,7 +1755,7 @@ static bool ieee80211_btwt_rx_set(struct ieee80211_link_data *link,
  		return false;
  
  	sched = ieee80211_btwt_set_sched(list, p);
@@ -1324,7 +1401,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (ieee80211_btwt_restricted(sched)) {
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -6289,6 +6289,18 @@ static void ieee80211_beacon_btwt(struct
+@@ -6327,6 +6327,18 @@ static void ieee80211_beacon_btwt(struct ieee80211_link_data *link,
  	if (list && tbtt)
  		ieee80211_btwt_update_elems(mgmt->u.beacon.variable,
  					    skb->len - hdr_len, list, tbtt);
@@ -1343,7 +1420,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static struct sk_buff *
-@@ -6369,6 +6381,9 @@ __ieee80211_beacon_get_ap(struct ieee802
+@@ -6408,6 +6420,9 @@ __ieee80211_beacon_get_ap(struct ieee80211_hw *hw,
  
  	ieee80211_beacon_adv_ttlm(link, skb);
  	ieee80211_beacon_btwt(link, skb, offs);

@@ -19,7 +19,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 ---
 --- a/drivers/net/wireless/ralink/rt2x00/rt2x00.h
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2x00.h
-@@ -946,12 +946,17 @@ struct rt2x00_dev {
+@@ -946,11 +946,16 @@ struct rt2x00_dev {
  	struct work_struct intf_work;
  
  	/**
@@ -29,19 +29,18 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 -	struct work_struct rxdone_work;
  	struct work_struct txdone_work;
  
- 	/*
++	/*
 +	 * NAPI context for RX done handling (USB devices)
 +	 */
 +	struct net_device *napi_dev;
 +	struct napi_struct napi;
 +
-+	/*
+ 	/*
  	 * Powersaving work
  	 */
- 	struct delayed_work autowakeup_work;
 --- a/drivers/net/wireless/ralink/rt2x00/rt2x00dev.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2x00dev.c
-@@ -856,7 +856,11 @@ void rt2x00lib_rxdone(struct queue_entry
+@@ -856,7 +856,11 @@ void rt2x00lib_rxdone(struct queue_entry *entry, gfp_t gfp)
  	rx_status->bw = rxdesc.bw;
  	rx_status->antenna = rt2x00dev->link.ant.active.rx;
  
@@ -56,7 +55,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	/*
 --- a/drivers/net/wireless/ralink/rt2x00/rt2x00usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2x00usb.c
-@@ -341,15 +341,16 @@ static bool rt2x00usb_kick_tx_entry(stru
+@@ -341,15 +341,16 @@ static bool rt2x00usb_kick_tx_entry(struct queue_entry *entry, void *data)
  /*
   * RX data handlers.
   */
@@ -76,7 +75,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		entry = rt2x00queue_get_entry(rt2x00dev->rx, Q_INDEX_DONE);
  
  		if (test_bit(ENTRY_OWNER_DEVICE_DATA, &entry->flags))
-@@ -365,8 +366,14 @@ static void rt2x00usb_work_rxdone(struct
+@@ -365,8 +366,14 @@ static void rt2x00usb_work_rxdone(struct work_struct *work)
  		/*
  		 * Send the frame to rt2x00lib for further processing.
  		 */
@@ -92,7 +91,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  }
  
  static void rt2x00usb_interrupt_rxdone(struct urb *urb)
-@@ -391,9 +398,9 @@ static void rt2x00usb_interrupt_rxdone(s
+@@ -391,9 +398,9 @@ static void rt2x00usb_interrupt_rxdone(struct urb *urb)
  	rt2x00lib_dmadone(entry);
  
  	/*
@@ -104,7 +103,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  }
  
  static bool rt2x00usb_kick_rx_entry(struct queue_entry *entry, void *data)
-@@ -475,25 +482,19 @@ static bool rt2x00usb_flush_entry(struct
+@@ -475,25 +482,19 @@ static bool rt2x00usb_flush_entry(struct queue_entry *entry, void *data)
  
  void rt2x00usb_flush_queue(struct data_queue *queue, bool drop)
  {
@@ -131,7 +130,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		break;
  	default:
  		return;
-@@ -512,7 +513,14 @@ void rt2x00usb_flush_queue(struct data_q
+@@ -512,7 +513,14 @@ void rt2x00usb_flush_queue(struct data_queue *queue, bool drop)
  		 * Schedule the completion handler manually, when this
  		 * worker function runs, it should cleanup the queue.
  		 */
@@ -147,7 +146,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  		/*
  		 * Wait for a little while to give the driver
-@@ -716,6 +724,8 @@ int rt2x00usb_initialize(struct rt2x00_d
+@@ -716,6 +724,8 @@ int rt2x00usb_initialize(struct rt2x00_dev *rt2x00dev)
  	struct data_queue *queue;
  	int status;
  
@@ -156,7 +155,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	/*
  	 * Find endpoints for each queue
  	 */
-@@ -747,7 +757,7 @@ void rt2x00usb_uninitialize(struct rt2x0
+@@ -747,7 +757,7 @@ void rt2x00usb_uninitialize(struct rt2x00_dev *rt2x00dev)
  
  	usb_kill_anchored_urbs(rt2x00dev->anchor);
  	hrtimer_cancel(&rt2x00dev->txstatus_timer);
@@ -165,43 +164,40 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	cancel_work_sync(&rt2x00dev->txdone_work);
  
  	queue_for_each(rt2x00dev, queue)
-@@ -819,12 +829,19 @@ int rt2x00usb_probe(struct usb_interface
+@@ -798,11 +808,18 @@ int rt2x00usb_probe(struct usb_interface *usb_intf,
  
  	rt2x00_set_chip_intf(rt2x00dev, RT2X00_CHIP_INTF_USB);
  
 -	INIT_WORK(&rt2x00dev->rxdone_work, rt2x00usb_work_rxdone);
  	INIT_WORK(&rt2x00dev->txdone_work, rt2x00usb_work_txdone);
  
+ 	init_usb_anchor(rt2x00dev->anchor);
+ 
 +	rt2x00dev->napi_dev = alloc_netdev_dummy(0);
 +	if (!rt2x00dev->napi_dev) {
 +		retval = -ENOMEM;
-+		goto exit_free_device;
++		goto exit_free_hw;
 +	}
 +
 +	netif_napi_add(rt2x00dev->napi_dev, &rt2x00dev->napi, rt2x00usb_poll);
 +
- 	retval = rt2x00usb_alloc_reg(rt2x00dev);
+ 	retval = rt2x00lib_probe_dev(rt2x00dev);
  	if (retval)
--		goto exit_free_device;
-+		goto exit_free_napi;
+ 		goto exit_free_anchor;
+@@ -811,6 +828,9 @@ int rt2x00usb_probe(struct usb_interface *usb_intf,
  
- 	init_usb_anchor(rt2x00dev->anchor);
- 
-@@ -838,6 +855,10 @@ exit_free_anchor:
+ exit_free_anchor:
  	usb_kill_anchored_urbs(rt2x00dev->anchor);
- 	rt2x00usb_free_reg(rt2x00dev);
- 
-+exit_free_napi:
 +	netif_napi_del(&rt2x00dev->napi);
 +	free_netdev(rt2x00dev->napi_dev);
-+
- exit_free_device:
++exit_free_hw:
  	ieee80211_free_hw(hw);
  	usb_set_intfdata(usb_intf, NULL);
-@@ -856,6 +877,8 @@ void rt2x00usb_disconnect(struct usb_int
+ 
+@@ -827,6 +847,8 @@ void rt2x00usb_disconnect(struct usb_interface *usb_intf)
+ 	 * Free all allocated data.
  	 */
  	rt2x00lib_remove_dev(rt2x00dev);
- 	rt2x00usb_free_reg(rt2x00dev);
 +	netif_napi_del(&rt2x00dev->napi);
 +	free_netdev(rt2x00dev->napi_dev);
  	ieee80211_free_hw(hw);

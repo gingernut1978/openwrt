@@ -72,7 +72,7 @@ Signed-off-by: Robert Marko <robimarko@gmail.com>
  	int ret = 0, bdf_type;
  	const u8 *tmp;
  
-@@ -2482,6 +2513,15 @@ static int ath11k_qmi_load_bdf_qmi(struc
+@@ -2482,6 +2513,15 @@ static int ath11k_qmi_load_bdf_qmi(struct ath11k_base *ab,
  		fw_size = ATH11K_QMI_MAX_BDF_FILE_NAME_SIZE;
  	} else {
  		file_type = ATH11K_QMI_FILE_TYPE_CALDATA;

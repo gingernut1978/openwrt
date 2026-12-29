@@ -20,7 +20,7 @@ Link: https://patch.msgid.link/20261129084438.57812-1-pepe.schlehofer@gmail.com
 
 --- a/drivers/net/wireless/realtek/rtw89/regd.c
 +++ b/drivers/net/wireless/realtek/rtw89/regd.c
-@@ -592,7 +592,6 @@ static void rtw89_regd_setup_6ghz(struct
+@@ -589,7 +589,6 @@ static void rtw89_regd_setup_6ghz(struct rtw89_dev *rtwdev, struct wiphy *wiphy)
  	bool chip_support_6ghz = chip->support_bands & BIT(NL80211_BAND_6GHZ);
  	bool skip_acpi_dsm = rtwdev->hci.type == RTW89_HCI_TYPE_USB;
  	bool regd_allow_6ghz = chip_support_6ghz;
@@ -28,7 +28,7 @@ Link: https://patch.msgid.link/20261129084438.57812-1-pepe.schlehofer@gmail.com
  	struct rtw89_acpi_dsm_result res = {};
  	int ret;
  	u8 val;
-@@ -637,13 +636,8 @@ bottom:
+@@ -634,13 +633,8 @@ bottom:
  		return;
  	}
  

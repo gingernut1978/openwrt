@@ -1,6 +1,17 @@
+--- a/kconf/Makefile
++++ b/kconf/Makefile
+@@ -17,7 +17,7 @@ clean:
+ zconf.tab.c: zconf.lex.c
+ 
+ %.tab.c: %.y
+-	$(YACC) -o$@ -t -l $<
++	$(YACC) -Wno-yacc -o$@ -t -l $<
+ 
+ %.lex.c: %.l
+ 	$(LEX) -o$@ -L $<
 --- a/kconf/conf.c
 +++ b/kconf/conf.c
-@@ -86,7 +86,7 @@ static int conf_askvalue(struct symbol *
+@@ -86,7 +86,7 @@ static int conf_askvalue(struct symbol *sym, const char *def)
  	enum symbol_type type = sym_get_type(sym);
  
  	if (!sym_has_value(sym))
@@ -9,7 +20,7 @@
  
  	line[0] = '\n';
  	line[1] = 0;
-@@ -282,7 +282,7 @@ static int conf_choice(struct menu *menu
+@@ -282,7 +282,7 @@ static int conf_choice(struct menu *menu)
  			if (child->sym->name)
  				printf(" (%s)", child->sym->name);
  			if (!sym_has_value(child->sym))
@@ -18,7 +29,7 @@
  			printf("\n");
  		}
  		printf(_("%*schoice"), indent - 1, "");
-@@ -437,7 +437,7 @@ static void check_conf(struct menu *menu
+@@ -437,7 +437,7 @@ static void check_conf(struct menu *menu)
  				}
  			} else {
  				if (!conf_cnt++)
@@ -63,14 +74,3 @@
  			exit(1);
  		}
  	}
---- a/kconf/Makefile
-+++ b/kconf/Makefile
-@@ -17,7 +17,7 @@ clean:
- zconf.tab.c: zconf.lex.c
- 
- %.tab.c: %.y
--	$(YACC) -o$@ -t -l $<
-+	$(YACC) -Wno-yacc -o$@ -t -l $<
- 
- %.lex.c: %.l
- 	$(LEX) -o$@ -L $<
