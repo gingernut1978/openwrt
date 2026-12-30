@@ -20,7 +20,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/qmi.c
 +++ b/drivers/net/wireless/ath/ath11k/qmi.c
-@@ -3397,7 +3397,8 @@ int ath11k_qmi_init_service(struct ath11
+@@ -3397,7 +3397,8 @@ int ath11k_qmi_init_service(struct ath11k_base *ab)
  	ab->qmi.event_wq = alloc_ordered_workqueue("ath11k_qmi_driver_event", 0);
  	if (!ab->qmi.event_wq) {
  		ath11k_err(ab, "failed to allocate workqueue\n");
@@ -30,7 +30,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	INIT_LIST_HEAD(&ab->qmi.event_list);
-@@ -3410,10 +3411,15 @@ int ath11k_qmi_init_service(struct ath11
+@@ -3410,9 +3411,14 @@ int ath11k_qmi_init_service(struct ath11k_base *ab)
  	if (ret < 0) {
  		ath11k_warn(ab, "failed to add qmi lookup: %d\n", ret);
  		destroy_workqueue(ab->qmi.event_wq);
@@ -38,12 +38,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +		goto err_release_handle;
  	}
  
- 	return ret;
++	return ret;
 +
 +err_release_handle:
 +	qmi_handle_release(&ab->qmi.handle);
 +
-+	return ret;
+ 	return ret;
  }
  
- void ath11k_qmi_deinit_service(struct ath11k_base *ab)

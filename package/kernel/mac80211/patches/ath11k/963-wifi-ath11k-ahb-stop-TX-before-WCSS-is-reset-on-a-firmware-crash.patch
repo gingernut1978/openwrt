@@ -65,10 +65,10 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/Kconfig
 +++ b/drivers/net/wireless/ath/ath11k/Kconfig
-@@ -16,6 +16,7 @@ config ATH11K_AHB
- 	depends on m
- 	depends on ATH11K
- 	depends on REMOTEPROC
+@@ -19,6 +19,7 @@ config ATH11K_AHB
+ 	depends on RPMSG
+ 	select QRTR
+ 	select QRTR_SMD
 +	depends on QCOM_RPROC_COMMON || QCOM_RPROC_COMMON=n
  	help
  	  This module adds support for AHB bus
@@ -83,7 +83,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  static const struct of_device_id ath11k_ahb_of_match[] = {
  	/* TODO: Should we change the compatible string to something similar
-@@ -875,6 +876,60 @@ static const struct ath11k_hif_ops ath11
+@@ -875,6 +876,60 @@ static const struct ath11k_hif_ops ath11k_ahb_hif_ops_qcn6122 = {
  	.config_static_window = ath11k_ahb_config_static_window_qcn6122,
  };
  
@@ -144,7 +144,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_core_get_rproc(struct ath11k_base *ab)
  {
  	struct ath11k_ahb *ab_ahb = ath11k_ahb_priv(ab);
-@@ -1301,6 +1356,8 @@ static int ath11k_ahb_probe(struct platf
+@@ -1301,6 +1356,8 @@ static int ath11k_ahb_probe(struct platform_device *pdev)
  	if (ret)
  		goto err_ce_free;
  
@@ -153,7 +153,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ret = ath11k_core_init(ab);
  	if (ret) {
  		ath11k_err(ab, "failed to init core: %d\n", ret);
-@@ -1318,6 +1375,7 @@ static int ath11k_ahb_probe(struct platf
+@@ -1318,6 +1375,7 @@ static int ath11k_ahb_probe(struct platform_device *pdev)
  	return 0;
  
  err_ce_free:
@@ -161,7 +161,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_ce_free_pipes(ab);
  
  err_hal_srng_deinit:
-@@ -1359,6 +1417,7 @@ static void ath11k_ahb_free_resources(st
+@@ -1359,6 +1417,7 @@ static void ath11k_ahb_free_resources(struct ath11k_base *ab)
  {
  	struct platform_device *pdev = ab->pdev;
  
@@ -182,7 +182,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		struct iommu_domain *iommu_domain;
 --- a/drivers/net/wireless/ath/ath11k/ce.c
 +++ b/drivers/net/wireless/ath/ath11k/ce.c
-@@ -745,6 +745,12 @@ int ath11k_ce_send(struct ath11k_base *a
+@@ -745,6 +745,12 @@ int ath11k_ce_send(struct ath11k_base *ab, struct sk_buff *skb, u8 pipe_id,
  
  	spin_lock_bh(&ab->ce.ce_lock);
  
@@ -195,7 +195,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	write_index = pipe->src_ring->write_index;
  	nentries_mask = pipe->src_ring->nentries_mask;
  
-@@ -791,6 +797,7 @@ int ath11k_ce_send(struct ath11k_base *a
+@@ -791,6 +797,7 @@ int ath11k_ce_send(struct ath11k_base *ab, struct sk_buff *skb, u8 pipe_id,
  err_unlock:
  	spin_unlock_bh(&srng->lock);
  
@@ -205,7 +205,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return ret;
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -173,6 +173,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -173,6 +173,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  		.coldboot_cal_mm = true,
  		.coldboot_cal_ftm = true,
  		.cbcal_restart_fw = true,
@@ -213,7 +213,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		.fw_mem_mode = 0,
  		.num_vdevs = 16 + 1,
  		.num_peers = 512,
-@@ -259,6 +260,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -259,6 +260,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  		.coldboot_cal_mm = false,
  		.coldboot_cal_ftm = false,
  		.cbcal_restart_fw = true,

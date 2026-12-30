@@ -40,7 +40,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3222,6 +3222,92 @@ static void ath11k_dp_rx_process_receive
+@@ -3222,6 +3222,92 @@ static void ath11k_dp_rx_process_received_packets(struct ath11k_base *ab,
  	}
  }
  
@@ -133,7 +133,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_dp_process_rx(struct ath11k_base *ab, int ring_id,
  			 struct napi_struct *napi, int budget)
  {
-@@ -3239,12 +3325,14 @@ int ath11k_dp_process_rx(struct ath11k_b
+@@ -3239,12 +3325,14 @@ int ath11k_dp_process_rx(struct ath11k_base *ab, int ring_id,
  	struct hal_reo_dest_ring *desc;
  	enum hal_reo_dest_ring_push_reason push_reason;
  	u32 cookie;
@@ -169,7 +169,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/drivers/net/wireless/ath/ath11k/hal.c
 +++ b/drivers/net/wireless/ath/ath11k/hal.c
-@@ -627,6 +627,33 @@ u32 *ath11k_hal_srng_dst_peek(struct ath
+@@ -627,6 +627,33 @@ u32 *ath11k_hal_srng_dst_peek(struct ath11k_base *ab, struct hal_srng *srng)
  	return NULL;
  }
  
@@ -205,7 +205,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * to word @to, which the head pointer the caller just read shows the device
 --- a/drivers/net/wireless/ath/ath11k/hal.h
 +++ b/drivers/net/wireless/ath/ath11k/hal.h
-@@ -938,6 +938,7 @@ void ath11k_hal_srng_get_params(struct a
+@@ -938,6 +938,7 @@ void ath11k_hal_srng_get_params(struct ath11k_base *ab, struct hal_srng *srng,
  u32 *ath11k_hal_srng_dst_get_next_entry(struct ath11k_base *ab,
  					struct hal_srng *srng);
  u32 *ath11k_hal_srng_dst_peek(struct ath11k_base *ab, struct hal_srng *srng);

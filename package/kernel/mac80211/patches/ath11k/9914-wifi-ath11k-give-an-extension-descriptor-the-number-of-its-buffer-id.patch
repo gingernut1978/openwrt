@@ -82,7 +82,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spinlock_t wake_tx_lock;
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -120,8 +120,10 @@ static size_t ath11k_dp_tx_ext_off(unsig
+@@ -120,8 +120,10 @@ static size_t ath11k_dp_tx_ext_off(unsigned int slot)
  
  /*
   * The ids a ring hands out, as a table indexed by id with a stack of the free
@@ -95,7 +95,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   */
  int ath11k_dp_tx_bufs_init(struct ath11k_base *ab, struct dp_tx_ring *tx_ring)
  {
-@@ -131,9 +133,9 @@ int ath11k_dp_tx_bufs_init(struct ath11k
+@@ -131,9 +133,9 @@ int ath11k_dp_tx_bufs_init(struct ath11k_base *ab, struct dp_tx_ring *tx_ring)
  				 GFP_KERNEL);
  	tx_ring->free_ids = kvcalloc(DP_TX_IDR_SIZE - 1,
  				     sizeof(*tx_ring->free_ids), GFP_KERNEL);
@@ -108,7 +108,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (ab->hw_params.tx_tso) {
  		tx_ring->ext = dma_alloc_coherent(ab->dev, ATH11K_DP_TX_EXT_SIZE,
  						  &tx_ring->ext_paddr,
-@@ -145,24 +147,22 @@ int ath11k_dp_tx_bufs_init(struct ath11k
+@@ -145,24 +147,22 @@ int ath11k_dp_tx_bufs_init(struct ath11k_base *ab, struct dp_tx_ring *tx_ring)
  					     sizeof(*tx_ring->ext_free),
  					     GFP_KERNEL);
  	}
@@ -138,7 +138,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	return 0;
  }
-@@ -171,7 +171,6 @@ void ath11k_dp_tx_bufs_free(struct ath11
+@@ -171,7 +171,6 @@ void ath11k_dp_tx_bufs_free(struct ath11k_base *ab, struct dp_tx_ring *tx_ring)
  {
  	kvfree(tx_ring->bufs);
  	kvfree(tx_ring->free_ids);
@@ -146,7 +146,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (tx_ring->ext)
  		dma_free_coherent(ab->dev, ATH11K_DP_TX_EXT_SIZE,
  				  tx_ring->ext, tx_ring->ext_paddr);
-@@ -179,12 +178,12 @@ void ath11k_dp_tx_bufs_free(struct ath11
+@@ -179,12 +178,12 @@ void ath11k_dp_tx_bufs_free(struct ath11k_base *ab, struct dp_tx_ring *tx_ring)
  	kvfree(tx_ring->ext_free);
  	tx_ring->bufs = NULL;
  	tx_ring->free_ids = NULL;
@@ -160,7 +160,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  static int ath11k_dp_tx_buf_get_id(struct dp_tx_ring *tx_ring,
-@@ -204,10 +203,11 @@ static int ath11k_dp_tx_buf_get_id(struc
+@@ -204,10 +203,11 @@ static int ath11k_dp_tx_buf_get_id(struct dp_tx_ring *tx_ring,
  static void ath11k_dp_tx_tso_unmap(struct device *dev,
  				   struct ath11k_dp_tx_ext_map *map)
  {
@@ -176,7 +176,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  /*
-@@ -221,8 +221,8 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(
+@@ -221,8 +221,8 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(struct ath11k_base *ab,
  					bool *more,
  					struct ath11k_dp_tx_seg *seg)
  {
@@ -186,7 +186,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	*more = false;
  	if (seg) {
-@@ -238,18 +238,18 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(
+@@ -238,18 +238,18 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(struct ath11k_base *ab,
  		return NULL;
  
  	tx_ring->bufs[id] = NULL;
@@ -212,7 +212,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  		if (!skb_unref(skb)) {
  			*more = true;
-@@ -579,10 +579,11 @@ static int ath11k_dp_tx_tso_map(struct d
+@@ -579,10 +579,11 @@ static int ath11k_dp_tx_tso_map(struct device *dev, struct sk_buff *skb,
  				unsigned int *off, unsigned int len)
  {
  	struct skb_shared_info *shinfo = skb_shinfo(*seg);
@@ -226,7 +226,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	while (len) {
  		if (!*piece)
  			avail = skb_headlen(*seg) - *off;
-@@ -604,7 +605,7 @@ static int ath11k_dp_tx_tso_map(struct d
+@@ -604,7 +605,7 @@ static int ath11k_dp_tx_tso_map(struct device *dev, struct sk_buff *skb,
  			*off = 0;
  			continue;
  		}
@@ -235,7 +235,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			return -E2BIG;
  
  		take = min(avail, len);
-@@ -619,11 +620,11 @@ static int ath11k_dp_tx_tso_map(struct d
+@@ -619,11 +620,11 @@ static int ath11k_dp_tx_tso_map(struct device *dev, struct sk_buff *skb,
  		if (dma_mapping_error(dev, dma))
  			return -ENOMEM;
  
@@ -252,7 +252,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			FIELD_PREP(HAL_TX_MSDU_EXT_BUF_INFO_ADDR_HI,
  				   upper_32_bits(dma)) |
  			FIELD_PREP(HAL_TX_MSDU_EXT_BUF_INFO_LEN, take);
-@@ -791,7 +792,7 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -791,7 +792,7 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	struct hal_tx_info ti = {};
  	struct dp_tx_ring *tx_ring;
  	struct hal_srng *tcl_ring;
@@ -261,7 +261,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 seq = 0, flags = 0, ip_id = 0;
  	dma_addr_t hdr_dma;
  	struct tcphdr *th;
-@@ -869,15 +870,15 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -869,15 +870,15 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	tcl_ring = &ab->hal.srng_list[tx_ring->tcl_data_ring.ring_id];
  
  	spin_lock_bh(&tx_ring->tx_idr_lock);
@@ -282,7 +282,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  	spin_unlock_bh(&tx_ring->tx_idr_lock);
  
-@@ -904,8 +905,8 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -904,8 +905,8 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	left = skb->len - off;
  	for (i = 0; i < n; i++) {
  		struct hal_tx_msdu_ext *ext = (void *)tx_ring->ext +
@@ -293,7 +293,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		unsigned int len = tso ? min(left, mss) : left;
  		u32 seg_flags = flags;
  
-@@ -1000,7 +1001,7 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -1000,7 +1001,7 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  			     FIELD_PREP(DP_TX_DESC_ID_POOL_ID,
  					skb_get_queue_mapping(skb) &
  					(ATH11K_HW_MAX_QUEUES - 1));
@@ -302,7 +302,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		/* the command follows the TLV header of the ring entry */
  		desc = ath11k_hal_srng_src_get_next_entry(ab, tcl_ring);
  		ath11k_hal_tx_cmd_desc_setup(ab, desc + sizeof(struct hal_tlv_hdr),
-@@ -1029,18 +1030,16 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -1029,18 +1030,16 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  
  fail_unmap:
  	for (j = 0; j < i; j++)

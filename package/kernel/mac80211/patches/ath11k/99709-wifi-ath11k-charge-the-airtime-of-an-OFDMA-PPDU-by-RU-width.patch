@@ -15,7 +15,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1918,6 +1918,43 @@ static bool ath11k_dp_aql_ppdu(struct at
+@@ -1918,6 +1918,43 @@ static bool ath11k_dp_aql_ppdu(struct ath11k_sta_aql *aql, u32 start,
  	return true;
  }
  
@@ -59,7 +59,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void
  ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  				struct htt_ppdu_stats *ppdu_stats, u8 user)
-@@ -1958,12 +1995,7 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1958,12 +1995,7 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  				usr_stats->ack_ba.info);
  	}
  

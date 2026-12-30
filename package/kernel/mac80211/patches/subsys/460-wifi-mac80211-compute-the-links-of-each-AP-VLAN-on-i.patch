@@ -17,7 +17,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -17,13 +17,13 @@ static void ieee80211_update_apvlan_link
+@@ -17,13 +17,13 @@ static void ieee80211_update_apvlan_links(struct ieee80211_sub_if_data *sdata)
  	unsigned long rem = ~sdata->vif.valid_links &
  				    GENMASK(IEEE80211_MLD_MAX_NUM_LINKS - 1, 0);
  	struct ieee80211_local *local = sdata->local;

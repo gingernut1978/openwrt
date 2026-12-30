@@ -16,7 +16,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1669,7 +1669,7 @@ static inline int ath11k_get_ppdu_user_i
+@@ -1669,7 +1669,7 @@ static inline int ath11k_get_ppdu_user_index(struct htt_ppdu_stats *ppdu_stats,
  {
  	int i;
  
@@ -25,7 +25,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		if (ppdu_stats->user_stats[i].is_valid_peer_id) {
  			if (peer_id == ppdu_stats->user_stats[i].peer_id)
  				return i;
-@@ -2107,7 +2107,7 @@ static void ath11k_htt_update_ppdu_stats
+@@ -2107,7 +2107,7 @@ static void ath11k_htt_update_ppdu_stats(struct ath11k *ar,
  {
  	u8 user;
  

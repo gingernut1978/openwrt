@@ -22,7 +22,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5100,6 +5100,36 @@ struct ieee80211_ops {
+@@ -5147,6 +5147,36 @@ struct ieee80211_ops {
  			  struct cfg80211_pmsr_request *request);
  	void (*abort_pmsr)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			   struct cfg80211_pmsr_request *request);
@@ -61,7 +61,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct ieee80211_sta *sta,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1552,6 +1552,32 @@ static inline void drv_del_nan_func(stru
+@@ -1542,6 +1542,32 @@ static inline void drv_del_nan_func(struct ieee80211_local *local,
  	trace_drv_return_void(local);
  }
  
@@ -96,7 +96,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     struct ieee80211_sta *sta,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2288,6 +2288,7 @@ int ieee80211_set_scs(struct wiphy *wiph
+@@ -2326,6 +2326,7 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  		      u16 *status, u8 n_desc);
  int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		       const u8 *peer, struct cfg80211_mscs_desc *desc);
@@ -114,7 +114,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #include "ieee80211_i.h"
  #include "sta_info.h"
  
-@@ -42,6 +43,8 @@ static void *ieee80211_scs_rule_copy(con
+@@ -42,6 +43,8 @@ static void *ieee80211_scs_rule_copy(const struct cfg80211_scs_desc *src,
  	struct cfg80211_scs_desc *dst = pos;
  
  	memcpy(dst, src, len);
@@ -123,7 +123,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	pos += len;
  
  	if (src->qos_char_len) {
-@@ -66,39 +69,52 @@ static u8 ieee80211_scs_rule_find(struct
+@@ -66,39 +69,52 @@ static u8 ieee80211_scs_rule_find(struct cfg80211_scs_desc * const *rule,
  	return i;
  }
  
@@ -195,7 +195,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /**
-@@ -401,7 +417,9 @@ int ieee80211_set_scs(struct wiphy *wiph
+@@ -401,7 +417,9 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  	struct ieee80211_scs_sta *scs, *old;
  	struct cfg80211_scs_desc **rule;
  	struct sta_info *sta;
@@ -205,7 +205,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	lockdep_assert_wiphy(wiphy);
  
-@@ -416,11 +434,32 @@ int ieee80211_set_scs(struct wiphy *wiph
+@@ -416,11 +434,32 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  	old = wiphy_dereference(wiphy, sta->scs);
  
  	/* One rule per SCSID bounds the size of the new set */
@@ -240,7 +240,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (old) {
  		n_rules = old->n_rules;
  		memcpy(rule, old->rule, n_rules * sizeof(*rule));
-@@ -441,22 +480,35 @@ int ieee80211_set_scs(struct wiphy *wiph
+@@ -441,22 +480,35 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  			continue;
  		}
  
@@ -279,7 +279,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
-@@ -513,6 +565,31 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -513,6 +565,31 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  	return 0;
  }
  
@@ -349,7 +349,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		 struct ieee80211_sub_if_data *sdata,
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -1744,6 +1744,8 @@ static void ieee80211_reconfig_stations(
+@@ -1790,6 +1790,8 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
  		     state < sta->sta_state; state++)
  			WARN_ON(drv_sta_state(local, sta->sdata, sta, state,
  					      state + 1));

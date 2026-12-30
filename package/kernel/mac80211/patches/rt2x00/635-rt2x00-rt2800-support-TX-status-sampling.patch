@@ -30,22 +30,22 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 ---
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800.h
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800.h
-@@ -3117,6 +3117,12 @@ enum rt2800_eeprom_word {
+@@ -3116,6 +3116,12 @@ enum rt2800_eeprom_word {
+ #define TXWI_W1_PACKETID_QUEUE		FIELD32(0x30000000)
  #define TXWI_W1_PACKETID_ENTRY		FIELD32(0xc0000000)
  
- /*
++/*
 + * PACKETID bit of rate control samples (REQUIRE_TXSTATUS_SAMPLING), see
 + * rt2800_tx_packet_id().
 + */
 +#define RT2800_PID_SAMPLE		0x8
 +
-+/*
+ /*
   * Word2
   */
- #define TXWI_W2_IV			FIELD32(0xffffffff)
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
-@@ -794,6 +794,37 @@ int rt2800_load_firmware(struct rt2x00_d
+@@ -794,6 +794,37 @@ int rt2800_load_firmware(struct rt2x00_dev *rt2x00dev,
  }
  EXPORT_SYMBOL_GPL(rt2800_load_firmware);
  
@@ -83,7 +83,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  void rt2800_write_tx_data(struct queue_entry *entry,
  			  struct txentry_desc *txdesc)
  {
-@@ -837,9 +868,8 @@ void rt2800_write_tx_data(struct queue_e
+@@ -837,9 +868,8 @@ void rt2800_write_tx_data(struct queue_entry *entry,
  			   txdesc->key_idx : txdesc->u.ht.wcid);
  	rt2x00_set_field32(&word, TXWI_W1_MPDU_TOTAL_BYTE_COUNT,
  			   txdesc->length);
@@ -95,7 +95,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	rt2x00_desc_write(txwi, 1, word);
  
  	/*
-@@ -1121,6 +1151,137 @@ void rt2800_txdone_entry(struct queue_en
+@@ -1121,6 +1151,137 @@ void rt2800_txdone_entry(struct queue_entry *entry, u32 status, __le32 *txwi,
  }
  EXPORT_SYMBOL_GPL(rt2800_txdone_entry);
  
@@ -233,7 +233,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  void rt2800_txdone(struct rt2x00_dev *rt2x00dev, unsigned int quota)
  {
  	struct data_queue *queue;
-@@ -1143,6 +1304,12 @@ void rt2800_txdone(struct rt2x00_dev *rt
+@@ -1143,6 +1304,12 @@ void rt2800_txdone(struct rt2x00_dev *rt2x00dev, unsigned int quota)
  		qid = rt2x00_get_field32(reg, TX_STA_FIFO_PID_QUEUE);
  		/* Convert Ralink hardware queue index to IEEE80211 queue id. */
  		qid = rt2ac[qid];
@@ -246,7 +246,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		queue = rt2x00queue_get_tx_queue(rt2x00dev, qid);
  
  		if (unlikely(rt2x00queue_empty(queue))) {
-@@ -1212,6 +1379,11 @@ bool rt2800_txstatus_pending(struct rt2x
+@@ -1212,6 +1379,11 @@ bool rt2800_txstatus_pending(struct rt2x00_dev *rt2x00dev)
  	struct data_queue *queue;
  	struct queue_entry *entry;
  
@@ -260,7 +260,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		if (rt2x00queue_get_entry(queue, Q_INDEX_DMA_DONE) != entry)
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.h
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.h
-@@ -204,6 +204,7 @@ void rt2800_txdone_entry(struct queue_en
+@@ -204,6 +204,7 @@ void rt2800_txdone_entry(struct queue_entry *entry, u32 status, __le32 *txwi,
  			 bool match);
  void rt2800_txdone(struct rt2x00_dev *rt2x00dev, unsigned int quota);
  void rt2800_txdone_nostatus(struct rt2x00_dev *rt2x00dev);

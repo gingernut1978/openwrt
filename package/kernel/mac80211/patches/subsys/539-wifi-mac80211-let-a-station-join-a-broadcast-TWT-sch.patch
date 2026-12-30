@@ -101,9 +101,19 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_twt_setup {
  	u8 dialog_token;
  	u8 element_id;
+--- a/include/linux/ieee80211.h
++++ b/include/linux/ieee80211.h
+@@ -1852,6 +1852,7 @@ enum ieee80211_eid_ext {
+ 	WLAN_EID_EXT_EHT_CAPABILITY = 108,
+ 	WLAN_EID_EXT_TID_TO_LINK_MAPPING = 109,
+ 	WLAN_EID_EXT_QOS_CHARACTERISTICS = 113,
++	WLAN_EID_EXT_MLO_LINK_INFO = 133,
+ 	WLAN_EID_EXT_BANDWIDTH_INDICATION = 135,
+ 	WLAN_EID_EXT_KNOWN_STA_IDENTIFCATION = 136,
+ 	WLAN_EID_EXT_NON_AP_STA_REG_CON = 137,
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4459,9 +4459,10 @@ struct ieee80211_flow_stats {
+@@ -4491,9 +4491,10 @@ struct ieee80211_flow_stats {
   *	Returns a negative error code on failure.
   *	The callback can sleep.
   *
@@ -117,7 +127,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	The callback can sleep.
   *
   * @set_tsf: Set the TSF timer to the specified value in the firmware/hardware.
-@@ -4481,6 +4482,12 @@ struct ieee80211_flow_stats {
+@@ -4513,6 +4514,12 @@ struct ieee80211_flow_stats {
   *	TSF synchronization.
   *	The callback can sleep.
   *
@@ -130,7 +140,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @tx_last_beacon: Determine whether the last IBSS beacon was sent by us.
   *	This is needed only for IBSS mode and the result of this function is
   *	used to determine whether to reply to Probe Requests.
-@@ -4782,10 +4789,18 @@ struct ieee80211_flow_stats {
+@@ -4817,10 +4824,18 @@ struct ieee80211_flow_stats {
   * @add_btwt: Add a broadcast TWT schedule to an AP link, see
   *	%NL80211_CMD_ADD_BROADCAST_TWT. The driver can set @sched->start_tsf.
   *	mac80211 calls it again for each schedule after a hardware restart,
@@ -150,7 +160,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @set_radar_background: Configure dedicated offchannel chain available for
   *	radar/CAC detection on some hw. This chain can't be used to transmit
   *	or receive frames and it is bounded to a running wdev.
-@@ -5012,6 +5027,8 @@ struct ieee80211_ops {
+@@ -5055,6 +5070,8 @@ struct ieee80211_ops {
  	void (*offset_tsf)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			   s64 offset);
  	void (*reset_tsf)(struct ieee80211_hw *hw, struct ieee80211_vif *vif);
@@ -159,7 +169,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int (*tx_last_beacon)(struct ieee80211_hw *hw);
  	void (*link_sta_statistics)(struct ieee80211_hw *hw,
  				    struct ieee80211_vif *vif,
-@@ -5312,6 +5329,11 @@ struct ieee80211_ops {
+@@ -5359,6 +5376,11 @@ struct ieee80211_ops {
  			struct ieee80211_btwt_sched *sched);
  	void (*del_btwt)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			 struct ieee80211_bss_conf *link_conf, u8 id);
@@ -171,9 +181,54 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int (*set_radar_background)(struct ieee80211_hw *hw,
  				    struct cfg80211_chan_def *chandef);
  	int (*net_fill_forward_path)(struct ieee80211_hw *hw,
+--- a/net/mac80211/cfg.c
++++ b/net/mac80211/cfg.c
+@@ -6783,6 +6783,8 @@ ieee80211_add_link_station(struct wiphy *wiphy, struct net_device *dev,
+ 
+ 	/* ieee80211_sta_activate_link frees the link upon failure */
+ 	ret = ieee80211_sta_activate_link(sta, params->link_id);
++	if (!ret && test_sta_flag(sta, WLAN_STA_AUTHORIZED))
++		ieee80211_btwt_sta_authorized(sta, params->link_id);
+ out:
+ 	if (ret)
+ 		ieee80211_apvlan_sync_sta_links(sta, sta->sta.valid_links);
+--- a/net/mac80211/driver-ops.c
++++ b/net/mac80211/driver-ops.c
+@@ -313,6 +313,31 @@ void drv_reset_tsf(struct ieee80211_local *local,
+ 	trace_drv_return_void(local);
+ }
+ 
++u64 drv_get_link_tsf(struct ieee80211_local *local,
++		     struct ieee80211_link_data *link)
++{
++	struct ieee80211_sub_if_data *sdata = link->sdata;
++	u64 ret = -1ULL;
++
++	if (!local->ops->get_link_tsf) {
++		if (ieee80211_vif_is_mld(&sdata->vif))
++			return ret;
++
++		return drv_get_tsf(local, sdata);
++	}
++
++	might_sleep();
++	lockdep_assert_wiphy(local->hw.wiphy);
++
++	if (!check_sdata_in_driver(sdata))
++		return ret;
++
++	trace_drv_get_link_tsf(local, sdata, link->link_id);
++	ret = local->ops->get_link_tsf(&local->hw, &sdata->vif, link->link_id);
++	trace_drv_return_u64(local, ret);
++	return ret;
++}
++
+ int drv_assign_vif_chanctx(struct ieee80211_local *local,
+ 			   struct ieee80211_sub_if_data *sdata,
+ 			   struct ieee80211_bss_conf *link_conf,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -668,6 +668,8 @@ void drv_offset_tsf(struct ieee80211_loc
+@@ -642,6 +642,8 @@ void drv_offset_tsf(struct ieee80211_local *local,
  		    s64 offset);
  void drv_reset_tsf(struct ieee80211_local *local,
  		   struct ieee80211_sub_if_data *sdata);
@@ -182,7 +237,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  static inline int drv_tx_last_beacon(struct ieee80211_local *local)
  {
-@@ -1801,6 +1803,45 @@ static inline void drv_del_btwt(struct i
+@@ -1791,6 +1793,45 @@ static inline void drv_del_btwt(struct ieee80211_local *local,
  	trace_drv_return_void(local);
  }
  
@@ -238,7 +293,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	IEEE80211_STATUS_SUBDATA_MASK	= 0x1ff0,
  };
  
-@@ -2570,6 +2571,11 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -2606,6 +2607,11 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id);
  void ieee80211_btwt_flush(struct ieee80211_link_data *link);
  void ieee80211_btwt_reconfig(struct ieee80211_link_data *link);
@@ -250,9 +305,23 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_s1g_cap_to_sta_s1g_cap(struct ieee80211_sub_if_data *sdata,
  				      const struct ieee80211_s1g_cap *s1g_cap_ie,
  				      struct link_sta_info *link_sta);
+--- a/net/mac80211/main.c
++++ b/net/mac80211/main.c
+@@ -1167,6 +1167,11 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
+ 		     (local->ops->add_nan_func || local->ops->del_nan_func)))))
+ 		return -EINVAL;
+ 
++	if (WARN_ON(local->ops->add_btwt && !local->ops->get_link_tsf &&
++		    (!local->ops->get_tsf ||
++		     hw->wiphy->flags & WIPHY_FLAG_SUPPORTS_MLO)))
++		return -EINVAL;
++
+ 	if (hw->wiphy->flags & WIPHY_FLAG_SUPPORTS_MLO) {
+ 		/*
+ 		 * For drivers capable of doing MLO, assume modern driver
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -3713,23 +3713,38 @@ ieee80211_rx_h_mgmt_check(struct ieee802
+@@ -3690,23 +3690,38 @@ ieee80211_rx_h_mgmt_check(struct ieee80211_rx_data *rx)
  	return ieee80211_drop_unencrypted_mgmt(rx);
  }
  
@@ -296,7 +365,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return false;
  
  	if (!ieee80211_is_our_addr(sdata, mgmt->da, NULL))
-@@ -3753,13 +3768,28 @@ ieee80211_process_rx_twt_action(struct i
+@@ -3730,13 +3745,28 @@ ieee80211_process_rx_twt_action(struct ieee80211_rx_data *rx)
  				   twt->length)
  			break;
  
@@ -328,7 +397,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -30,9 +30,78 @@ bool ieee80211_s1g_is_twt_setup(struct s
+@@ -22,9 +22,78 @@ bool ieee80211_s1g_is_twt_setup(struct sk_buff *skb)
  	return mgmt->u.action.action_code == WLAN_S1G_TWT_SETUP;
  }
  
@@ -409,7 +478,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	int len = IEEE80211_MIN_ACTION_SIZE(s1g) + 3 + twt->length;
  	struct ieee80211_local *local = sdata->local;
-@@ -58,12 +127,13 @@ ieee80211_s1g_send_twt_setup(struct ieee
+@@ -50,12 +119,13 @@ ieee80211_s1g_send_twt_setup(struct ieee80211_sub_if_data *sdata, const u8 *da,
  	IEEE80211_SKB_CB(skb)->flags |= IEEE80211_TX_INTFL_DONT_ENCRYPT |
  					IEEE80211_TX_INTFL_MLME_CONN_TX |
  					IEEE80211_TX_CTL_REQ_TX_STATUS;
@@ -425,7 +494,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct ieee80211_local *local = sdata->local;
  	struct ieee80211_mgmt *mgmt;
-@@ -90,7 +160,7 @@ ieee80211_s1g_send_twt_teardown(struct i
+@@ -82,7 +152,7 @@ ieee80211_s1g_send_twt_teardown(struct ieee80211_sub_if_data *sdata,
  
  	IEEE80211_SKB_CB(skb)->flags |= IEEE80211_TX_INTFL_DONT_ENCRYPT |
  					IEEE80211_TX_CTL_REQ_TX_STATUS;
@@ -434,7 +503,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static struct ieee80211_btwt_sched *
-@@ -108,6 +178,156 @@ ieee80211_btwt_find(struct ieee80211_btw
+@@ -100,6 +170,156 @@ ieee80211_btwt_find(struct ieee80211_btwt_list *list, u8 id)
  	return NULL;
  }
  
@@ -591,7 +660,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_btwt_set(struct ieee80211_link_data *link,
  			       struct ieee80211_btwt_list *list)
  {
-@@ -158,6 +378,15 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -150,6 +370,15 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  	new->sched[n] = sched;
  	ieee80211_btwt_set(link, new);
  
@@ -607,7 +676,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return 0;
  }
  
-@@ -186,6 +415,7 @@ int ieee80211_btwt_del(struct ieee80211_
+@@ -178,6 +407,7 @@ int ieee80211_btwt_del(struct ieee80211_link_data *link, u8 id)
  				new->sched[n++] = old->sched[i];
  	}
  
@@ -615,7 +684,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	drv_del_btwt(sdata->local, sdata, link->conf, id);
  	ieee80211_btwt_set(link, new);
  
-@@ -202,9 +432,11 @@ void ieee80211_btwt_flush(struct ieee802
+@@ -194,9 +424,11 @@ void ieee80211_btwt_flush(struct ieee80211_link_data *link)
  	if (!list)
  		return;
  
@@ -628,7 +697,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	ieee80211_btwt_set(link, NULL);
  }
-@@ -231,46 +463,356 @@ void ieee80211_btwt_reconfig(struct ieee
+@@ -223,46 +455,356 @@ void ieee80211_btwt_reconfig(struct ieee80211_link_data *link)
  	ieee80211_btwt_set(link, list);
  }
  
@@ -953,12 +1022,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -	    twt->length < sizeof(twt->control) + sizeof(*twt_agrt))
 +	if (twt->control & IEEE80211_TWT_CONTROL_NEG_TYPE_BROADCAST) {
 +		ieee80211_btwt_rx_setup(sdata, sta, link_id, skb);
- 		return;
-+	}
- 
--	twt_agrt->req_type &= cpu_to_le16(~IEEE80211_TWT_REQTYPE_REQUEST);
-+	if (twt->length < sizeof(twt->control) + sizeof(*twt_agrt))
 +		return;
++	}
++
++	if (twt->length < sizeof(twt->control) + sizeof(*twt_agrt))
+ 		return;
+ 
+ 	twt_agrt->req_type &= cpu_to_le16(~IEEE80211_TWT_REQTYPE_REQUEST);
  
 -	/* broadcast TWT not supported yet */
 -	if (twt->control & IEEE80211_TWT_CONTROL_NEG_TYPE_BROADCAST) {
@@ -969,8 +1039,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -					 IEEE80211_TWT_REQTYPE_SETUP_CMD);
 -		goto out;
 -	}
-+	twt_agrt->req_type &= cpu_to_le16(~IEEE80211_TWT_REQTYPE_REQUEST);
- 
+-
  	/* TWT Information not supported yet */
  	twt->control |= IEEE80211_TWT_CONTROL_RX_DISABLED;
  
@@ -1003,7 +1072,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static void
-@@ -283,20 +825,24 @@ ieee80211_s1g_tx_twt_setup_fail(struct i
+@@ -275,20 +817,24 @@ ieee80211_s1g_tx_twt_setup_fail(struct ieee80211_sub_if_data *sdata,
  	u8 flowid = le16_get_bits(twt_agrt->req_type,
  				  IEEE80211_TWT_REQTYPE_FLOWID);
  
@@ -1030,12 +1099,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	lockdep_assert_wiphy(local->hw.wiphy);
  
-@@ -304,12 +850,17 @@ void ieee80211_s1g_rx_twt_action(struct
+@@ -296,12 +842,20 @@ void ieee80211_s1g_rx_twt_action(struct ieee80211_sub_if_data *sdata,
  	if (!sta)
  		return;
  
-+	link_id = ieee80211_s1g_twt_rx_link_id(sta, skb, status->link_valid ?
-+					       status->link_id : -1);
++	link_id = status->link_id;
++	if (link_id == IEEE80211_LINK_UNSPECIFIED)
++		link_id = -1;
++
++	link_id = ieee80211_s1g_twt_rx_link_id(sta, skb, link_id);
 +	if (link_id < 0)
 +		return;
 +
@@ -1052,7 +1124,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		break;
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -1011,6 +1011,10 @@ static int sta_info_insert_finish(struct
+@@ -1011,6 +1011,10 @@ static int sta_info_insert_finish(struct sta_info *sta) __acquires(RCU)
  
  	set_sta_flag(sta, WLAN_STA_INSERTED);
  
@@ -1063,7 +1135,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* accept BA sessions now */
  	clear_sta_flag(sta, WLAN_STA_BLOCK_BA);
  
-@@ -1493,6 +1497,7 @@ static int _sta_info_move_state(struct s
+@@ -1493,6 +1497,7 @@ static int _sta_info_move_state(struct sta_info *sta,
  			set_bit(WLAN_STA_AUTH, &sta->_flags);
  		} else if (sta->sta_state == IEEE80211_STA_ASSOC) {
  			ieee80211_sta_epcs_teardown(sta);
@@ -1071,7 +1143,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			clear_bit(WLAN_STA_ASSOC, &sta->_flags);
  			if (recalc) {
  				ieee80211_recalc_min_chandef(sta->sdata, -1);
-@@ -1550,9 +1555,11 @@ static int _sta_info_move_state(struct s
+@@ -1550,9 +1555,11 @@ static int _sta_info_move_state(struct sta_info *sta,
  				ieee80211_nan_update_ndi_carrier(sta->sdata);
  		}
  		if (sta->sdata->vif.type == NL80211_IFTYPE_AP_VLAN ||
@@ -1084,7 +1156,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		break;
  	default:
  		break;
-@@ -3637,6 +3644,8 @@ void ieee80211_sta_remove_link(struct st
+@@ -3667,6 +3674,8 @@ void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  	if (link_sta)
  		ieee80211_link_sta_epcs_disable(sta, link_sta);
  
@@ -1104,7 +1176,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @link_hash_node: hash node for rhashtable
   * @sta: Points to the STA info
   * @gtk: group keys negotiated with this station, if any
-@@ -533,6 +535,8 @@ struct link_sta_info {
+@@ -534,6 +536,8 @@ struct link_sta_info {
  
  	u8 op_mode_nss, capa_nss;
  
@@ -1115,7 +1187,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct sta_info *sta;
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -1240,6 +1240,31 @@ DEFINE_EVENT(local_sdata_evt, drv_reset_
+@@ -1240,6 +1240,31 @@ DEFINE_EVENT(local_sdata_evt, drv_reset_tsf,
  	TP_ARGS(local, sdata)
  );
  
@@ -1147,7 +1219,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  DEFINE_EVENT(local_only_evt, drv_tx_last_beacon,
  	TP_PROTO(struct ieee80211_local *local),
  	TP_ARGS(local)
-@@ -2644,6 +2669,50 @@ DEFINE_EVENT(local_sdata_link_btwt, drv_
+@@ -2672,6 +2697,50 @@ DEFINE_EVENT(local_sdata_link_btwt, drv_del_btwt,
  	TP_ARGS(local, sdata, link_conf, id)
  );
  
@@ -1200,7 +1272,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		 struct ieee80211_sub_if_data *sdata,
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -1747,6 +1747,7 @@ static void ieee80211_reconfig_stations(
+@@ -1793,6 +1793,7 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
  
  		ieee80211_sta_scs_reconfig(sta);
  		ieee80211_sta_epcs_reconfig(sta);
@@ -1208,72 +1280,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  }
  
---- a/net/mac80211/driver-ops.c
-+++ b/net/mac80211/driver-ops.c
-@@ -313,6 +313,31 @@ void drv_reset_tsf(struct ieee80211_loca
- 	trace_drv_return_void(local);
- }
- 
-+u64 drv_get_link_tsf(struct ieee80211_local *local,
-+		     struct ieee80211_link_data *link)
-+{
-+	struct ieee80211_sub_if_data *sdata = link->sdata;
-+	u64 ret = -1ULL;
-+
-+	if (!local->ops->get_link_tsf) {
-+		if (ieee80211_vif_is_mld(&sdata->vif))
-+			return ret;
-+
-+		return drv_get_tsf(local, sdata);
-+	}
-+
-+	might_sleep();
-+	lockdep_assert_wiphy(local->hw.wiphy);
-+
-+	if (!check_sdata_in_driver(sdata))
-+		return ret;
-+
-+	trace_drv_get_link_tsf(local, sdata, link->link_id);
-+	ret = local->ops->get_link_tsf(&local->hw, &sdata->vif, link->link_id);
-+	trace_drv_return_u64(local, ret);
-+	return ret;
-+}
-+
- int drv_assign_vif_chanctx(struct ieee80211_local *local,
- 			   struct ieee80211_sub_if_data *sdata,
- 			   struct ieee80211_bss_conf *link_conf,
---- a/net/mac80211/main.c
-+++ b/net/mac80211/main.c
-@@ -1164,6 +1164,11 @@ int ieee80211_register_hw(struct ieee802
- 		     (local->ops->add_nan_func || local->ops->del_nan_func)))))
- 		return -EINVAL;
- 
-+	if (WARN_ON(local->ops->add_btwt && !local->ops->get_link_tsf &&
-+		    (!local->ops->get_tsf ||
-+		     hw->wiphy->flags & WIPHY_FLAG_SUPPORTS_MLO)))
-+		return -EINVAL;
-+
- 	if (hw->wiphy->flags & WIPHY_FLAG_SUPPORTS_MLO) {
- 		/*
- 		 * For drivers capable of doing MLO, assume modern driver
---- a/include/linux/ieee80211.h
-+++ b/include/linux/ieee80211.h
-@@ -1841,6 +1841,7 @@ enum ieee80211_eid_ext {
- 	WLAN_EID_EXT_EHT_CAPABILITY = 108,
- 	WLAN_EID_EXT_TID_TO_LINK_MAPPING = 109,
- 	WLAN_EID_EXT_QOS_CHARACTERISTICS = 113,
-+	WLAN_EID_EXT_MLO_LINK_INFO = 133,
- 	WLAN_EID_EXT_BANDWIDTH_INDICATION = 135,
- 	WLAN_EID_EXT_KNOWN_STA_IDENTIFCATION = 136,
- 	WLAN_EID_EXT_NON_AP_STA_REG_CON = 137,
---- a/net/mac80211/cfg.c
-+++ b/net/mac80211/cfg.c
-@@ -6435,6 +6435,8 @@ ieee80211_add_link_station(struct wiphy
- 
- 	/* ieee80211_sta_activate_link frees the link upon failure */
- 	ret = ieee80211_sta_activate_link(sta, params->link_id);
-+	if (!ret && test_sta_flag(sta, WLAN_STA_AUTHORIZED))
-+		ieee80211_btwt_sta_authorized(sta, params->link_id);
- out:
- 	if (ret)
- 		ieee80211_apvlan_sync_sta_links(sta, sta->sta.valid_links);

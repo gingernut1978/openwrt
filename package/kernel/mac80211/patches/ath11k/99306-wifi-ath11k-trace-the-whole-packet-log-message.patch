@@ -50,7 +50,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	pdev_id = FIELD_GET(HTT_T2H_PPDU_STATS_INFO_PDEV_ID, data->hdr);
  
  	rcu_read_lock();
-@@ -2219,7 +2221,7 @@ static void ath11k_htt_pktlog(struct ath
+@@ -2219,7 +2221,7 @@ static void ath11k_htt_pktlog(struct ath11k_base *ab, struct sk_buff *skb)
  		goto out;
  	}
  

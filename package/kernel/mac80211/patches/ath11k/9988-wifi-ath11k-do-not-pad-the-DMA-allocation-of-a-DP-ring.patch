@@ -20,8 +20,6 @@ misprogrammed.
 
 Signed-off-by: Andrew Sim <andrewsimz@gmail.com>
 ---
-diff --git a/drivers/net/wireless/ath/ath11k/dp.c b/drivers/net/wireless/ath/ath11k/dp.c
-index 5baaf03..28ea99c 100644
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
 @@ -234,7 +234,12 @@ int ath11k_dp_srng_setup(struct ath11k_base *ab, struct dp_srng *ring,

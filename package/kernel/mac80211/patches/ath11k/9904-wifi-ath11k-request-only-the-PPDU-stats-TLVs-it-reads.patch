@@ -31,7 +31,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -460,7 +460,9 @@ static ssize_t ath11k_write_enable_extd_
+@@ -460,7 +460,9 @@ static ssize_t ath11k_write_enable_extd_tx_stats(struct file *file,
  	}
  
  	ar->debug.extd_tx_stats = filter;
@@ -42,7 +42,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  out:
  	mutex_unlock(&ar->conf_mutex);
-@@ -1027,6 +1029,13 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1027,6 +1029,13 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  			HTT_RX_FILTER_TLV_FLAGS_MPDU_START)
  
  	if (mode == ATH11K_PKTLOG_MODE_FULL) {
@@ -56,7 +56,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		rx_filter = HTT_RX_FILTER_TLV_LITE_MODE |
  			    HTT_RX_FILTER_TLV_FLAGS_MSDU_START |
  			    HTT_RX_FILTER_TLV_FLAGS_MSDU_END |
-@@ -1049,8 +1058,8 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1049,8 +1058,8 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  		tlv_filter = ath11k_mac_mon_status_filter_default;
  		rx_filter = tlv_filter.rx_filter;
  
@@ -69,7 +69,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				   ret);
 --- a/drivers/net/wireless/ath/ath11k/debugfs.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.h
-@@ -279,6 +279,11 @@ static inline bool ath11k_debugfs_is_pkt
+@@ -279,6 +279,11 @@ static inline bool ath11k_debugfs_is_pktlog_lite_mode_enabled(struct ath11k *ar)
  	return (ar->debug.pktlog_mode == ATH11K_PKTLOG_MODE_LITE);
  }
  
@@ -81,18 +81,18 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static inline bool ath11k_debugfs_is_pktlog_rx_stats_enabled(struct ath11k *ar)
  {
  	return (!ar->debug.pktlog_peer_valid && ar->debug.pktlog_mode);
-@@ -363,6 +368,11 @@ static inline bool ath11k_debugfs_is_pkt
- {
+@@ -364,6 +369,11 @@ static inline bool ath11k_debugfs_is_pktlog_lite_mode_enabled(struct ath11k *ar)
  	return false;
  }
-+
+ 
 +static inline bool ath11k_debugfs_is_pktlog_enabled(struct ath11k *ar)
 +{
 +	return false;
 +}
- 
++
  static inline bool ath11k_debugfs_is_pktlog_rx_stats_enabled(struct ath11k *ar)
  {
+ 	return false;
 --- a/drivers/net/wireless/ath/ath11k/dp.h
 +++ b/drivers/net/wireless/ath/ath11k/dp.h
 @@ -635,6 +635,15 @@ enum htt_ppdu_stats_tag_type {
@@ -113,7 +113,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				    BIT(HTT_PPDU_STATS_TAG_USR_COMPLTN_BA_BITMAP_64) | \
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2019,6 +2019,40 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -2019,6 +2019,40 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab)
  	return 0;
  }
  
@@ -156,7 +156,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct ath11k_base *ab = ar->ab;
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -46,6 +46,7 @@ int ath11k_dp_tx_send_reo_cmd(struct ath
+@@ -46,6 +46,7 @@ int ath11k_dp_tx_send_reo_cmd(struct ath11k_base *ab, struct dp_rx_tid *rx_tid,
  					   enum hal_reo_cmd_status));
  
  int ath11k_dp_tx_htt_h2t_ppdu_stats_req(struct ath11k *ar, u32 mask);
@@ -166,7 +166,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				   struct htt_ext_stats_cfg_params *cfg_params,
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -1196,6 +1196,11 @@ static int ath11k_mac_monitor_start(stru
+@@ -1196,6 +1196,11 @@ static int ath11k_mac_monitor_start(struct ath11k *ar)
  		return ret;
  	}
  
@@ -178,7 +178,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_dbg(ar->ab, ATH11K_DBG_MAC, "monitor started\n");
  
  	return 0;
-@@ -1226,6 +1231,11 @@ static int ath11k_mac_monitor_stop(struc
+@@ -1226,6 +1231,11 @@ static int ath11k_mac_monitor_stop(struct ath11k *ar)
  		return ret;
  	}
  
@@ -190,7 +190,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_dbg(ar->ab, ATH11K_DBG_MAC, "monitor stopped ret %d\n", ret);
  
  	return 0;
-@@ -6899,8 +6909,7 @@ static int ath11k_mac_op_start(struct ie
+@@ -6904,8 +6914,7 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  		goto err;
  	}
  

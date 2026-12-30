@@ -25,10 +25,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -11172,6 +11172,47 @@ cfg80211_6ghz_power_type(u8 control, u32
+@@ -11295,6 +11295,47 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
+  */
  void cfg80211_links_removed(struct net_device *dev, u16 link_mask);
  
- /**
++/**
 + * struct cfg80211_ap_removal_timer_event - start of an AP Removal Timer
 + *
 + * Used with cfg80211_ap_removal_timer_started().
@@ -69,13 +70,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +				       const struct cfg80211_ap_removal_timer_event *event,
 +				       gfp_t gfp);
 +
-+/**
+ /**
   * cfg80211_crit_update_done - notify that the Critical Update flag is clear
   * @dev: network device of the AP
-  * @link_id: link ID of the AP link, 0 for an AP that is not an AP MLD
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1619,6 +1619,20 @@
+@@ -1630,6 +1630,20 @@
   *	The events of an advertised mapping carry %NL80211_ATTR_WIPHY,
   *	%NL80211_ATTR_IFINDEX, %NL80211_ATTR_WDEV and %NL80211_ATTR_COOKIE.
   *
@@ -96,7 +96,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_CMD_MAX: highest used command number
   * @__NL80211_CMD_AFTER_LAST: internal use
   */
-@@ -1916,6 +1930,8 @@ enum nl80211_commands {
+@@ -1927,6 +1941,8 @@ enum nl80211_commands {
  	NL80211_CMD_ADV_TTLM_ESTABLISHED,
  	NL80211_CMD_ADV_TTLM_ENDED,
  
@@ -105,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add new commands above here */
  
  	/* used to define NL80211_CMD_MAX below */
-@@ -3437,6 +3453,19 @@ enum nl80211_commands {
+@@ -3449,6 +3465,19 @@ enum nl80211_commands {
   *	advertised TID-to-link mapping, in ns of %CLOCK_BOOTTIME, see
   *	%NL80211_CMD_ADV_TTLM_STARTED and %NL80211_CMD_ADV_TTLM_ESTABLISHED.
   *
@@ -125,7 +125,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
   * @__NL80211_ATTR_AFTER_LAST: internal use
-@@ -4055,6 +4084,11 @@ enum nl80211_attrs {
+@@ -4067,6 +4096,11 @@ enum nl80211_attrs {
  	NL80211_ATTR_MLO_ADV_TTLM_SWITCH_TSF,
  	NL80211_ATTR_MLO_ADV_TTLM_TBTT_BOOTTIME,
  
@@ -137,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add attributes here, update the policy in nl80211.c */
  
  	__NL80211_ATTR_AFTER_LAST,
-@@ -7525,22 +7559,23 @@ enum nl80211_feature_flags {
+@@ -7548,22 +7582,23 @@ enum nl80211_feature_flags {
   * @NL80211_EXT_FEATURE_AP_REMOVAL_TIMER_OFFLOAD: The driver counts the AP
   *	Removal Timer of an affiliated AP that a Reconfiguration Multi-Link
   *	element in the beacon of an AP MLD link announces (IEEE 802.11be-2024,
@@ -179,7 +179,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	(IEEE 802.11be-2024, 35.3.7.2.3), set with
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1140,6 +1140,10 @@ static const struct nla_policy nl80211_p
+@@ -1244,6 +1244,10 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_FULL_RANGE(NLA_U32, &nl80211_adv_ttlm_range[1]),
  	[NL80211_ATTR_MLO_ADV_TTLM_SWITCH_TSF] = { .type = NLA_U16 },
  	[NL80211_ATTR_MLO_ADV_TTLM_TBTT_BOOTTIME] = { .type = NLA_U64 },
@@ -190,7 +190,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -22126,6 +22130,96 @@ void cfg80211_links_removed(struct net_d
+@@ -22895,6 +22899,96 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
  }
  EXPORT_SYMBOL(cfg80211_links_removed);
  
@@ -289,7 +289,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4359,6 +4359,30 @@ TRACE_EVENT(cfg80211_links_removed,
+@@ -4428,6 +4428,30 @@ TRACE_EVENT(cfg80211_links_removed,
  		  __entry->link_mask)
  );
  

@@ -20,7 +20,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -7803,6 +7803,12 @@ enum nl80211_feature_flags {
+@@ -7826,6 +7826,12 @@ enum nl80211_feature_flags {
   *	beacons of a running channel switch and keeps its count. Where the
   *	link counts down no channel switch (no switch, a switch with a count
   *	of 0 or 1, or a color change), the command fails with -ESRCH.
@@ -33,7 +33,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7904,6 +7910,7 @@ enum nl80211_ext_feature_index {
+@@ -7927,6 +7933,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_AP_RESTRICTED_TWT,
  	NL80211_EXT_FEATURE_BTWT_ID31_COUNTDOWN,
  	NL80211_EXT_FEATURE_CSA_BEACON_UPDATE,

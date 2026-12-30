@@ -61,7 +61,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -5038,9 +5038,8 @@ static int ath11k_station_disassoc(struc
+@@ -5038,9 +5038,8 @@ static int ath11k_station_disassoc(struct ath11k *ar,
  
  	if (!sta->wme) {
  		arvif->num_legacy_stations--;
@@ -73,7 +73,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  	}
  
  	ret = ath11k_clear_peer_keys(arvif, sta->addr);
-@@ -8055,6 +8054,54 @@ static int ath11k_mac_start_vdev_delay(s
+@@ -8060,6 +8059,54 @@ static int ath11k_mac_start_vdev_delay(struct ieee80211_hw *hw,
  	return 0;
  }
  
@@ -128,7 +128,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  static int ath11k_mac_stop_vdev_early(struct ieee80211_hw *hw,
  				      struct ieee80211_vif *vif)
  {
-@@ -8601,6 +8648,7 @@ ath11k_mac_op_unassign_vif_chanctx(struc
+@@ -8606,6 +8653,7 @@ ath11k_mac_op_unassign_vif_chanctx(struct ieee80211_hw *hw,
  		return;
  	}
  
@@ -136,7 +136,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  	if (arvif->is_started) {
  		ret = ath11k_mac_vdev_stop(arvif);
  		if (ret)
-@@ -8610,6 +8658,8 @@ ath11k_mac_op_unassign_vif_chanctx(struc
+@@ -8615,6 +8663,8 @@ ath11k_mac_op_unassign_vif_chanctx(struct ieee80211_hw *hw,
  		arvif->is_started = false;
  	}
  
@@ -145,7 +145,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  	if (ab->hw_params.vdev_start_delay &&
  	    arvif->vdev_type == WMI_VDEV_TYPE_MONITOR)
  		ath11k_wmi_vdev_down(ar, arvif->vdev_id);
-@@ -10006,27 +10056,44 @@ static int ath11k_mac_station_remove(str
+@@ -10011,27 +10061,44 @@ static int ath11k_mac_station_remove(struct ath11k *ar,
  {
  	struct ath11k_base *ab = ar->ab;
  	struct ath11k_vif *arvif = ath11k_vif_to_arvif(vif);
@@ -201,7 +201,7 @@ v2: with the firmware up, delete the peer after the vdev stop when the
  
  	ath11k_mac_dec_num_stations(arvif, sta);
  	ath11k_mac_station_cleanup(sta);
-@@ -10172,6 +10239,14 @@ static int ath11k_mac_op_sta_state(struc
+@@ -10177,6 +10244,14 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  				    sta->addr);
  	}
  

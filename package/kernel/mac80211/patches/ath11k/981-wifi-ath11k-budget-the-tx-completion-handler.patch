@@ -26,7 +26,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
-@@ -783,8 +783,14 @@ int ath11k_dp_service_srng(struct ath11k
+@@ -783,8 +783,14 @@ int ath11k_dp_service_srng(struct ath11k_base *ab,
  
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		if (BIT(ab->hw_params.hal_params->tcl2wbm_rbm_map[i].wbm_ring_num) &
@@ -45,7 +45,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (ab->hw_params.ring_mask->rx_err[grp_id]) {
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -846,7 +846,8 @@ static inline void ath11k_dp_tx_status_p
+@@ -846,7 +846,8 @@ static inline void ath11k_dp_tx_status_parse(struct ath11k_base *ab,
  		ts->rate_stats = 0;
  }
  
@@ -55,7 +55,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	struct ath11k *ar;
  	struct ath11k_dp *dp = &ab->dp;
-@@ -856,6 +857,7 @@ void ath11k_dp_tx_completion_handler(str
+@@ -856,6 +857,7 @@ void ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id)
  	struct hal_tx_status ts = {};
  	struct dp_tx_ring *tx_ring = &dp->tx_ring[ring_id];
  	unsigned long push = 0;
@@ -63,7 +63,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 *desc;
  	u32 msdu_id;
  	u8 mac_id, i;
-@@ -884,10 +886,13 @@ void ath11k_dp_tx_completion_handler(str
+@@ -884,10 +886,13 @@ void ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id)
  
  	spin_unlock_bh(&status_ring->lock);
  
@@ -78,7 +78,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		tx_ring->tx_status_tail =
  			ATH11K_TX_COMPL_NEXT(tx_ring->tx_status_tail);
  		tx_status = &tx_ring->tx_status[tx_ring->tx_status_tail];
-@@ -951,6 +956,8 @@ void ath11k_dp_tx_completion_handler(str
+@@ -951,6 +956,8 @@ void ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id)
  	for_each_set_bit(i, &push, ab->num_radios * IEEE80211_NUM_ACS)
  		ath11k_mac_tx_push_pending(ab->pdevs[i / IEEE80211_NUM_ACS].ar,
  					   i % IEEE80211_NUM_ACS);
@@ -89,7 +89,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_dp_tx_send_reo_cmd(struct ath11k_base *ab, struct dp_rx_tid *rx_tid,
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -22,7 +22,8 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -22,7 +22,8 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab);
  int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		 struct ath11k_sta *arsta, struct sk_buff *skb);
  bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring);

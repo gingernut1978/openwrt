@@ -30,7 +30,7 @@ v2: no change.
 
 --- a/drivers/net/wireless/ath/ath11k/pci.c
 +++ b/drivers/net/wireless/ath/ath11k/pci.c
-@@ -1209,6 +1209,12 @@ static void ath11k_pci_remove(struct pci
+@@ -1209,6 +1209,12 @@ static void ath11k_pci_remove(struct pci_dev *pdev)
  
  	cancel_work_sync(&ab->reset_work);
  	cancel_work_sync(&ab->dump_work);
@@ -43,7 +43,7 @@ v2: no change.
  	ath11k_core_deinit(ab);
  
  qmi_fail:
-@@ -1237,6 +1243,8 @@ static void ath11k_pci_shutdown(struct p
+@@ -1237,6 +1243,8 @@ static void ath11k_pci_shutdown(struct pci_dev *pdev)
  
  	cancel_work_sync(&ab->reset_work);
  	cancel_work_sync(&ab->dump_work);

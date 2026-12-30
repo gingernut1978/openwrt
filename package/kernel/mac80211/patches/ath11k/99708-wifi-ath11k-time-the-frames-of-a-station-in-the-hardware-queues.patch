@@ -87,7 +87,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/vmalloc.h>
  
  #include "debugfs_sta.h"
-@@ -1027,6 +1028,76 @@ static int ath11k_tx_flush_show(struct s
+@@ -1027,6 +1028,76 @@ static int ath11k_tx_flush_show(struct seq_file *s, void *unused)
  }
  DEFINE_SHOW_ATTRIBUTE(ath11k_tx_flush);
  
@@ -164,7 +164,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void ath11k_debugfs_sta_op_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			       struct ieee80211_sta *sta, struct dentry *dir)
  {
-@@ -1043,6 +1114,7 @@ void ath11k_debugfs_sta_op_add(struct ie
+@@ -1043,6 +1114,7 @@ void ath11k_debugfs_sta_op_add(struct ieee80211_hw *hw, struct ieee80211_vif *vi
  			    &fops_htt_peer_stats);
  
  	debugfs_create_file("tx_flush", 0400, dir, sta, &ath11k_tx_flush_fops);
@@ -174,7 +174,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			    &fops_peer_pktlog);
 --- a/drivers/net/wireless/ath/ath11k/debugfs_sta.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_sta.h
-@@ -21,9 +21,16 @@ void ath11k_debugfs_sta_add_tx_stats(str
+@@ -21,9 +21,16 @@ void ath11k_debugfs_sta_add_tx_stats(struct ath11k_sta *arsta,
  				     u8 legacy_rate_idx);
  void ath11k_debugfs_sta_add_tx_flush(struct ath11k_base *ab,
  				     const struct htt_ppdu_stats_flush *flush);
@@ -191,7 +191,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #else /* CPTCFG_ATH11K_DEBUGFS */
  
  #define ath11k_debugfs_sta_op_add NULL
-@@ -41,11 +48,21 @@ ath11k_debugfs_sta_add_tx_flush(struct a
+@@ -41,11 +48,21 @@ ath11k_debugfs_sta_add_tx_flush(struct ath11k_base *ab,
  {
  }
  
@@ -215,7 +215,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #endif /* _ATH11K_DEBUGFS_STA_H_ */
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -284,6 +284,16 @@ bool ath11k_dp_tx_idr_has_room(struct dp
+@@ -284,6 +284,16 @@ bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring, int n)
  	return data_race(tx_ring->num_free) >= n;
  }
  
@@ -240,7 +240,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_hal_tx_cmd_desc_setup(ab, hal_tcl_desc +
  					 sizeof(struct hal_tlv_hdr), &ti);
  
-@@ -1126,6 +1137,7 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -1126,6 +1137,7 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	 * id holds.
  	 */
  	skb_cb->tso_left = n;
@@ -248,7 +248,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	ti.encap_type = HAL_TCL_ENCAP_TYPE_ETHERNET;
  	ti.addr_search_flags = arvif->hal_addr_search_flags;
-@@ -1737,6 +1749,7 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -1737,6 +1749,7 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  	struct ath11k_peer *peer;
  	struct ieee80211_vif *vif;
  	u8 sta_addr[ETH_ALEN];
@@ -256,7 +256,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u8 flags;
  	bool ok;
  	u8 try_cnt;
-@@ -1765,6 +1778,7 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -1765,6 +1778,7 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  	/* info->status below overwrites skb_cb */
  	vif = skb_cb->vif;
  	flags = skb_cb->flags;
@@ -264,7 +264,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	memcpy(sta_addr, skb_cb->sta_addr, ETH_ALEN);
  
  	info = IEEE80211_SKB_CB(msdu);
-@@ -1822,6 +1836,12 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -1822,6 +1836,12 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  				  msdu);
  		return;
  	}

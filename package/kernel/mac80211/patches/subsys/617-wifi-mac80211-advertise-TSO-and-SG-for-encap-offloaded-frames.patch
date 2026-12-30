@@ -48,7 +48,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -3298,6 +3298,21 @@ enum ieee80211_hw_flags {
+@@ -3320,6 +3320,21 @@ enum ieee80211_hw_flags {
   * @netdev_features: netdev features to be set in each netdev created
   *	from this HW. Note that not all features are usable with mac80211,
   *	other features will be rejected during HW registration.
@@ -70,7 +70,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   *
   * @uapsd_queues: This bitmap is included in (re)association frame to indicate
   *	for each access category if it is uAPSD trigger-enabled and delivery-
-@@ -3363,6 +3378,8 @@ struct ieee80211_hw {
+@@ -3385,6 +3400,8 @@ struct ieee80211_hw {
  		s16 accuracy;
  	} radiotap_timestamp;
  	netdev_features_t netdev_features;
@@ -89,7 +89,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/netdevice.h>
  #include <linux/rtnetlink.h>
  #include <linux/kcov.h>
-@@ -965,11 +966,28 @@ static int ieee80211_netdev_setup_tc(str
+@@ -1026,11 +1027,28 @@ static int ieee80211_netdev_setup_tc(struct net_device *dev,
  	return drv_net_setup_tc(local, sdata, dev, type, type_data);
  }
  
@@ -118,7 +118,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.ndo_set_rx_mode	= ieee80211_set_multicast_list,
  	.ndo_set_mac_address 	= ieee80211_change_mac,
  	.ndo_setup_tc		= ieee80211_netdev_setup_tc,
-@@ -1008,6 +1026,7 @@ static const struct net_device_ops ieee8
+@@ -1069,6 +1087,7 @@ static const struct net_device_ops ieee80211_monitorif_ops = {
  	.ndo_stop		= ieee80211_stop,
  	.ndo_uninit		= ieee80211_uninit,
  	.ndo_start_xmit		= ieee80211_monitor_start_xmit,
@@ -126,7 +126,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.ndo_set_rx_mode	= ieee80211_set_multicast_list,
  	.ndo_set_mac_address 	= ieee80211_change_mac,
  	.ndo_select_queue	= ieee80211_monitor_select_queue,
-@@ -2492,6 +2511,15 @@ int ieee80211_if_add(struct ieee80211_lo
+@@ -2553,6 +2572,15 @@ int ieee80211_if_add(struct ieee80211_local *local, const char *name,
  			sdata->u.mgd.use_4addr = params->use_4addr;
  
  		ndev->features |= local->hw.netdev_features;
@@ -144,7 +144,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					MAC80211_SUPPORTED_FEATURES_TX;
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -1241,7 +1241,13 @@ int ieee80211_register_hw(struct ieee802
+@@ -1244,7 +1244,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
  	}
  
  	/* Only HW csum features are currently compatible with mac80211 */
@@ -169,7 +169,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/etherdevice.h>
  #include <linux/bitmap.h>
  #include <linux/rcupdate.h>
-@@ -3882,7 +3883,7 @@ ieee80211_sdata_netdev_features(struct i
+@@ -3910,7 +3911,7 @@ ieee80211_sdata_netdev_features(struct ieee80211_sub_if_data *sdata)
  static struct sk_buff *
  ieee80211_tx_skb_fixup(struct sk_buff *skb, netdev_features_t features)
  {
@@ -178,7 +178,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		struct sk_buff *segs;
  
  		segs = skb_gso_segment(skb, features);
-@@ -4959,6 +4960,53 @@ static bool ieee80211_tx_8023(struct iee
+@@ -5002,6 +5003,53 @@ static bool ieee80211_tx_8023(struct ieee80211_sub_if_data *sdata,
  	return ret;
  }
  
@@ -232,7 +232,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  				struct net_device *dev, struct sta_info *sta,
  				struct ieee80211_key *key, struct sk_buff *skb)
-@@ -4969,6 +5017,7 @@ static void ieee80211_8023_xmit(struct i
+@@ -5012,6 +5060,7 @@ static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  	struct tid_ampdu_tx *tid_tx = NULL;
  	struct sk_buff *seg, *next;
  	unsigned int skbs = 0, len = 0;
@@ -240,7 +240,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 priority = skb->priority;
  	u32 ctrl_flags = 0;
  	u16 queue;
-@@ -5008,7 +5057,12 @@ static void ieee80211_8023_xmit(struct i
+@@ -5046,7 +5095,12 @@ static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  			tid_tx->last_tx = jiffies;
  	}
  
@@ -254,7 +254,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (!skb)
  		return;
  
-@@ -5039,8 +5093,21 @@ static void ieee80211_8023_xmit(struct i
+@@ -5077,8 +5131,21 @@ static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  		info->control.hw_key = &key->conf;
  
  	skb_list_walk_safe(skb, seg, next) {

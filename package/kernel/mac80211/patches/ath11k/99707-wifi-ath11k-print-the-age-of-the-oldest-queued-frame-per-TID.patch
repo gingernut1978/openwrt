@@ -11,7 +11,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
-@@ -560,7 +560,7 @@ static inline void htt_print_tx_tid_stat
+@@ -560,7 +560,7 @@ static inline void htt_print_tx_tid_stats_tlv(const void *tag_buf,
  	stats_req->buf_len = len;
  }
  
@@ -20,7 +20,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  						 struct debug_htt_stats_req *stats_req)
  {
  	const struct htt_tx_tid_stats_v1_tlv *htt_stats_buf = tag_buf;
-@@ -606,8 +606,13 @@ static inline void htt_print_tx_tid_stat
+@@ -606,8 +606,13 @@ static inline void htt_print_tx_tid_stats_v1_tlv(const void *tag_buf,
  			 htt_stats_buf->block_module_id);
  	len += scnprintf(buf + len, buf_len - len, "allow_n_flags = 0x%x\n",
  			 htt_stats_buf->allow_n_flags);
@@ -35,7 +35,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (len >= buf_len)
  		buf[buf_len - 1] = 0;
-@@ -4745,7 +4750,7 @@ static int ath11k_dbg_htt_ext_stats_pars
+@@ -4745,7 +4750,7 @@ static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  		break;
  
  	case HTT_STATS_TX_TID_DETAILS_V1_TAG:

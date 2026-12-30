@@ -99,7 +99,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define HTT_TX_WBM_COMP_STATUS_OFFSET 8
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -296,8 +296,8 @@ static bool ath11k_dp_tx_is_sw_encrypted
+@@ -296,8 +296,8 @@ static bool ath11k_dp_tx_is_sw_encrypted(struct ath11k_base *ab,
  	       !test_bit(ATH11K_FLAG_HW_CRYPTO_DISABLED, &ab->dev_flags);
  }
  
@@ -110,7 +110,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	const u32 len = ALIGN(sizeof(struct htt_tx_msdu_desc_ext),
  			      HTT_TX_MSDU_DESC_EXT_ALIGN);
-@@ -313,17 +313,43 @@ static int ath11k_dp_tx_push_no_encrypt(
+@@ -313,17 +313,43 @@ static int ath11k_dp_tx_push_no_encrypt(struct sk_buff *skb,
  
  	desc = skb_push(skb, ti->pkt_offset);
  	memset(desc, 0, ti->pkt_offset);
@@ -176,7 +176,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	ti.paddr = dma_map_single(ab->dev, skb->data, skb->len, DMA_TO_DEVICE);
-@@ -880,6 +909,8 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -880,6 +909,8 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	if (!ab->hw_params.tx_tso ||
  	    !(info->flags & IEEE80211_TX_CTL_HW_80211_ENCAP) ||
  	    ath11k_dp_tx_get_encap_type(arvif, skb) != HAL_TCL_ENCAP_TYPE_ETHERNET ||
@@ -187,7 +187,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	    n > ATH11K_DP_TX_TSO_MAX_SEGS)
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -4504,6 +4504,9 @@ static int ath11k_install_key(struct ath
+@@ -4504,6 +4504,9 @@ static int ath11k_install_key(struct ath11k_vif *arvif,
  		.macaddr = macaddr,
  	};
  
@@ -197,7 +197,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	lockdep_assert_held(&arvif->ar->conf_mutex);
  
  	reinit_completion(&ar->install_key_done);
-@@ -4631,6 +4634,70 @@ static int ath11k_set_group_keys(struct
+@@ -4631,6 +4634,70 @@ static int ath11k_set_group_keys(struct ath11k_vif *arvif)
  	return first_errno;
  }
  
@@ -268,7 +268,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_mac_clear_ptk(struct ath11k_vif *arvif,
  				struct ieee80211_sta *sta)
  {
-@@ -4690,6 +4757,11 @@ static int ath11k_mac_op_set_key(struct
+@@ -4690,6 +4757,11 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  
  	mutex_lock(&ar->conf_mutex);
  
@@ -280,7 +280,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (sta)
  		peer_addr = sta->addr;
  	else if (arvif->vdev_type == WMI_VDEV_TYPE_STA)
-@@ -6798,6 +6870,8 @@ static int ath11k_mac_tx(struct ieee8021
+@@ -6803,6 +6875,8 @@ static int ath11k_mac_tx(struct ieee80211_hw *hw,
  	if (key) {
  		skb_cb->cipher = key->cipher;
  		skb_cb->flags |= ATH11K_SKB_CIPHER_SET;
@@ -289,7 +289,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	if (info->flags & IEEE80211_TX_CTL_HW_80211_ENCAP) {
-@@ -7670,6 +7744,7 @@ static int ath11k_mac_op_add_interface(s
+@@ -7675,6 +7749,7 @@ static int ath11k_mac_op_add_interface(struct ieee80211_hw *hw,
  	spin_unlock_bh(&ar->data_lock);
  
  	ath11k_mac_op_update_vif_offload(hw, vif);
@@ -297,7 +297,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	nss = get_num_chains(ar->cfg_tx_chainmask) ? : 1;
  	ret = ath11k_wmi_vdev_set_param_cmd(ar, arvif->vdev_id,
-@@ -11555,6 +11630,10 @@ static int __ath11k_mac_register(struct
+@@ -11560,6 +11635,10 @@ static int __ath11k_mac_register(struct ath11k *ar)
  		ar->hw->netdev_features = NETIF_F_HW_CSUM;
  		ieee80211_hw_set(ar->hw, SW_CRYPTO_CONTROL);
  		ieee80211_hw_set(ar->hw, SUPPORT_FAST_XMIT);
@@ -310,7 +310,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (test_bit(WMI_TLV_SERVICE_BIOS_SAR_SUPPORT, ar->ab->wmi_ab.svc_map) &&
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -1911,6 +1911,8 @@ int ath11k_wmi_vdev_install_key(struct a
+@@ -1912,6 +1912,8 @@ int ath11k_wmi_vdev_install_key(struct ath11k *ar,
  	cmd->key_len = arg->key_len;
  	cmd->key_txmic_len = arg->key_txmic_len;
  	cmd->key_rxmic_len = arg->key_rxmic_len;
@@ -319,7 +319,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (arg->key_rsc_counter)
  		memcpy(&cmd->key_rsc_counter, &arg->key_rsc_counter,
-@@ -4285,6 +4287,7 @@ ath11k_wmi_copy_resource_config(struct w
+@@ -4286,6 +4288,7 @@ ath11k_wmi_copy_resource_config(struct wmi_resource_config *wmi_cfg,
  	wmi_cfg->bpf_instruction_size = tg_cfg->bpf_instruction_size;
  	wmi_cfg->max_bssid_rx_filters = tg_cfg->max_bssid_rx_filters;
  	wmi_cfg->use_pdev_id = tg_cfg->use_pdev_id;
@@ -327,7 +327,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	wmi_cfg->flag1 = tg_cfg->flag1;
  	wmi_cfg->peer_map_unmap_v2_support = tg_cfg->peer_map_unmap_v2_support;
  	wmi_cfg->sched_params = tg_cfg->sched_params;
-@@ -4577,6 +4580,10 @@ int ath11k_wmi_cmd_init(struct ath11k_ba
+@@ -4578,6 +4581,10 @@ int ath11k_wmi_cmd_init(struct ath11k_base *ab)
  		     ab->wmi_ab.svc_map))
  		config.is_reg_cc_ext_event_supported = 1;
  

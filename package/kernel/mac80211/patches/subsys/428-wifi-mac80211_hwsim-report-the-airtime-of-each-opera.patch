@@ -47,6 +47,19 @@ that radiotap injects.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
+--- a/drivers/net/wireless/virtual/mac80211_hwsim.h
++++ b/drivers/net/wireless/virtual/mac80211_hwsim.h
+@@ -58,7 +58,9 @@ enum hwsim_tx_control_flags {
+  *	space, uses:
+  *	%HWSIM_ATTR_ADDR_TRANSMITTER, %HWSIM_ATTR_ADDR_RECEIVER,
+  *	%HWSIM_ATTR_FRAME, %HWSIM_ATTR_FLAGS, %HWSIM_ATTR_RX_RATE,
+- *	%HWSIM_ATTR_SIGNAL, %HWSIM_ATTR_COOKIE, %HWSIM_ATTR_FREQ (optional)
++ *	%HWSIM_ATTR_SIGNAL, %HWSIM_ATTR_COOKIE, %HWSIM_ATTR_FREQ (optional),
++ *	%HWSIM_ATTR_TX_INFO_FLAGS (optional; from user space, the rates of the
++ *	transmitter, which give the airtime of the received frame)
+  * @HWSIM_CMD_TX_INFO_FRAME: Transmission info report from user space to
+  *	kernel, uses:
+  *	%HWSIM_ATTR_ADDR_TRANSMITTER, %HWSIM_ATTR_FLAGS,
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 @@ -59,6 +59,25 @@ struct mac80211_hwsim_link_data {
@@ -87,7 +100,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	unsigned int rx_filter;
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -1624,6 +1624,36 @@ static inline u16 trans_tx_rate_flags_ie
+@@ -1628,6 +1628,36 @@ static inline u16 trans_tx_rate_flags_ieee2hwsim(struct ieee80211_tx_rate *rate)
  	return result;
  }
  
@@ -124,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void mac80211_hwsim_write_tsf(struct mac80211_hwsim_data *data,
  				     struct sk_buff *skb, u64 sim_time)
  {
-@@ -1689,6 +1719,172 @@ static void hwsim_tx_addrs_restore(struc
+@@ -1694,6 +1724,172 @@ static void hwsim_tx_addrs_restore(struct sk_buff *skb, const u8 *orig_addrs)
  	memcpy(&hdr->addrs, orig_addrs, sizeof(hdr->addrs));
  }
  
@@ -297,7 +310,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void mac80211_hwsim_tx_frame_nl(struct ieee80211_hw *hw,
  				       struct sk_buff *my_skb,
  				       int dst_portid,
-@@ -1798,6 +1994,8 @@ static void mac80211_hwsim_tx_frame_nl(s
+@@ -1806,6 +2002,8 @@ static void mac80211_hwsim_tx_frame_nl(struct ieee80211_hw *hw,
  			goto err_free_txskb;
  	}
  
@@ -306,7 +319,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* Enqueue the packet */
  	skb_queue_tail(&data->pending, my_skb);
  	data->tx_pkts++;
-@@ -1912,6 +2110,7 @@ static void mac80211_hwsim_add_vendor_rt
+@@ -1922,6 +2120,7 @@ static void mac80211_hwsim_add_vendor_rtap(struct sk_buff *skb)
  
  static void mac80211_hwsim_rx(struct mac80211_hwsim_data *data,
  			      struct ieee80211_rx_status *rx_status,
@@ -314,7 +327,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct sk_buff *skb)
  {
  	struct ieee80211_hdr *hdr = (void *)skb->data;
-@@ -1940,6 +2139,8 @@ static void mac80211_hwsim_rx(struct mac
+@@ -1947,6 +2146,8 @@ static void mac80211_hwsim_rx(struct mac80211_hwsim_data *data,
  		rcu_read_unlock();
  	}
  
@@ -323,15 +336,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	memcpy(IEEE80211_SKB_RXCB(skb), rx_status, sizeof(*rx_status));
  
  	mac80211_hwsim_add_vendor_rtap(skb);
-@@ -1966,6 +2167,7 @@ static bool mac80211_hwsim_tx_frame_no_n
+@@ -1973,6 +2174,7 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
  	mac80211_hwsim_write_tsf(data, skb, sim_tsf);
  
- 	mac80211_hwsim_monitor_rx(hw, skb, chan);
+ 	mac80211_hwsim_monitor_rx(hw, skb, chan->center_freq);
 +	mac80211_hwsim_airtime_tx(hw, skb, chan);
  
  	memset(&rx_status, 0, sizeof(rx_status));
  	rx_status.flag |= RX_FLAG_MACTIME_START;
-@@ -2078,7 +2280,8 @@ static bool mac80211_hwsim_tx_frame_no_n
+@@ -2086,7 +2288,8 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
  		if (mac80211_hwsim_addr_match(data2, hdr->addr1))
  			ack = true;
  
@@ -341,7 +354,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  	spin_unlock(&hwsim_radio_lock);
  
-@@ -2850,6 +3053,10 @@ static int mac80211_hwsim_config(struct
+@@ -2874,6 +3077,10 @@ static int mac80211_hwsim_config(struct ieee80211_hw *hw, int radio_idx,
  	}
  	mutex_unlock(&data->mutex);
  
@@ -352,7 +365,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for (idx = 0; idx < ARRAY_SIZE(data->link_data); idx++) {
  		struct mac80211_hwsim_link_data *link_data =
  			&data->link_data[idx];
-@@ -3172,21 +3379,130 @@ static int mac80211_hwsim_conf_tx(struct
+@@ -3196,21 +3403,130 @@ static int mac80211_hwsim_conf_tx(struct ieee80211_hw *hw,
  	return 0;
  }
  
@@ -472,22 +485,22 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 -		return -ENOENT;
 +		return mac80211_hwsim_get_survey_unscanned(hwsim, idx - n_slots,
 +							   survey, unscanned);
-+	}
-+
+ 	}
+ 
 +	chan = hwsim->survey_data[idx].channel;
 +	airtime = mac80211_hwsim_airtime_get(hwsim, chan);
 +	if (airtime && test_bit(airtime - hwsim->airtime, in_use)) {
 +		mutex_unlock(&hwsim->mutex);
 +		mac80211_hwsim_survey_airtime(airtime, survey);
 +		return 0;
- 	}
- 
++	}
++
 +	survey->channel = chan;
 +
  	/*
  	 * Magically conjured dummy values --- this is only ok for simulated hardware.
  	 *
-@@ -3580,6 +3896,7 @@ static int mac80211_hwsim_add_chanctx(st
+@@ -3604,6 +3920,7 @@ static int mac80211_hwsim_add_chanctx(struct ieee80211_hw *hw,
  				      struct ieee80211_chanctx_conf *ctx)
  {
  	hwsim_set_chanctx_magic(ctx);
@@ -495,7 +508,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_dbg(hw->wiphy,
  		  "add channel context control: %d MHz/width: %d/cfreqs:%d/%d MHz\n",
  		  ctx->def.chan->center_freq, ctx->def.width,
-@@ -3603,6 +3920,7 @@ static void mac80211_hwsim_change_chanct
+@@ -3627,6 +3944,7 @@ static void mac80211_hwsim_change_chanctx(struct ieee80211_hw *hw,
  					  u32 changed)
  {
  	hwsim_check_chanctx_magic(ctx);
@@ -503,7 +516,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_dbg(hw->wiphy,
  		  "change channel context control: %d MHz/width: %d/cfreqs:%d/%d MHz\n",
  		  ctx->def.chan->center_freq, ctx->def.width,
-@@ -3690,6 +4008,8 @@ static int mac80211_hwsim_switch_vif_cha
+@@ -3714,6 +4032,8 @@ static int mac80211_hwsim_switch_vif_chanctx(struct ieee80211_hw *hw,
  		case CHANCTX_SWMODE_SWAP_CONTEXTS:
  			hwsim_set_chanctx_magic(vifs[i].new_ctx);
  			hwsim_clear_chanctx_magic(vifs[i].old_ctx);
@@ -512,7 +525,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			break;
  		default:
  			WARN(1, "Invalid mode %d\n", mode);
-@@ -6374,6 +6694,8 @@ static int mac80211_hwsim_new_radio(stru
+@@ -6440,6 +6760,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  	hw->wiphy->ema_max_profile_periodicity = 3;
  
  	spin_lock_init(&data->tsf_offset_lock);
@@ -521,7 +534,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	data->rx_rssi = DEFAULT_RX_RSSI;
  
-@@ -6941,6 +7263,8 @@ static int hwsim_cloned_frame_received_n
+@@ -7044,6 +7366,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
  {
  	struct mac80211_hwsim_data *data2;
  	struct ieee80211_rx_status rx_status;
@@ -530,26 +543,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_hdr *hdr;
  	const u8 *dst;
  	int frame_data_len;
-@@ -7044,7 +7368,8 @@ static int hwsim_cloned_frame_received_n
+@@ -7194,7 +7518,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
  	    ieee80211_is_probe_resp(hdr->frame_control))
  		rx_status.boottime_ns = ktime_get_boottime_ns();
  
 -	mac80211_hwsim_rx(data2, &rx_status, skb);
 +	tx_rate = mac80211_hwsim_airtime_tx_rate(info, &tx_rate_buf);
 +	mac80211_hwsim_rx(data2, &rx_status, tx_rate, skb);
+ 	mutex_unlock(&data2->mutex);
  
  	return 0;
- err:
---- a/drivers/net/wireless/virtual/mac80211_hwsim.h
-+++ b/drivers/net/wireless/virtual/mac80211_hwsim.h
-@@ -58,7 +58,9 @@ enum hwsim_tx_control_flags {
-  *	space, uses:
-  *	%HWSIM_ATTR_ADDR_TRANSMITTER, %HWSIM_ATTR_ADDR_RECEIVER,
-  *	%HWSIM_ATTR_FRAME, %HWSIM_ATTR_FLAGS, %HWSIM_ATTR_RX_RATE,
-- *	%HWSIM_ATTR_SIGNAL, %HWSIM_ATTR_COOKIE, %HWSIM_ATTR_FREQ (optional)
-+ *	%HWSIM_ATTR_SIGNAL, %HWSIM_ATTR_COOKIE, %HWSIM_ATTR_FREQ (optional),
-+ *	%HWSIM_ATTR_TX_INFO_FLAGS (optional; from user space, the rates of the
-+ *	transmitter, which give the airtime of the received frame)
-  * @HWSIM_CMD_TX_INFO_FRAME: Transmission info report from user space to
-  *	kernel, uses:
-  *	%HWSIM_ATTR_ADDR_TRANSMITTER, %HWSIM_ATTR_FLAGS,

@@ -23,7 +23,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -2503,7 +2503,7 @@ static void ath12k_peer_assoc_h_vht(stru
+@@ -2510,7 +2510,7 @@ static void ath12k_peer_assoc_h_vht(struct ath12k *ar,
  	arg->tx_max_mcs_nss = 0xFF;
  
  	if (arg->peer_phymode == MODE_11AC_VHT160) {

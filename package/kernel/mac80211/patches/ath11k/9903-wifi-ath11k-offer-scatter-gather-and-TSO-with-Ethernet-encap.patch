@@ -39,7 +39,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -22,6 +22,7 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -22,6 +22,7 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab);
  int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		 struct ath11k_sta *arsta, struct sk_buff *skb, int held_ring);
  bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring, int n);
@@ -49,7 +49,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		     int held_ring);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -11101,6 +11101,18 @@ static int __ath11k_mac_register(struct
+@@ -11106,6 +11106,18 @@ static int __ath11k_mac_register(struct ath11k *ar)
  	if (ath11k_mac_eth_mode(ab)) {
  		ieee80211_hw_set(ar->hw, SUPPORTS_TX_ENCAP_OFFLOAD);
  		ieee80211_hw_set(ar->hw, SUPPORTS_RX_DECAP_OFFLOAD);

@@ -34,10 +34,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/jhash.h>
  #include <linux/kernel.h>
  #include <linux/net.h>
-@@ -3567,20 +3568,52 @@ static bool ath11k_dp_rx_merge_join(stru
+@@ -3566,21 +3567,53 @@ static bool ath11k_dp_rx_merge_join(struct ath11k *ar,
+ 	return true;
  }
  
- /*
++/*
 + * The bridge port a run of @t received on @dev leaves by, as the bridge's own
 + * address table says for its destination: the bridge @dev is a port of, the
 + * VLAN an untagged frame is classified into there, and the entry. NULL when
@@ -64,7 +65,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +#endif
 +}
 +
-+/*
+ /*
   * Starts a run with @msdu, unless GRO on the netdev its frames reach is off
 - * or has an XDP program there, which see every frame alone. The run takes the
 - * form GRO on the netdev would give it: with frame lists on a frame list,
@@ -93,7 +94,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct sock *sk = NULL;
  	int iif, sdif = 0;
  	bool flist;
-@@ -3596,7 +3629,14 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3596,7 +3629,14 @@ static bool ath11k_dp_rx_merge_open(struct ath11k_dp_rx_merge *g,
  				  READ_ONCE(dev->gro_ipv4_max_size),
  			    GRO_LEGACY_MAX_SIZE);
  	flist = dev->features & NETIF_F_GRO_FRAGLIST;
@@ -109,7 +110,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		iif = dev->ifindex;
  #if IS_ENABLED(CONFIG_NET_L3_MASTER_DEV)
  		if (netif_is_l3_slave(dev)) {
-@@ -3646,6 +3686,8 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3646,6 +3686,8 @@ static bool ath11k_dp_rx_merge_open(struct ath11k_dp_rx_merge *g,
  	 * takes one per segment but the first.
  	 */
  	g->max_segs = flist ? 64 : MAX_SKB_FRAGS + 1;

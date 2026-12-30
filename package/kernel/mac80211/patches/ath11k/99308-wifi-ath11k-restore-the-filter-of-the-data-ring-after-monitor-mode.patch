@@ -35,7 +35,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 info1;
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2427,8 +2427,15 @@ int ath11k_dp_tx_htt_monitor_mode_ring_c
+@@ -2427,8 +2427,15 @@ int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset)
  						       HAL_RXDMA_MONITOR_BUF,
  						       DP_RXDMA_REFILL_RING_SIZE,
  						       &tlv_filter);

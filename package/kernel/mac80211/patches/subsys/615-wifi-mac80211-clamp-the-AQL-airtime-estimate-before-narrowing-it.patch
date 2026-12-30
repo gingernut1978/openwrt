@@ -21,7 +21,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -1424,12 +1424,12 @@ struct ieee80211_tx_info {
+@@ -1436,12 +1436,12 @@ struct ieee80211_tx_info {
  };
  
  static inline u16

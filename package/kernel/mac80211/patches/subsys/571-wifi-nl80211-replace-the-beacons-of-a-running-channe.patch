@@ -28,7 +28,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1721,6 +1721,15 @@ struct cfg80211_ap_settings {
+@@ -1742,6 +1742,15 @@ struct cfg80211_ap_settings {
   * @s1g_short_beacon: S1G short beacon data
   * @he_obss_pd: OBSS Packet Detection settings, applied if @he_obss_pd.enable
   *	is set
@@ -44,7 +44,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_ap_update {
  	struct cfg80211_beacon_data beacon;
-@@ -1728,6 +1737,12 @@ struct cfg80211_ap_update {
+@@ -1749,6 +1758,12 @@ struct cfg80211_ap_update {
  	struct cfg80211_unsol_bcast_probe_resp unsol_bcast_probe_resp;
  	struct cfg80211_s1g_short_beacon s1g_short_beacon;
  	struct ieee80211_he_obss_pd he_obss_pd;
@@ -71,7 +71,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_CMD_START_AP: Start AP operation on an AP interface, parameters
   *	are like for %NL80211_CMD_SET_BEACON, and additionally parameters that
   *	do not change are used, these include %NL80211_ATTR_BEACON_INTERVAL,
-@@ -7793,6 +7798,11 @@ enum nl80211_feature_flags {
+@@ -7816,6 +7821,11 @@ enum nl80211_feature_flags {
   *	Broadcast TWT Persistence of the restricted TWT parameter sets with the
   *	Broadcast TWT ID 31 that announce a schedule of another AP in its
   *	countdown, see %NL80211_ATTR_BTWT_ID31_SOURCES.
@@ -83,7 +83,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7893,6 +7903,7 @@ enum nl80211_ext_feature_index {
+@@ -7916,6 +7926,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_MLO_STA_LINK_ADDR,
  	NL80211_EXT_FEATURE_AP_RESTRICTED_TWT,
  	NL80211_EXT_FEATURE_BTWT_ID31_COUNTDOWN,
@@ -93,8 +93,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -7829,6 +7829,93 @@ out:
- 	return err;
+@@ -8078,9 +8078,100 @@ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
+ 	kfree(params->beacon.mbssid_crit_update);
+ 	kfree(params->beacon.btwt_id31_sources);
+ 	kfree(params->beacon.rnr_ies);
++	kfree(params->beacon_csa.mbssid_ies);
++	kfree(params->beacon_csa.mbssid_crit_update);
++	kfree(params->beacon_csa.btwt_id31_sources);
++	kfree(params->beacon_csa.rnr_ies);
+ 	kfree(params);
  }
  
 +static int nl80211_parse_counter_offsets(struct cfg80211_registered_device *rdev,
@@ -187,9 +194,14 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -7860,6 +7947,29 @@ static int nl80211_set_beacon(struct sk_
- 	if (err)
- 		goto out;
+@@ -8107,9 +8198,35 @@ static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
+ 	err = nl80211_parse_ap_update(rdev, info->attrs,
+ 				      wdev->links[link_id].ap.chandef.chan,
+ 				      params, info->extack);
+-	if (!err)
+-		err = nl80211_change_beacon(rdev, dev, params);
++	if (err)
++		goto out;
  
 +	/* the beacons of a running channel switch, as for its start */
 +	if (info->attrs[NL80211_ATTR_CSA_IES]) {
@@ -214,21 +226,23 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		goto out;
 +	}
 +
- 	/* recheck beaconing is permitted with possibly changed power type */
- 	beacon_check.iftype = wdev->iftype;
- 	beacon_check.relax = true;
-@@ -7911,6 +8021,10 @@ out:
- 	kfree(params->beacon.mbssid_crit_update);
- 	kfree(params->beacon.btwt_id31_sources);
- 	kfree(params->beacon.rnr_ies);
-+	kfree(params->beacon_csa.mbssid_ies);
-+	kfree(params->beacon_csa.mbssid_crit_update);
-+	kfree(params->beacon_csa.btwt_id31_sources);
-+	kfree(params->beacon_csa.rnr_ies);
- 	kfree(params);
++	err = nl80211_change_beacon(rdev, dev, params);
++
++out:
+ 	nl80211_free_ap_update(params);
  	return err;
  }
-@@ -12531,42 +12645,6 @@ static int nl80211_notify_radar_detectio
+@@ -8132,7 +8249,8 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+ 			  !!link_attr)
+ 		return ERR_PTR(-EINVAL);
+ 
+-	if (attrs[NL80211_ATTR_FTM_RESPONDER] ||
++	if (attrs[NL80211_ATTR_CSA_IES] ||
++	    attrs[NL80211_ATTR_FTM_RESPONDER] ||
+ 	    attrs[NL80211_ATTR_HE_BSS_COLOR] ||
+ 	    attrs[NL80211_ATTR_HE_OBSS_PD] ||
+ 	    attrs[NL80211_ATTR_S1G_SHORT_BEACON]) {
+@@ -13024,42 +13142,6 @@ static int nl80211_notify_radar_detection(struct sk_buff *skb,
  	return 0;
  }
  
@@ -271,7 +285,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -12574,7 +12652,6 @@ static int nl80211_channel_switch(struct
+@@ -13068,7 +13150,6 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	struct net_device *dev = info->user_ptr[1];
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
  	struct cfg80211_csa_settings params;
@@ -279,7 +293,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  	bool need_new_beacon = false;
  	bool need_handle_dfs_flag = true;
-@@ -12653,44 +12730,13 @@ static int nl80211_channel_switch(struct
+@@ -13147,44 +13228,13 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto free;
  
@@ -331,7 +345,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (err)
  		goto free;
  
-@@ -12741,7 +12787,6 @@ free:
+@@ -13244,7 +13294,6 @@ free:
  	kfree(params.beacon_csa.btwt_id31_sources);
  	kfree(params.beacon_after.rnr_ies);
  	kfree(params.beacon_csa.rnr_ies);

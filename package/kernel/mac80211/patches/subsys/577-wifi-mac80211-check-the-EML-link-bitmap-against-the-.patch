@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/ap.c
 +++ b/net/mac80211/ap.c
-@@ -176,8 +176,8 @@ ieee80211_rx_eml_op_mode_notif(struct ie
+@@ -174,8 +174,8 @@ ieee80211_rx_eml_op_mode_notif(struct ieee80211_sub_if_data *sdata,
  	if ((control & IEEE80211_EML_CTRL_EMLSR_MODE) ||
  	    (control & IEEE80211_EML_CTRL_EMLMR_MODE)) {
  		eml_params.link_bitmap = get_unaligned_le16(ptr);

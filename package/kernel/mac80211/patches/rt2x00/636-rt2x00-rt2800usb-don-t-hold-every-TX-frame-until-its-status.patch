@@ -33,7 +33,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 ---
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
-@@ -104,6 +104,14 @@ static bool rt2800usb_tx_sta_fifo_read_c
+@@ -104,6 +104,14 @@ static bool rt2800usb_tx_sta_fifo_read_completed(struct rt2x00_dev *rt2x00dev,
  	}
  
  	valid = rt2x00_get_field32(tx_status, TX_STA_FIFO_VALID);
@@ -48,7 +48,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	if (valid) {
  		if (!kfifo_put(&rt2x00dev->txstatus_fifo, tx_status))
  			rt2x00_warn(rt2x00dev, "TX status FIFO overrun\n");
-@@ -156,7 +164,12 @@ static void rt2800usb_tx_dma_done(struct
+@@ -156,7 +164,12 @@ static void rt2800usb_tx_dma_done(struct queue_entry *entry)
  {
  	struct rt2x00_dev *rt2x00dev = entry->queue->rt2x00dev;
  
@@ -62,7 +62,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  }
  
  static enum hrtimer_restart rt2800usb_tx_sta_fifo_timeout(struct hrtimer *timer)
-@@ -458,11 +471,15 @@ static void rt2800usb_work_txdone(struct
+@@ -458,11 +471,15 @@ static void rt2800usb_work_txdone(struct work_struct *work)
  	struct rt2x00_dev *rt2x00dev =
  	    container_of(work, struct rt2x00_dev, txdone_work);
  
@@ -78,10 +78,11 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		rt2800_txdone_nostatus(rt2x00dev);
  
  		/*
-@@ -616,6 +633,14 @@ static int rt2800usb_probe_hw(struct rt2
+@@ -615,6 +632,14 @@ static int rt2800usb_probe_hw(struct rt2x00_dev *rt2x00dev)
+ 	if (retval)
  		return retval;
  
- 	/*
++	/*
 +	 * Each TX status read is a USB control transfer, which can take
 +	 * several milliseconds. Holding every frame until its status has
 +	 * been read caps TX at one frame per transfer, so only frames that
@@ -89,7 +90,6 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 +	 */
 +	__set_bit(REQUIRE_TXSTATUS_SAMPLING, &rt2x00dev->cap_flags);
 +
-+	/*
+ 	/*
  	 * Set txstatus timer function.
  	 */
- 	hrtimer_update_function(&rt2x00dev->txstatus_timer, rt2800usb_tx_sta_fifo_timeout);

@@ -17,7 +17,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/key.c
 +++ b/net/mac80211/key.c
-@@ -990,8 +990,11 @@ void ieee80211_reenable_keys(struct ieee
+@@ -1021,8 +1021,11 @@ void ieee80211_reenable_keys(struct ieee80211_sub_if_data *sdata)
  
  	if (ieee80211_sdata_running(sdata)) {
  		list_for_each_entry(key, &sdata->key_list, list) {

@@ -19,7 +19,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -2929,6 +2929,10 @@ static int ath11k_dp_rx_h_undecap(struct
+@@ -2929,6 +2929,10 @@ static int ath11k_dp_rx_h_undecap(struct ath11k *ar, struct sk_buff *msdu,
  
  		/* mac80211 allows fast path only for authorized STA */
  		if (ehdr->h_proto == cpu_to_be16(ETH_P_PAE)) {
@@ -30,7 +30,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			ATH11K_SKB_RXCB(msdu)->is_eapol = true;
  			ath11k_dp_rx_h_undecap_eth(ar, msdu, first_hdr,
  						   enctype, status);
-@@ -3118,8 +3122,11 @@ static int ath11k_dp_rx_h_mpdu_state(str
+@@ -3118,8 +3122,11 @@ static int ath11k_dp_rx_h_mpdu_state(struct ath11k *ar,
  		 */
  		if (!peer || !ether_addr_equal(eth->h_source, peer_addr) ||
  		    decap == DP_RX_DECAP_TYPE_8023 ||
@@ -43,7 +43,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	rx_attention = ath11k_dp_rx_get_attention(ar->ab, rx_desc);
-@@ -5953,7 +5960,7 @@ static bool ath11k_dp_rx_h_tkip_mic_err(
+@@ -5953,7 +5960,7 @@ static bool ath11k_dp_rx_h_tkip_mic_err(struct ath11k *ar, struct sk_buff *msdu,
  {
  	u16 msdu_len;
  	struct hal_rx_desc *desc = (struct hal_rx_desc *)msdu->data;
@@ -52,7 +52,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct ath11k_skb_rxcb *rxcb = ATH11K_SKB_RXCB(msdu);
  	u32 hal_rx_desc_sz = ar->ab->hw_params.hal_desc_sz;
  	struct ath11k_base *ab = ar->ab;
-@@ -5983,8 +5990,18 @@ static bool ath11k_dp_rx_h_tkip_mic_err(
+@@ -5983,8 +5990,18 @@ static bool ath11k_dp_rx_h_tkip_mic_err(struct ath11k *ar, struct sk_buff *msdu,
  	status->flag |= (RX_FLAG_MMIC_STRIPPED | RX_FLAG_MMIC_ERROR |
  			 RX_FLAG_DECRYPTED);
  

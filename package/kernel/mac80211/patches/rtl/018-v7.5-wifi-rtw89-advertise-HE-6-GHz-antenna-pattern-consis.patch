@@ -21,7 +21,7 @@ Link: https://patch.msgid.link/20261209152812.61713-2-pepe.schlehofer@gmail.com
 
 --- a/drivers/net/wireless/realtek/rtw89/core.c
 +++ b/drivers/net/wireless/realtek/rtw89/core.c
-@@ -6163,6 +6163,9 @@ static void rtw89_init_he_cap(struct rtw
+@@ -6250,6 +6250,9 @@ static void rtw89_init_he_cap(struct rtw89_dev *rtwdev,
  					IEEE80211_HE_6GHZ_CAP_MAX_AMPDU_LEN_EXP) |
  		       le16_encode_bits(chip->max_vht_mpdu_cap,
  					IEEE80211_HE_6GHZ_CAP_MAX_MPDU_LEN);

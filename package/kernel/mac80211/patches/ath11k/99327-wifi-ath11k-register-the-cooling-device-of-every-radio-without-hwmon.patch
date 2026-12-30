@@ -15,7 +15,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/thermal.c
 +++ b/drivers/net/wireless/ath/ath11k/thermal.c
-@@ -198,7 +198,7 @@ int ath11k_thermal_register(struct ath11
+@@ -198,7 +198,7 @@ int ath11k_thermal_register(struct ath11k_base *ab)
  		}
  
  		if (!IS_REACHABLE(CONFIG_HWMON))

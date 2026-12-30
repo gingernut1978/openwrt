@@ -19,7 +19,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/net/mac80211/key.c
 +++ b/net/mac80211/key.c
-@@ -509,6 +509,9 @@ static int ieee80211_key_replace(struct
+@@ -515,6 +515,9 @@ static int ieee80211_key_replace(struct ieee80211_sub_if_data *sdata,
  
  			if (new)
  				ret = ieee80211_key_enable_hw_accel(new);

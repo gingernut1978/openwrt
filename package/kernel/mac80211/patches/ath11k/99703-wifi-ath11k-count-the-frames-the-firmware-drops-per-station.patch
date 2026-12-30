@@ -55,7 +55,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/vmalloc.h>
  
  #include "debugfs_sta.h"
-@@ -973,6 +974,59 @@ static const struct file_operations fops
+@@ -973,6 +974,59 @@ static const struct file_operations fops_total_ps_duration = {
  	.llseek = default_llseek,
  };
  
@@ -115,7 +115,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void ath11k_debugfs_sta_op_add(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			       struct ieee80211_sta *sta, struct dentry *dir)
  {
-@@ -988,6 +1042,8 @@ void ath11k_debugfs_sta_op_add(struct ie
+@@ -988,6 +1042,8 @@ void ath11k_debugfs_sta_op_add(struct ieee80211_hw *hw, struct ieee80211_vif *vi
  	debugfs_create_file("htt_peer_stats", 0400, dir, sta,
  			    &fops_htt_peer_stats);
  
@@ -126,7 +126,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/drivers/net/wireless/ath/ath11k/debugfs_sta.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_sta.h
-@@ -19,6 +19,8 @@ void ath11k_debugfs_sta_op_add(struct ie
+@@ -19,6 +19,8 @@ void ath11k_debugfs_sta_op_add(struct ieee80211_hw *hw, struct ieee80211_vif *vi
  void ath11k_debugfs_sta_add_tx_stats(struct ath11k_sta *arsta,
  				     struct ath11k_per_peer_tx_stats *peer_stats,
  				     u8 legacy_rate_idx);
@@ -135,7 +135,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void ath11k_debugfs_sta_update_txcompl(struct ath11k *ar,
  				       struct hal_tx_status *ts);
  
-@@ -33,6 +35,12 @@ ath11k_debugfs_sta_add_tx_stats(struct a
+@@ -33,6 +35,12 @@ ath11k_debugfs_sta_add_tx_stats(struct ath11k_sta *arsta,
  {
  }
  
@@ -167,7 +167,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  #define HTT_PPDU_STATS_TAG_PKTLOG  (BIT(HTT_PPDU_STATS_TAG_USR_MPDU_ENQ_BITMAP_64) | \
  				    BIT(HTT_PPDU_STATS_TAG_USR_MPDU_ENQ_BITMAP_256) | \
-@@ -1559,6 +1561,27 @@ struct htt_ppdu_stats_usr_cmpltn_ack_ba_
+@@ -1559,6 +1561,27 @@ struct htt_ppdu_stats_usr_cmpltn_ack_ba_status {
  	u32 success_bytes;
  } __packed;
  
@@ -197,7 +197,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 tlv_flags;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1762,6 +1762,15 @@ static int ath11k_htt_tlv_ppdu_stats_par
+@@ -1762,6 +1762,15 @@ static int ath11k_htt_tlv_ppdu_stats_parse(struct ath11k_base *ab,
  		       sizeof(struct htt_ppdu_stats_usr_cmpltn_ack_ba_status));
  		user_stats->tlv_flags |= BIT(tag);
  		break;
@@ -215,7 +215,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2364,7 +2364,7 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -2364,7 +2364,7 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab)
  
  /*
   * The TLVs the driver does not parse (user common, scheduler command status,
@@ -226,7 +226,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * also gets the frames the firmware sends.
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -11071,7 +11071,9 @@ static int ath11k_mac_op_sta_state(struc
+@@ -11076,7 +11076,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	    new_state == IEEE80211_STA_NONE) {
  		/* debugfs reads arvif without a lock */
  		arsta->arvif = arvif;

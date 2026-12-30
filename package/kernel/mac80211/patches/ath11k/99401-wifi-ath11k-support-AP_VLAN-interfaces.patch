@@ -29,7 +29,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -164,6 +164,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -164,6 +164,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  
  		.interface_modes = BIT(NL80211_IFTYPE_STATION) |
  					BIT(NL80211_IFTYPE_AP) |
@@ -37,7 +37,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					BIT(NL80211_IFTYPE_MESH_POINT),
  		.supports_monitor = true,
  		.full_monitor_mode = false,
-@@ -252,6 +253,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -252,6 +253,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  
  		.interface_modes = BIT(NL80211_IFTYPE_STATION) |
  					BIT(NL80211_IFTYPE_AP) |
@@ -45,7 +45,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					BIT(NL80211_IFTYPE_MESH_POINT),
  		.supports_monitor = true,
  		.full_monitor_mode = false,
-@@ -431,6 +433,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -431,6 +433,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  
  		.interface_modes = BIT(NL80211_IFTYPE_STATION) |
  					BIT(NL80211_IFTYPE_AP) |
@@ -53,7 +53,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					BIT(NL80211_IFTYPE_MESH_POINT),
  		.supports_monitor = true,
  		.full_monitor_mode = true,
-@@ -785,6 +788,7 @@ static struct ath11k_hw_params ath11k_hw
+@@ -785,6 +788,7 @@ static struct ath11k_hw_params ath11k_hw_params[] = {
  		.htt_peer_map_v2 = true,
  		.interface_modes = BIT(NL80211_IFTYPE_STATION) |
  			BIT(NL80211_IFTYPE_AP) |
@@ -96,7 +96,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define HTT_INVALID_PEER_ID	0xffff
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -284,6 +284,46 @@ bool ath11k_dp_tx_idr_has_room(struct dp
+@@ -284,6 +284,46 @@ bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring, int n)
  	return data_race(tx_ring->num_free) >= n;
  }
  
@@ -143,7 +143,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  /*
   * A caller that passes @held_ring holds that TCL ring's lock with an access
   * open, and ends the access itself once it has queued its last frame; the frame
-@@ -308,6 +348,7 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -308,6 +348,7 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  	u32 ring_selector = 0;
  	u8 ring_map = 0;
  	bool tcl_ring_retry;
@@ -151,7 +151,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	bool more;
  
  	if (unlikely(test_bit_acquire(ATH11K_FLAG_CRASH_FLUSH, &ar->ab->dev_flags)))
-@@ -317,6 +358,8 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -317,6 +358,8 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		     !ieee80211_is_data(hdr->frame_control)))
  		return -EOPNOTSUPP;
  
@@ -210,7 +210,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  fail_remove_idr:
  	spin_lock_bh(&tx_ring->tx_idr_lock);
-@@ -1180,6 +1237,7 @@ static void ath11k_dp_tx_free_txbuf(stru
+@@ -1180,6 +1237,7 @@ static void ath11k_dp_tx_free_txbuf(struct ath11k_base *ab, u8 mac_id,
  
  	dma_unmap_single(ab->dev, skb_cb->paddr, skb_headlen(msdu),
  			 DMA_TO_DEVICE);
@@ -218,7 +218,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	__set_bit(mac_id * IEEE80211_NUM_ACS + skb_get_queue_mapping(msdu),
  		  push);
-@@ -1227,6 +1285,7 @@ void ath11k_dp_tx_free_pending(struct at
+@@ -1227,6 +1285,7 @@ void ath11k_dp_tx_free_pending(struct ath11k_base *ab)
  		skb_cb = ATH11K_SKB_CB(msdu);
  		dma_unmap_single(ab->dev, skb_cb->paddr, skb_headlen(msdu),
  				 DMA_TO_DEVICE);
@@ -226,7 +226,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ath11k_dp_tx_drop_queued(skb_cb->ar, msdu);
  	}
  
-@@ -1285,6 +1344,7 @@ ath11k_dp_tx_htt_tx_complete_buf(struct
+@@ -1285,6 +1344,7 @@ ath11k_dp_tx_htt_tx_complete_buf(struct ath11k_base *ab, u8 mac_id,
  
  	dma_unmap_single(ab->dev, skb_cb->paddr, skb_headlen(msdu),
  			 DMA_TO_DEVICE);
@@ -234,7 +234,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (!vif) {
  		ieee80211_free_txskb(ar->hw, msdu);
-@@ -1590,6 +1650,7 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -1590,6 +1650,7 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  
  	dma_unmap_single(ab->dev, skb_cb->paddr, skb_headlen(msdu),
  			 DMA_TO_DEVICE);
@@ -244,7 +244,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ath11k_dp_tx_drop_queued(ar, msdu);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6735,6 +6735,35 @@ static void ath11k_mac_tx_to_ethernet(st
+@@ -6740,6 +6740,35 @@ static void ath11k_mac_tx_to_ethernet(struct sk_buff *skb)
  	info->flags |= IEEE80211_TX_CTL_HW_80211_ENCAP;
  }
  
@@ -280,7 +280,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_mac_tx(struct ieee80211_hw *hw,
  			 struct ieee80211_tx_control *control,
  			 struct sk_buff *skb, int held_ring)
-@@ -6750,7 +6779,11 @@ static int ath11k_mac_tx(struct ieee8021
+@@ -6755,7 +6784,11 @@ static int ath11k_mac_tx(struct ieee80211_hw *hw,
  	bool is_prb_rsp;
  	int ret;
  

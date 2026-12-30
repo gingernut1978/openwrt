@@ -27,7 +27,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
 
 --- a/drivers/net/wireless/realtek/rtw89/mac80211.c
 +++ b/drivers/net/wireless/realtek/rtw89/mac80211.c
-@@ -755,6 +755,7 @@ static void rtw89_ops_link_info_changed(
+@@ -757,6 +757,7 @@ static void rtw89_ops_link_info_changed(struct ieee80211_hw *hw,
  	struct rtw89_dev *rtwdev = hw->priv;
  	struct rtw89_vif *rtwvif = vif_to_rtwvif(vif);
  	struct rtw89_vif_link *rtwvif_link;
@@ -35,7 +35,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  
  	lockdep_assert_wiphy(hw->wiphy);
  
-@@ -775,8 +776,14 @@ static void rtw89_ops_link_info_changed(
+@@ -777,8 +778,14 @@ static void rtw89_ops_link_info_changed(struct ieee80211_hw *hw,
  		WRITE_ONCE(rtwvif_link->sync_bcn_tsf, 0);
  	}
  
@@ -51,7 +51,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  
  	if (changed & BSS_CHANGED_ERP_SLOT)
  		rtw89_conf_tx(rtwdev, rtwvif_link);
-@@ -804,7 +811,6 @@ static int rtw89_ops_start_ap(struct iee
+@@ -806,7 +813,6 @@ static int rtw89_ops_start_ap(struct ieee80211_hw *hw,
  	struct rtw89_dev *rtwdev = hw->priv;
  	struct rtw89_vif *rtwvif = vif_to_rtwvif(vif);
  	struct rtw89_vif_link *rtwvif_link;
@@ -59,7 +59,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  	int ret = 0;
  
  	lockdep_assert_wiphy(hw->wiphy);
-@@ -817,10 +823,6 @@ static int rtw89_ops_start_ap(struct iee
+@@ -819,10 +825,6 @@ static int rtw89_ops_start_ap(struct ieee80211_hw *hw,
  		return -ENOLINK;
  	}
  
@@ -70,7 +70,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  	if (rtwdev->scanning)
  		rtw89_hw_scan_abort(rtwdev, rtwdev->scan_info.scanning_vif);
  
-@@ -856,17 +858,26 @@ static int rtw89_ops_start_ap(struct iee
+@@ -858,17 +860,26 @@ static int rtw89_ops_start_ap(struct ieee80211_hw *hw,
  		return ret;
  	}
  
@@ -98,7 +98,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  }
  
  static
-@@ -893,6 +904,8 @@ void rtw89_ops_stop_ap(struct ieee80211_
+@@ -895,6 +906,8 @@ void rtw89_ops_stop_ap(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  	rtw89_mac_stop_ap(rtwdev, rtwvif_link);
  	rtw89_chip_h2c_assoc_cmac_tbl(rtwdev, rtwvif_link, NULL);
  	rtw89_fw_h2c_join_info(rtwdev, rtwvif_link, NULL, true);
@@ -109,7 +109,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  static int rtw89_ops_set_tim(struct ieee80211_hw *hw, struct ieee80211_sta *sta,
 --- a/drivers/net/wireless/realtek/rtw89/regd.c
 +++ b/drivers/net/wireless/realtek/rtw89/regd.c
-@@ -1123,16 +1123,72 @@ static bool __rtw89_reg_6ghz_power_recal
+@@ -1120,16 +1120,72 @@ static bool __rtw89_reg_6ghz_power_recalc(struct rtw89_dev *rtwdev)
  	return true;
  }
  
@@ -182,7 +182,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  
  	if (index == RTW89_REGD_MAX_COUNTRY_NUM ||
  	    test_bit(index, regulatory->block_6ghz_vlp))
-@@ -1143,7 +1199,13 @@ static int rtw89_reg_6ghz_power_recalc(s
+@@ -1140,7 +1196,13 @@ static int rtw89_reg_6ghz_power_recalc(struct rtw89_dev *rtwdev,
  	bss_conf = rtw89_vif_rcu_dereference_link(rtwvif_link, true);
  
  	if (active) {
@@ -197,7 +197,7 @@ Link: https://patch.msgid.link/20261209152812.61713-4-pepe.schlehofer@gmail.com
  		case IEEE80211_REG_VLP_AP:
  			rtwvif_link->reg_6ghz_power = RTW89_REG_6GHZ_POWER_VLP;
  			break;
-@@ -1165,6 +1227,9 @@ static int rtw89_reg_6ghz_power_recalc(s
+@@ -1162,6 +1224,9 @@ static int rtw89_reg_6ghz_power_recalc(struct rtw89_dev *rtwdev,
  
  	rcu_read_unlock();
  

@@ -39,7 +39,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/ce.c
 +++ b/drivers/net/wireless/ath/ath11k/ce.c
-@@ -290,7 +290,8 @@ static int ath11k_ce_rx_buf_enqueue_pipe
+@@ -290,7 +290,8 @@ static int ath11k_ce_rx_buf_enqueue_pipe(struct ath11k_ce_pipe *pipe,
  
  	ath11k_hal_srng_access_begin(ab, srng);
  
@@ -49,7 +49,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ret = -ENOSPC;
  		goto exit;
  	}
-@@ -760,7 +761,8 @@ int ath11k_ce_send(struct ath11k_base *a
+@@ -760,7 +761,8 @@ int ath11k_ce_send(struct ath11k_base *ab, struct sk_buff *skb, u8 pipe_id,
  
  	ath11k_hal_srng_access_begin(ab, srng);
  
@@ -61,7 +61,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		goto err_unlock;
 --- a/drivers/net/wireless/ath/ath11k/hal.c
 +++ b/drivers/net/wireless/ath/ath11k/hal.c
-@@ -704,6 +704,19 @@ int ath11k_hal_srng_dst_num_free(struct
+@@ -704,6 +704,19 @@ int ath11k_hal_srng_dst_num_free(struct ath11k_base *ab, struct hal_srng *srng,
  		return (srng->ring_size - tp + hp) / srng->entry_size;
  }
  
@@ -81,7 +81,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  /* Returns number of available entries in src ring */
  int ath11k_hal_srng_src_num_free(struct ath11k_base *ab, struct hal_srng *srng,
  				 bool sync_hw_ptr)
-@@ -715,8 +728,7 @@ int ath11k_hal_srng_src_num_free(struct
+@@ -715,8 +728,7 @@ int ath11k_hal_srng_src_num_free(struct ath11k_base *ab, struct hal_srng *srng,
  	hp = srng->u.src_ring.hp;
  
  	if (sync_hw_ptr) {
@@ -91,7 +91,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	} else {
  		tp = srng->u.src_ring.cached_tp;
  	}
-@@ -743,7 +755,8 @@ u32 *ath11k_hal_srng_src_get_next_entry(
+@@ -743,7 +755,8 @@ u32 *ath11k_hal_srng_src_get_next_entry(struct ath11k_base *ab,
  	 */
  	next_hp = (srng->u.src_ring.hp + srng->entry_size) % srng->ring_size;
  
@@ -101,7 +101,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return NULL;
  
  	desc = srng->ring_base_vaddr + srng->u.src_ring.hp;
-@@ -771,7 +784,8 @@ u32 *ath11k_hal_srng_src_reap_next(struc
+@@ -771,7 +784,8 @@ u32 *ath11k_hal_srng_src_reap_next(struct ath11k_base *ab,
  	next_reap_hp = (srng->u.src_ring.reap_hp + srng->entry_size) %
  		       srng->ring_size;
  
@@ -111,7 +111,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return NULL;
  
  	desc = srng->ring_base_vaddr + next_reap_hp;
-@@ -805,7 +819,8 @@ u32 *ath11k_hal_srng_src_next_peek(struc
+@@ -805,7 +819,8 @@ u32 *ath11k_hal_srng_src_next_peek(struct ath11k_base *ab, struct hal_srng *srng
  
  	next_hp = (srng->u.src_ring.hp + srng->entry_size) % srng->ring_size;
  
@@ -121,7 +121,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return srng->ring_base_vaddr + next_hp;
  
  	return NULL;
-@@ -813,10 +828,14 @@ u32 *ath11k_hal_srng_src_next_peek(struc
+@@ -813,10 +828,14 @@ u32 *ath11k_hal_srng_src_next_peek(struct ath11k_base *ab, struct hal_srng *srng
  
  u32 *ath11k_hal_srng_src_peek(struct ath11k_base *ab, struct hal_srng *srng)
  {
@@ -138,7 +138,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return NULL;
  
  	return srng->ring_base_vaddr + srng->u.src_ring.hp;
-@@ -828,10 +847,11 @@ void ath11k_hal_srng_access_begin(struct
+@@ -828,10 +847,11 @@ void ath11k_hal_srng_access_begin(struct ath11k_base *ab, struct hal_srng *srng)
  
  	lockdep_assert_held(&srng->lock);
  
@@ -154,7 +154,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		hp = READ_ONCE(*srng->u.dst_ring.hp_addr);
  
  		if (hp != srng->u.dst_ring.cached_hp) {
-@@ -860,15 +880,12 @@ void ath11k_hal_srng_access_end(struct a
+@@ -860,15 +880,12 @@ void ath11k_hal_srng_access_end(struct ath11k_base *ab, struct hal_srng *srng)
  		 * hence written to a shared memory location that is read by FW
  		 */
  		if (srng->ring_dir == HAL_SRNG_DIR_SRC) {
@@ -170,7 +170,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			/* Make sure descriptor is read before updating the
  			 * tail pointer.
  			 */
-@@ -877,8 +894,6 @@ void ath11k_hal_srng_access_end(struct a
+@@ -877,8 +894,6 @@ void ath11k_hal_srng_access_end(struct ath11k_base *ab, struct hal_srng *srng)
  		}
  	} else {
  		if (srng->ring_dir == HAL_SRNG_DIR_SRC) {
@@ -179,7 +179,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			/* Assume implementation use an MMIO write accessor
  			 * which has the required wmb() so that the descriptor
  			 * is written before the updating the head pointer.
-@@ -888,7 +903,6 @@ void ath11k_hal_srng_access_end(struct a
+@@ -888,7 +903,6 @@ void ath11k_hal_srng_access_end(struct ath11k_base *ab, struct hal_srng *srng)
  					   (unsigned long)ab->mem,
  					   srng->u.src_ring.hp);
  		} else {
@@ -187,7 +187,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			/* Make sure descriptor is read before updating the
  			 * tail pointer.
  			 */
-@@ -1439,19 +1453,17 @@ void ath11k_hal_dump_srng_stats(struct a
+@@ -1439,19 +1453,17 @@ void ath11k_hal_dump_srng_stats(struct ath11k_base *ab)
  
  		if (srng->ring_dir == HAL_SRNG_DIR_SRC)
  			ath11k_err(ab,
@@ -233,7 +233,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  };
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10561,6 +10561,9 @@ again:
+@@ -10566,6 +10566,9 @@ again:
  	spin_lock_bh(&tcl_ring->lock);
  	ath11k_hal_srng_access_begin(ar->ab, tcl_ring);
  	num_free = ath11k_hal_srng_src_num_free(ar->ab, tcl_ring, false);

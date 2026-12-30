@@ -46,7 +46,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <kunit/visibility.h>
  #include <net/mac80211.h>
  #include <net/ieee80211_radiotap.h>
-@@ -5130,7 +5131,7 @@ static struct ieee80211_sta_rx_stats *
+@@ -5169,7 +5170,7 @@ static struct ieee80211_sta_rx_stats *
  ieee80211_fast_rx_stats_update(struct ieee80211_fast_rx *fast_rx,
  			       struct link_sta_info *link_sta,
  			       struct ieee80211_rx_status *status,
@@ -55,7 +55,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	struct ieee80211_sta_rx_stats *stats;
  
-@@ -5167,8 +5168,8 @@ ieee80211_fast_rx_stats_update(struct ie
+@@ -5206,8 +5207,8 @@ ieee80211_fast_rx_stats_update(struct ieee80211_fast_rx *fast_rx,
  	stats->last_rx = jiffies;
  	stats->last_rate = sta_stats_encode_rate(status);
  
@@ -66,7 +66,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	u64_stats_update_begin(&stats->syncp);
  	u64_stats_add(&stats->bytes, orig_len);
-@@ -5177,6 +5178,33 @@ ieee80211_fast_rx_stats_update(struct ie
+@@ -5216,6 +5217,33 @@ ieee80211_fast_rx_stats_update(struct ieee80211_fast_rx *fast_rx,
  	return stats;
  }
  
@@ -100,17 +100,16 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ieee80211_rx_8023(struct ieee80211_rx_data *rx,
  			      struct ieee80211_fast_rx *fast_rx,
  			      int orig_len)
-@@ -5189,6 +5217,8 @@ static void ieee80211_rx_8023(struct iee
+@@ -5227,18 +5255,25 @@ static void ieee80211_rx_8023(struct ieee80211_rx_data *rx,
  	struct ethhdr *ehdr = (struct ethhdr *)skb->data;
  	void *sa = skb->data + ETH_ALEN;
  	void *da = skb->data;
 +	struct pcpu_sw_netstats *tstats;
 +	unsigned int segs, extra;
  
- 	if (rx->link_id >= 0) {
- 		link_sta = rcu_dereference(sta->link[rx->link_id]);
-@@ -5200,12 +5230,17 @@ static void ieee80211_rx_8023(struct iee
- 		link_sta = &sta->deflink;
+ 	if (WARN_ON_ONCE(!link_sta)) {
+ 		dev_kfree_skb(rx->skb);
+ 		return;
  	}
  
 +	segs = ieee80211_rx_8023_segs(skb, &extra);
@@ -129,7 +128,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	/* The seqno index has the same property as needed
  	 * for the rx_msdu field, i.e. it is IEEE80211_NUM_TIDS
-@@ -5213,7 +5248,7 @@ static void ieee80211_rx_8023(struct iee
+@@ -5246,7 +5281,7 @@ static void ieee80211_rx_8023(struct ieee80211_rx_data *rx,
  	 * frame, so count MSDUs.
  	 */
  	u64_stats_update_begin(&stats->syncp);
@@ -138,7 +137,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u64_stats_update_end(&stats->syncp);
  
  	if (status->no_flow_learn)
-@@ -5238,9 +5273,21 @@ static void ieee80211_rx_8023(struct iee
+@@ -5271,9 +5306,21 @@ static void ieee80211_rx_8023(struct ieee80211_rx_data *rx,
  			 * reclassifying the frame (see cfg80211_classify8021d).
  			 */
  			xmit_skb->priority += 256;
@@ -162,7 +161,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			dev_queue_xmit(xmit_skb);
  		}
  
-@@ -5358,7 +5405,7 @@ static bool ieee80211_invoke_fast_rx(str
+@@ -5391,7 +5438,7 @@ static bool ieee80211_invoke_fast_rx(struct ieee80211_rx_data *rx,
  
  	if (status->rx_flags & IEEE80211_RX_AMSDU) {
  		ieee80211_fast_rx_stats_update(fast_rx, rx->link_sta, status,

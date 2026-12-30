@@ -50,7 +50,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  struct ath11k_skb_rxcb {
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -251,7 +251,7 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(
+@@ -251,7 +251,7 @@ struct sk_buff *ath11k_dp_tx_buf_put_id(struct ath11k_base *ab,
  		ath11k_dp_tx_tso_unmap(ab->dev, map);
  		tx_ring->ext_free[tx_ring->ext_num_free++] = id;
  
@@ -59,7 +59,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			*more = true;
  			return NULL;
  		}
-@@ -769,9 +769,9 @@ static int ath11k_dp_tx_fraglist_tso(str
+@@ -769,9 +769,9 @@ static int ath11k_dp_tx_fraglist_tso(struct sk_buff *skb)
   * descriptor for each of its segments, which also gives the segment's IP
   * length, IP ID, TCP sequence number and flags for the TCL to write into the
   * headers, and the payload goes on in the skbs of its frag_list, if it has
@@ -72,7 +72,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   *
   * Returns -EAGAIN for one the TCL cannot take whole, with the frame as it
   * came or, for a frame list, converted into the equal TCP batch, which
-@@ -968,7 +968,12 @@ static int ath11k_dp_tx_ext(struct ath11
+@@ -968,7 +968,12 @@ static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
  	skb_cb->ar = ar;
  	skb_cb->tso_try = 0;
  	skb_cb->tso_bad = 0;

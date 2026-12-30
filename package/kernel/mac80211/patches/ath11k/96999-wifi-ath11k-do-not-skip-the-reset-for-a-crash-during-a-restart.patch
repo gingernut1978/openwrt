@@ -81,7 +81,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2628,6 +2628,7 @@ void ath11k_core_restart_reconfiguring(s
+@@ -2630,6 +2630,7 @@ void ath11k_core_restart_reconfiguring(struct ath11k_base *ab)
  				   i);
  	}
  }
@@ -89,10 +89,11 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  
  /**
   * ath11k_core_recovery_start() - note that the firmware is back for a recovery
-@@ -2990,6 +2991,26 @@ static void ath11k_core_reset_fail(struc
+@@ -2991,6 +2992,26 @@ static void ath11k_core_reset_fail(struct ath11k_base *ab)
+ 	ath11k_core_reset_done(ab, false);
  }
  
- /**
++/**
 + * ath11k_core_reset_fw_down() - end a reset whose firmware went down
 + * @ab: device
 + *
@@ -112,11 +113,10 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
 +	spin_unlock_bh(&ab->base_lock);
 +}
 +
-+/**
+ /**
   * ath11k_core_reset_radio_done() - report a radio to the reset that counted it
   * @ar: radio
-  *
-@@ -3120,7 +3141,21 @@ static void ath11k_core_reset(struct wor
+@@ -3122,7 +3143,21 @@ static void ath11k_core_reset(struct work_struct *work)
  	reset_count = atomic_inc_return(&ab->reset_count);
  	spin_unlock_bh(&ab->base_lock);
  
@@ -139,7 +139,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  		/* Sometimes it happened another reset worker before the previous one
  		 * completed, then the second reset worker will destroy the previous one,
  		 * thus below is to avoid that.
-@@ -3130,8 +3165,13 @@ static void ath11k_core_reset(struct wor
+@@ -3132,8 +3167,13 @@ static void ath11k_core_reset(struct work_struct *work)
  		time_left = wait_for_completion_timeout(&ab->reset_complete,
  							ATH11K_RESET_TIMEOUT_HZ);
  
@@ -155,7 +155,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  			ath11k_dbg(ab, ATH11K_DBG_BOOT, "to skip reset\n");
  			atomic_dec(&ab->reset_count);
  			return;
-@@ -3158,15 +3198,22 @@ static void ath11k_core_reset(struct wor
+@@ -3160,15 +3200,22 @@ static void ath11k_core_reset(struct work_struct *work)
  	ab->is_reset = true;
  	atomic_set(&ab->reset_radios, 0);
  	reinit_completion(&ab->recovery_start);
@@ -182,7 +182,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  	if (radios) {
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -1338,6 +1338,7 @@ int ath11k_core_check_dt(struct ath11k_b
+@@ -1339,6 +1339,7 @@ int ath11k_core_check_dt(struct ath11k_base *ath11k);
  int ath11k_core_check_smbios(struct ath11k_base *ab);
  void ath11k_core_halt(struct ath11k *ar);
  void ath11k_core_restart_reconfiguring(struct ath11k_base *ab);
@@ -192,7 +192,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  bool ath11k_core_fw_recovered(struct ath11k_base *ab, u32 *down, bool *back);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6694,7 +6694,10 @@ static void ath11k_mac_wait_reconfigure(
+@@ -6699,7 +6699,10 @@ static void ath11k_mac_wait_reconfigure(struct ath11k_base *ab)
   * whose restart was superseded by a crash is restarted while the firmware is
   * still down. Wait for the recovery of the last firmware stop before this
   * restart talks to the firmware, and set @down to the count of stops it
@@ -204,7 +204,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
   */
  static bool ath11k_mac_wait_fw_recovery(struct ath11k *ar, u32 *down)
  {
-@@ -6702,9 +6705,8 @@ static bool ath11k_mac_wait_fw_recovery(
+@@ -6707,9 +6710,8 @@ static bool ath11k_mac_wait_fw_recovery(struct ath11k *ar, u32 *down)
  	enum ath11k_state state = READ_ONCE(ar->state);
  	bool back;
  
@@ -216,7 +216,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  		*down = ath11k_core_fw_down_count(ab);
  		return true;
  	}
-@@ -6714,6 +6716,9 @@ static bool ath11k_mac_wait_fw_recovery(
+@@ -6719,6 +6721,9 @@ static bool ath11k_mac_wait_fw_recovery(struct ath11k *ar, u32 *down)
  				ATH11K_RECONFIGURE_TIMEOUT_HZ))
  		return false;
  
@@ -226,7 +226,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  	return back;
  }
  
-@@ -6768,8 +6773,6 @@ static int ath11k_mac_op_start(struct ie
+@@ -6773,8 +6778,6 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  		spin_unlock_bh(&ar->data_lock);
  		restarting = true;
  
@@ -235,7 +235,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  		/*
  		 * A crash after the wait that found the radio RESTARTING has
  		 * not requested a restart for it.
-@@ -9501,6 +9504,7 @@ ath11k_mac_op_reconfig_complete(struct i
+@@ -9506,6 +9509,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				enum ieee80211_reconfig_type reconfig_type)
  {
  	struct ath11k *ar = hw->priv;
@@ -243,7 +243,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  	struct ath11k_vif *arvif;
  	bool recovered;
  
-@@ -9522,6 +9526,18 @@ ath11k_mac_op_reconfig_complete(struct i
+@@ -9527,6 +9531,18 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  					ATH11K_STATE_RESTARTING;
  	spin_unlock_bh(&ar->data_lock);
  
@@ -262,7 +262,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  	if (recovered) {
  		ath11k_warn(ar->ab, "pdev %d successfully recovered\n",
  			    ar->pdev->pdev_id);
-@@ -9540,6 +9556,7 @@ ath11k_mac_op_reconfig_complete(struct i
+@@ -9545,6 +9561,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  		}
  	}
  
@@ -272,7 +272,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  
 --- a/drivers/net/wireless/ath/ath11k/mhi.c
 +++ b/drivers/net/wireless/ath/ath11k/mhi.c
-@@ -312,9 +312,16 @@ static void ath11k_mhi_op_status_cb(stru
+@@ -312,9 +312,16 @@ static void ath11k_mhi_op_status_cb(struct mhi_controller *mhi_cntrl,
  			break;
  		}
  
@@ -292,7 +292,7 @@ v2: request the restart before CRASH_FLUSH, wait outside conf_mutex,
  		break;
 --- a/drivers/net/wireless/ath/ath11k/qmi.c
 +++ b/drivers/net/wireless/ath/ath11k/qmi.c
-@@ -3402,6 +3402,12 @@ static void ath11k_qmi_driver_event_work
+@@ -3402,6 +3402,12 @@ static void ath11k_qmi_driver_event_work(struct work_struct *work)
  				set_bit(ATH11K_FLAG_QMI_FAIL, &ab->dev_flags);
  			break;
  		case ATH11K_QMI_EVENT_SERVER_EXIT:

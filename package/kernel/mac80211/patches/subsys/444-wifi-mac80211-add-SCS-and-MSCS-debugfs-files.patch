@@ -29,7 +29,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #include "ieee80211_i.h"
  #include "debugfs.h"
  #include "debugfs_sta.h"
-@@ -133,6 +134,243 @@ static ssize_t sta_last_seq_ctrl_read(st
+@@ -133,6 +134,243 @@ static ssize_t sta_last_seq_ctrl_read(struct file *file, char __user *userbuf,
  }
  STA_OPS(last_seq_ctrl);
  
@@ -273,7 +273,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #define AQM_TXQ_ENTRY_LEN 130
  
  static ssize_t sta_aqm_read(struct file *file, char __user *userbuf,
-@@ -1255,6 +1493,8 @@ void ieee80211_sta_debugfs_add(struct st
+@@ -1255,6 +1493,8 @@ void ieee80211_sta_debugfs_add(struct sta_info *sta)
  	sta->debugfs_dir = debugfs_create_dir(mac, stations_dir);
  
  	DEBUGFS_ADD(flags);

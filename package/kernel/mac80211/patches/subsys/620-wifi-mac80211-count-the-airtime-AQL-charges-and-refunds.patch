@@ -31,7 +31,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/net/mac80211/debugfs.c
 +++ b/net/mac80211/debugfs.c
-@@ -225,6 +225,35 @@ static ssize_t aql_pending_read(struct f
+@@ -212,6 +212,35 @@ static ssize_t aql_pending_read(struct file *file,
  				       buf, len);
  }
  
@@ -49,7 +49,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +	s64 r = atomic64_read(&local->aql_audit_refunded);
 +	s64 k = atomic64_read(&local->aql_audit_clamped);
 +	int pend = atomic_read(&local->aql_total_pending_airtime) +
-+		   atomic_read(&local->aql_bc_pending_airtime);
++		   atomic_read(&local->aql_mc_pending_airtime);
 +	int len;
 +
 +	len = scnprintf(buf, sizeof(buf),
@@ -67,7 +67,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static const struct file_operations aql_pending_ops = {
  	.read = aql_pending_read,
  	.open = simple_open,
-@@ -702,6 +731,7 @@ void debugfs_hw_add(struct ieee80211_loc
+@@ -690,6 +719,7 @@ void debugfs_hw_add(struct ieee80211_local *local)
  	DEBUGFS_ADD_MODE(force_tx_status, 0600);
  	DEBUGFS_ADD_MODE(aql_enable, 0600);
  	DEBUGFS_ADD(aql_pending);
@@ -77,7 +77,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	DEBUGFS_ADD_MODE(airtime_flags, 0600);
 --- a/net/mac80211/debugfs_sta.c
 +++ b/net/mac80211/debugfs_sta.c
-@@ -467,6 +467,34 @@ static ssize_t sta_aql_read(struct file
+@@ -467,6 +467,34 @@ static ssize_t sta_aql_read(struct file *file, char __user *userbuf,
  	return rv;
  }
  
@@ -112,7 +112,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static ssize_t sta_aql_write(struct file *file, const char __user *userbuf,
  				 size_t count, loff_t *ppos)
  {
-@@ -1464,8 +1492,10 @@ void ieee80211_sta_debugfs_add(struct st
+@@ -1464,8 +1492,10 @@ void ieee80211_sta_debugfs_add(struct sta_info *sta)
  	DEBUGFS_ADD(airtime);
  
  	if (wiphy_ext_feature_isset(local->hw.wiphy,
@@ -126,9 +126,9 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			   &sta->driver_buffered_tids);
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1687,6 +1687,12 @@ struct ieee80211_local {
+@@ -1722,6 +1722,12 @@ struct ieee80211_local {
  	atomic_t aql_total_pending_airtime;
- 	atomic_t aql_bc_pending_airtime;
+ 	atomic_t aql_mc_pending_airtime;
  	atomic_t aql_ac_pending_airtime[IEEE80211_NUM_ACS];
 +	/* All AQL charges and refunds, with and without a station and for
 +	 * group-addressed frames, for the aql_audit debugfs file
@@ -141,21 +141,21 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -2597,21 +2597,29 @@ void ieee80211_sta_update_pending_airtim
+@@ -2597,21 +2597,29 @@ void ieee80211_sta_update_pending_airtime(struct ieee80211_local *local,
  	if (mcast) {
  		if (!tx_completed) {
- 			atomic_add(tx_airtime, &local->aql_bc_pending_airtime);
+ 			atomic_add(tx_airtime, &local->aql_mc_pending_airtime);
 +			atomic64_add(tx_airtime, &local->aql_audit_charged);
  			return;
  		}
  
 +		atomic64_add(tx_airtime, &local->aql_audit_refunded);
  		tx_pending = atomic_sub_return(tx_airtime,
- 					       &local->aql_bc_pending_airtime);
+ 					       &local->aql_mc_pending_airtime);
 -		if (tx_pending < 0)
 +		if (tx_pending < 0) {
 +			atomic64_add(-tx_pending, &local->aql_audit_clamped);
- 			atomic_cmpxchg(&local->aql_bc_pending_airtime,
+ 			atomic_cmpxchg(&local->aql_mc_pending_airtime,
  				       tx_pending, 0);
 +		}
  		return;
@@ -173,7 +173,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  		atomic_add(tx_airtime, &local->aql_total_pending_airtime);
  		atomic_add(tx_airtime, &local->aql_ac_pending_airtime[ac]);
-@@ -2621,18 +2629,25 @@ void ieee80211_sta_update_pending_airtim
+@@ -2621,18 +2629,25 @@ void ieee80211_sta_update_pending_airtime(struct ieee80211_local *local,
  	if (sta) {
  		tx_pending = atomic_sub_return(tx_airtime,
  					       &sta->airtime[ac].aql_tx_pending);

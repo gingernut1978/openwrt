@@ -32,7 +32,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/net/mac80211/airtime.c
 +++ b/net/mac80211/airtime.c
-@@ -620,15 +620,34 @@ u32 ieee80211_calc_rx_airtime(struct iee
+@@ -622,15 +622,34 @@ u32 ieee80211_calc_rx_airtime(struct ieee80211_hw *hw,
  }
  EXPORT_SYMBOL_GPL(ieee80211_calc_rx_airtime);
  
@@ -72,7 +72,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	/*
  	 * ieee80211_get_rate_duration() only handles these widths. Drivers
-@@ -676,13 +695,20 @@ static bool ieee80211_fill_rate_info(str
+@@ -678,13 +697,20 @@ static bool ieee80211_fill_rate_info(struct ieee80211_hw *hw,
  	if (stat->encoding != RX_ENC_LEGACY)
  		return true;
  
@@ -98,7 +98,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	return false;
-@@ -725,6 +751,9 @@ static int ieee80211_fill_rx_status(stru
+@@ -727,6 +753,9 @@ static int ieee80211_fill_rx_status(struct ieee80211_rx_status *stat,
  	} else if (rate->flags & IEEE80211_TX_RC_MCS) {
  		stat->encoding = RX_ENC_HT;
  	} else {
@@ -108,7 +108,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		stat->encoding = RX_ENC_LEGACY;
  	}
  
-@@ -825,11 +854,12 @@ u32 ieee80211_calc_expected_tx_airtime(s
+@@ -827,11 +856,12 @@ u32 ieee80211_calc_expected_tx_airtime(struct ieee80211_hw *hw,
  	int rateidx;
  	bool cck, short_pream;
  	u32 basic_rates;

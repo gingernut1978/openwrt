@@ -34,7 +34,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
 
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
-@@ -876,7 +876,8 @@ void ath11k_dp_pdev_free(struct ath11k_b
+@@ -876,7 +876,8 @@ void ath11k_dp_pdev_free(struct ath11k_base *ab)
  	struct ath11k *ar;
  	int i;
  
@@ -44,7 +44,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  
  	for (i = 0; i < ab->num_radios; i++) {
  		ar = ab->pdevs[i].ar;
-@@ -916,6 +917,9 @@ int ath11k_dp_pdev_alloc(struct ath11k_b
+@@ -916,6 +917,9 @@ int ath11k_dp_pdev_alloc(struct ath11k_base *ab)
  	int ret;
  	int i;
  
@@ -56,7 +56,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  		ar = ab->pdevs[i].ar;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -306,7 +306,7 @@ static u8 *ath11k_dp_rxdesc_mpdu_start_a
+@@ -306,7 +306,7 @@ static u8 *ath11k_dp_rxdesc_mpdu_start_addr2(struct ath11k_base *ab,
  	return ab->hw_params.hw_ops->rx_desc_mpdu_start_addr2(desc);
  }
  
@@ -65,7 +65,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  {
  	struct ath11k_base *ab = timer_container_of(ab, t, mon_reap_timer);
  	int i;
-@@ -632,14 +632,9 @@ static int ath11k_dp_rx_pdev_srng_alloc(
+@@ -632,14 +632,9 @@ static int ath11k_dp_rx_pdev_srng_alloc(struct ath11k *ar)
  	/* if rxdma1_enable is false, then it doesn't need
  	 * to setup rxdam_mon_buf_ring, rxdma_mon_dst_ring
  	 * and rxdma_mon_desc_ring.
@@ -81,7 +81,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  
  	ret = ath11k_dp_srng_setup(ar->ab,
  				   &dp->rxdma_mon_buf_ring.refill_buf_ring,
-@@ -5982,8 +5977,9 @@ int ath11k_dp_rx_pdev_mon_detach(struct
+@@ -5982,8 +5977,9 @@ int ath11k_dp_rx_pdev_mon_detach(struct ath11k *ar)
  int ath11k_dp_rx_pktlog_start(struct ath11k_base *ab)
  {
  	/* start reap timer */
@@ -93,7 +93,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  
  	return 0;
  }
-@@ -5992,7 +5988,7 @@ int ath11k_dp_rx_pktlog_stop(struct ath1
+@@ -5992,7 +5988,7 @@ int ath11k_dp_rx_pktlog_stop(struct ath11k_base *ab, bool stop_timer)
  {
  	int ret;
  
@@ -104,7 +104,7 @@ Signed-off-by: Gaole Zhang <gaole.zhang@oss.qualcomm.com>
  	/* reap all the monitor related rings */
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.h
-@@ -65,6 +65,7 @@ int ath11k_dp_rx_pdev_alloc(struct ath11
+@@ -65,6 +65,7 @@ int ath11k_dp_rx_pdev_alloc(struct ath11k_base *ab, int pdev_idx);
  void ath11k_dp_rx_pdev_free(struct ath11k_base *ab, int pdev_idx);
  void ath11k_dp_reo_cmd_list_cleanup(struct ath11k_base *ab);
  void ath11k_dp_process_reo_status(struct ath11k_base *ab);

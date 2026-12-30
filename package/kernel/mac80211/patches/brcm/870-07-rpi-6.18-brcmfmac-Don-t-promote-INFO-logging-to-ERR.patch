@@ -16,7 +16,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/debug.h
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/debug.h
-@@ -68,7 +68,12 @@ void __brcmf_err(struct brcmf_bus *bus,
+@@ -68,7 +68,12 @@ void __brcmf_err(struct brcmf_bus *bus, const char *func, const char *fmt, ...);
  #if defined(DEBUG) || defined(CPTCFG_BRCM_TRACING)
  
  /* For debug/tracing purposes treat info messages as errors */

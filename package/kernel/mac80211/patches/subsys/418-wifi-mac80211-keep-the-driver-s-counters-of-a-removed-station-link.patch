@@ -26,7 +26,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -364,31 +364,57 @@ static void sta_link_free_rcu(struct rcu
+@@ -364,31 +364,57 @@ static void sta_link_free_rcu(struct rcu_head *head)
  	kfree(alloc);
  }
  
@@ -91,7 +91,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	sta->rem_link_stats.rx_dropped_misc += link_sta->rx_stats.dropped;
  
  	thr = sta_get_expected_throughput(sta);
-@@ -421,7 +447,7 @@ static void sta_accumulate_removed_link_
+@@ -421,7 +447,7 @@ static void sta_accumulate_removed_link_stats(struct sta_info *sta, int link_id)
  }
  
  static void sta_remove_link(struct sta_info *sta, unsigned int link_id,
@@ -100,7 +100,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct sta_link_alloc *alloc = NULL;
  	struct link_sta_info *link_sta;
-@@ -444,7 +470,7 @@ static void sta_remove_link(struct sta_i
+@@ -444,7 +470,7 @@ static void sta_remove_link(struct sta_info *sta, unsigned int link_id,
  	sta->sta.valid_links &= ~BIT(link_id);
  
  	/* store removed link info for accumulated stats consistency */
@@ -109,7 +109,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	RCU_INIT_POINTER(sta->link[link_id], NULL);
  	RCU_INIT_POINTER(sta->sta.link[link_id], NULL);
-@@ -476,7 +502,7 @@ void sta_info_free(struct ieee80211_loca
+@@ -476,7 +502,7 @@ void sta_info_free(struct ieee80211_local *local, struct sta_info *sta)
  		if (!link_sta)
  			continue;
  
@@ -118,7 +118,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	/*
-@@ -3444,7 +3470,7 @@ void ieee80211_sta_free_link(struct sta_
+@@ -3475,7 +3501,7 @@ void ieee80211_sta_free_link(struct sta_info *sta, unsigned int link_id)
  
  	WARN_ON(!test_sta_flag(sta, WLAN_STA_INSERTED));
  
@@ -127,7 +127,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  int ieee80211_sta_activate_link(struct sta_info *sta, unsigned int link_id)
-@@ -3485,7 +3511,7 @@ int ieee80211_sta_activate_link(struct s
+@@ -3516,7 +3542,7 @@ int ieee80211_sta_activate_link(struct sta_info *sta, unsigned int link_id)
  				   old_links, new_links);
  	if (ret) {
  		sta->sta.valid_links = old_links;
@@ -136,7 +136,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return ret;
  	}
  
-@@ -3495,20 +3521,60 @@ hash:
+@@ -3526,20 +3552,61 @@ hash:
  	return 0;
  }
  
@@ -162,7 +162,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	if (!link_sinfo)
 +		return NULL;
 +
-+	drv_link_sta_statistics(local, sta->sdata, link_sta->pub, link_sinfo);
++	drv_link_sta_statistics(local, sta->sdata, link_sta->pub, link_sinfo,
++				true);
 +
 +	return link_sinfo;
 +}

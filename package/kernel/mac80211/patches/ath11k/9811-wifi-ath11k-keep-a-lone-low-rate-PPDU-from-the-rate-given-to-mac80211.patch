@@ -54,7 +54,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 tx_retries;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1519,7 +1519,7 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1519,7 +1519,7 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  	if (tx_duration)
  		ieee80211_sta_register_airtime(sta, airtime_tid, tx_duration, 0);
  
@@ -65,7 +65,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	 * So skip peer stats update for mgmt packets.
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -692,7 +692,7 @@ void ath11k_dp_tx_update_txcompl(struct
+@@ -692,7 +692,7 @@ void ath11k_dp_tx_update_txcompl(struct ath11k *ar, struct hal_tx_status *ts)
  	 * mac80211, which estimates airtime from it.
  	 */
  	if (ab->hw_params.single_pdev_only)
@@ -76,7 +76,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ath11k_debugfs_sta_add_tx_stats(arsta, peer_stats, rate_idx);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6735,6 +6735,43 @@ static bool ath11k_mac_wait_fw_recovery(
+@@ -6740,6 +6740,43 @@ static bool ath11k_mac_wait_fw_recovery(struct ath11k *ar, u32 *down)
  	return back;
  }
  
@@ -130,7 +130,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  struct ath11k_generic_iter {
  	struct ath11k *ar;
-@@ -161,6 +162,7 @@ struct ath11k *ath11k_mac_get_ar_by_vdev
+@@ -161,6 +162,7 @@ struct ath11k *ath11k_mac_get_ar_by_vdev_id(struct ath11k_base *ab, u32 vdev_id)
  struct ath11k *ath11k_mac_get_ar_by_pdev_id(struct ath11k_base *ab, u32 pdev_id);
  
  void ath11k_mac_drain_tx(struct ath11k *ar);

@@ -48,7 +48,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  };
 --- a/drivers/net/wireless/ath/ath9k/recv.c
 +++ b/drivers/net/wireless/ath/ath9k/recv.c
-@@ -107,6 +107,71 @@ static void ath_opmode_init(struct ath_s
+@@ -107,6 +107,71 @@ static void ath_opmode_init(struct ath_softc *sc)
  	ath9k_hw_setmcastfilter(ah, mfilt[0], mfilt[1]);
  }
  
@@ -120,7 +120,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  static bool ath_rx_edma_buf_link(struct ath_softc *sc,
  				 enum ath9k_rx_qtype qtype)
  {
-@@ -170,8 +235,6 @@ static void ath_rx_remove_buffer(struct
+@@ -170,8 +235,6 @@ static void ath_rx_remove_buffer(struct ath_softc *sc,
  
  static void ath_rx_edma_cleanup(struct ath_softc *sc)
  {
@@ -129,7 +129,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  	struct ath_rxbuf *bf;
  
  	ath_rx_remove_buffer(sc, ATH9K_RX_QUEUE_LP);
-@@ -179,9 +242,6 @@ static void ath_rx_edma_cleanup(struct a
+@@ -179,9 +242,6 @@ static void ath_rx_edma_cleanup(struct ath_softc *sc)
  
  	list_for_each_entry(bf, &sc->rx.rxbuf, list) {
  		if (bf->bf_mpdu) {
@@ -139,7 +139,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  			dev_kfree_skb_any(bf->bf_mpdu);
  			bf->bf_buf_addr = 0;
  			bf->bf_mpdu = NULL;
-@@ -218,7 +278,7 @@ static int ath_rx_edma_init(struct ath_s
+@@ -218,7 +278,7 @@ static int ath_rx_edma_init(struct ath_softc *sc, int nbufs)
  	INIT_LIST_HEAD(&sc->rx.rxbuf);
  
  	for (i = 0; i < nbufs; i++, bf++) {
@@ -148,7 +148,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		if (!skb) {
  			error = -ENOMEM;
  			goto rx_init_fail;
-@@ -227,19 +287,9 @@ static int ath_rx_edma_init(struct ath_s
+@@ -227,19 +287,9 @@ static int ath_rx_edma_init(struct ath_softc *sc, int nbufs)
  		memset(skb->data, 0, common->rx_bufsize);
  		bf->bf_mpdu = skb;
  
@@ -171,7 +171,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  		list_add_tail(&bf->list, &sc->rx.rxbuf);
  	}
-@@ -278,8 +328,18 @@ int ath_rx_init(struct ath_softc *sc, in
+@@ -278,8 +328,18 @@ int ath_rx_init(struct ath_softc *sc, int nbufs)
  	common->rx_bufsize = IEEE80211_MAX_MPDU_LEN / 2 +
  			     sc->sc_ah->caps.rx_status_len;
  
@@ -192,7 +192,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  	ath_dbg(common, CONFIG, "cachelsz %u rxbufsize %u\n",
  		common->cachelsz, common->rx_bufsize);
-@@ -296,27 +356,16 @@ int ath_rx_init(struct ath_softc *sc, in
+@@ -296,27 +356,16 @@ int ath_rx_init(struct ath_softc *sc, int nbufs)
  	}
  
  	list_for_each_entry(bf, &sc->rx.rxbuf, list) {
@@ -263,7 +263,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  }
  
  /*
-@@ -1118,7 +1164,7 @@ int ath_rx_tasklet(struct ath_softc *sc,
+@@ -1118,7 +1164,7 @@ int ath_rx_tasklet(struct ath_softc *sc, int flush, bool hp)
  
  		/* Ensure we always have an skb to requeue once we are done
  		 * processing the current buffer's skb */
@@ -272,7 +272,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  		/* If there is no memory we ignore the current RX'd frame,
  		 * tell hardware it can give us a new frame using the old
-@@ -1130,16 +1176,8 @@ int ath_rx_tasklet(struct ath_softc *sc,
+@@ -1130,16 +1176,8 @@ int ath_rx_tasklet(struct ath_softc *sc, int flush, bool hp)
  		}
  
  		/* We will now give hardware our shiny new allocated skb */

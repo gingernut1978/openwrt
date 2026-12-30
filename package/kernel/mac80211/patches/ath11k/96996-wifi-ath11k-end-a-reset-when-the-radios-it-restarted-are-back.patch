@@ -70,7 +70,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2693,11 +2693,16 @@ void ath11k_core_firmware_going_down(str
+@@ -2695,11 +2695,16 @@ void ath11k_core_firmware_going_down(struct ath11k_base *ab)
  }
  EXPORT_SYMBOL(ath11k_core_firmware_going_down);
  
@@ -89,7 +89,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  
  	for (i = 0; i < ab->num_radios; i++) {
  		pdev = &ab->pdevs[i];
-@@ -2733,27 +2738,163 @@ static void ath11k_core_post_reconfigure
+@@ -2735,27 +2740,163 @@ static void ath11k_core_post_reconfigure_recovery(struct ath11k_base *ab)
  			break;
  		}
  
@@ -256,7 +256,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  
  	complete(&ab->restart_completed);
  }
-@@ -2761,7 +2902,7 @@ static void ath11k_core_restart(struct w
+@@ -2763,7 +2904,7 @@ static void ath11k_core_restart(struct work_struct *work)
  static void ath11k_core_reset(struct work_struct *work)
  {
  	struct ath11k_base *ab = container_of(work, struct ath11k_base, reset_work);
@@ -265,7 +265,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	long time_left;
  
  	if (!(test_bit(ATH11K_FLAG_REGISTERED, &ab->dev_flags))) {
-@@ -2781,7 +2922,11 @@ static void ath11k_core_reset(struct wor
+@@ -2783,7 +2924,11 @@ static void ath11k_core_reset(struct work_struct *work)
  	    time_before(jiffies, ab->reset_fail_timeout))
  		return;
  
@@ -277,7 +277,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  
  	if (reset_count > 1) {
  		/* Sometimes it happened another reset worker before the previous one
-@@ -2790,37 +2935,49 @@ static void ath11k_core_reset(struct wor
+@@ -2792,37 +2937,49 @@ static void ath11k_core_reset(struct work_struct *work)
  		 */
  		ath11k_warn(ab, "already resetting count %d\n", reset_count);
  
@@ -325,10 +325,10 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  
  	reinit_completion(&ab->reconfigure_complete);
 -	ath11k_core_post_reconfigure_recovery(ab);
--
--	ath11k_dbg(ab, ATH11K_DBG_BOOT, "waiting recovery start...\n");
 +	radios = ath11k_core_post_reconfigure_recovery(ab, true);
  
+-	ath11k_dbg(ab, ATH11K_DBG_BOOT, "waiting recovery start...\n");
+-
 -	time_left = wait_for_completion_timeout(&ab->recovery_start,
 -						ATH11K_RECOVER_START_TIMEOUT_HZ);
 +	if (radios) {
@@ -362,7 +362,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	/* To synchronize concurrent synchronous mac80211 callback operations,
  	 * concurrent debugfs configuration and concurrent FW statistics events.
  	 */
-@@ -1045,7 +1052,11 @@ struct ath11k_base {
+@@ -1046,7 +1053,11 @@ struct ath11k_base {
  	struct workqueue_struct *workqueue_aux;
  	struct work_struct reset_work;
  	atomic_t reset_count;
@@ -375,7 +375,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	bool is_reset;
  	struct completion reset_complete;
  	struct completion reconfigure_complete;
-@@ -1305,6 +1316,7 @@ void ath11k_core_free_bdf(struct ath11k_
+@@ -1306,6 +1317,7 @@ void ath11k_core_free_bdf(struct ath11k_base *ab, struct ath11k_board_data *bd);
  int ath11k_core_check_dt(struct ath11k_base *ath11k);
  int ath11k_core_check_smbios(struct ath11k_base *ab);
  void ath11k_core_halt(struct ath11k *ar);
@@ -385,7 +385,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  int ath11k_core_suspend(struct ath11k_base *ab);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6824,6 +6824,8 @@ static int ath11k_mac_op_start(struct ie
+@@ -6829,6 +6829,8 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  
  err:
  	ar->state = ATH11K_STATE_OFF;
@@ -394,7 +394,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	mutex_unlock(&ar->conf_mutex);
  
  	return ret;
-@@ -6845,6 +6847,11 @@ static void ath11k_mac_op_stop(struct ie
+@@ -6850,6 +6852,11 @@ static void ath11k_mac_op_stop(struct ieee80211_hw *hw, bool suspend)
  			   ret);
  
  	clear_bit(ATH11K_CAC_RUNNING, &ar->dev_flags);
@@ -406,7 +406,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	ar->state = ATH11K_STATE_OFF;
  	mutex_unlock(&ar->conf_mutex);
  
-@@ -9400,8 +9407,6 @@ ath11k_mac_op_reconfig_complete(struct i
+@@ -9405,8 +9412,6 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  				enum ieee80211_reconfig_type reconfig_type)
  {
  	struct ath11k *ar = hw->priv;
@@ -415,7 +415,7 @@ v2: flush the restart work before is_reset is set (Sashiko); radios
  	struct ath11k_vif *arvif;
  
  	if (reconfig_type != IEEE80211_RECONFIG_TYPE_RESTART)
-@@ -9419,29 +9424,7 @@ ath11k_mac_op_reconfig_complete(struct i
+@@ -9424,29 +9429,7 @@ ath11k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  		    ar->alpha2[0] != 0 && ar->alpha2[1] != 0)
  			ath11k_reg_set_cc(ar);
  

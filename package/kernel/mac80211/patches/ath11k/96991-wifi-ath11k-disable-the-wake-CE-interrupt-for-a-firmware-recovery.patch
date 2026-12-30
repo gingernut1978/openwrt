@@ -40,7 +40,7 @@ v2: WoW suspend and resume use hif ops of their own instead of reading
 
 --- a/drivers/net/wireless/ath/ath11k/ahb.c
 +++ b/drivers/net/wireless/ath/ath11k/ahb.c
-@@ -877,8 +877,10 @@ static const struct ath11k_hif_ops ath11
+@@ -877,8 +877,10 @@ static const struct ath11k_hif_ops ath11k_ahb_hif_ops_wcn6750 = {
  	.power_up = ath11k_ahb_power_up,
  	.suspend = ath11k_ahb_hif_suspend,
  	.resume = ath11k_ahb_hif_resume,
@@ -64,7 +64,7 @@ v2: WoW suspend and resume use hif ops of their own instead of reading
  	void (*get_ce_msi_idx)(struct ath11k_base *ab, u32 ce_id, u32 *msi_idx);
  	void (*coredump_download)(struct ath11k_base *ab);
  	void (*config_static_window)(struct ath11k_base *ab);
-@@ -47,6 +49,23 @@ static inline void ath11k_hif_ce_irq_dis
+@@ -47,6 +49,23 @@ static inline void ath11k_hif_ce_irq_disable(struct ath11k_base *ab)
  		ab->hif.ops->ce_irq_disable(ab);
  }
  
@@ -90,7 +90,7 @@ v2: WoW suspend and resume use hif ops of their own instead of reading
  	return ab->hif.ops->start(ab);
 --- a/drivers/net/wireless/ath/ath11k/wow.c
 +++ b/drivers/net/wireless/ath/ath11k/wow.c
-@@ -747,7 +747,7 @@ int ath11k_wow_op_suspend(struct ieee802
+@@ -747,7 +747,7 @@ int ath11k_wow_op_suspend(struct ieee80211_hw *hw,
  	ath11k_dp_stop_shadow_timers(ar->ab);
  
  	ath11k_hif_irq_disable(ar->ab);
@@ -99,7 +99,7 @@ v2: WoW suspend and resume use hif ops of their own instead of reading
  
  	ret = ath11k_hif_suspend(ar->ab);
  	if (ret) {
-@@ -790,7 +790,7 @@ int ath11k_wow_op_resume(struct ieee8021
+@@ -790,7 +790,7 @@ int ath11k_wow_op_resume(struct ieee80211_hw *hw)
  		goto exit;
  	}
  

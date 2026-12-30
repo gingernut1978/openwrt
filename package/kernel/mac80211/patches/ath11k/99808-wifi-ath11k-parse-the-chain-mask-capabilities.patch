@@ -16,7 +16,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -1088,6 +1088,9 @@ struct ath11k_band_cap {
+@@ -1089,6 +1089,9 @@ struct ath11k_band_cap {
  	u16 he_6ghz_capa;
  };
  
@@ -26,7 +26,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  struct ath11k_pdev_cap {
  	u32 supported_bands;
  	u32 ampdu_density;
-@@ -1101,6 +1104,9 @@ struct ath11k_pdev_cap {
+@@ -1102,6 +1105,9 @@ struct ath11k_pdev_cap {
  	struct ath11k_band_cap band[NUM_NL80211_BANDS];
  	bool nss_ratio_enabled;
  	u8 nss_ratio_info;
@@ -48,7 +48,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct wmi_tlv_dma_ring_caps_parse dma_caps_parse;
  	bool hw_mode_done;
  	bool mac_phy_done;
-@@ -477,6 +480,7 @@ ath11k_pull_mac_phy_cap_svc_ready_ext(st
+@@ -477,6 +480,7 @@ ath11k_pull_mac_phy_cap_svc_ready_ext(struct ath11k_pdev_wmi *wmi_handle,
  			WMI_NSS_RATIO_ENABLE_DISABLE_GET(mac_phy_caps->nss_ratio);
  		pdev_cap->nss_ratio_info =
  			WMI_NSS_RATIO_INFO_GET(mac_phy_caps->nss_ratio);
@@ -56,7 +56,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	/* tx/rx chainmask reported from fw depends on the actual hw chains used,
-@@ -5257,6 +5261,105 @@ static int ath11k_wmi_tlv_ext_soc_hal_re
+@@ -5258,6 +5262,105 @@ static int ath11k_wmi_tlv_ext_soc_hal_reg_caps_parse(struct ath11k_base *soc,
  	return 0;
  }
  
@@ -162,7 +162,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_wmi_tlv_dma_ring_caps_parse(struct ath11k_base *soc,
  					      u16 tag, u16 len,
  					      const void *ptr, void *data)
-@@ -5404,8 +5507,10 @@ static int ath11k_wmi_tlv_svc_rdy_ext_pa
+@@ -5405,8 +5508,10 @@ static int ath11k_wmi_tlv_svc_rdy_ext_parse(struct ath11k_base *ab,
  
  			svc_rdy_ext->ext_hal_reg_done = true;
  		} else if (!svc_rdy_ext->mac_phy_chainmask_combo_done) {

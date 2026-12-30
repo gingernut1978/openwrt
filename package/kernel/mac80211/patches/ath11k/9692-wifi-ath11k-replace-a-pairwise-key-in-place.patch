@@ -67,7 +67,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u64 ps_start_time;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3284,6 +3284,10 @@ static int ath11k_dp_rx_h_verify_tkip_mi
+@@ -3284,6 +3284,10 @@ static int ath11k_dp_rx_h_verify_tkip_mic(struct ath11k *ar, struct ath11k_peer
  		key_idx = peer->mcast_keyidx;
  
  	key_conf = peer->keys[key_idx];
@@ -80,7 +80,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	data_len = msdu->len - head_len - tail_len;
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -4509,6 +4509,34 @@ static int ath11k_set_group_keys(struct
+@@ -4509,6 +4509,34 @@ static int ath11k_set_group_keys(struct ath11k_vif *arvif)
  	return first_errno;
  }
  
@@ -115,7 +115,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  				 struct ieee80211_vif *vif, struct ieee80211_sta *sta,
  				 struct ieee80211_key_conf *key)
-@@ -4519,6 +4547,7 @@ static int ath11k_mac_op_set_key(struct
+@@ -4519,6 +4547,7 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  	struct ath11k_peer *peer;
  	struct ath11k_sta *arsta;
  	bool is_ap_with_no_sta;
@@ -123,7 +123,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	const u8 *peer_addr;
  	int ret = 0;
  	u32 flags = 0;
-@@ -4614,7 +4643,21 @@ static int ath11k_mac_op_set_key(struct
+@@ -4614,7 +4643,21 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  
  	is_ap_with_no_sta = (vif->type == NL80211_IFTYPE_AP &&
  			     !arvif->num_stations);
@@ -146,7 +146,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ret = ath11k_install_key(arvif, key, cmd, peer_addr, flags);
  		if (ret) {
  			ath11k_warn(ab, "ath11k_install_key failed (%d)\n", ret);
-@@ -4656,6 +4699,13 @@ static int ath11k_mac_op_set_key(struct
+@@ -4656,6 +4699,13 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  	if (sta) {
  		arsta = ath11k_sta_to_arsta(sta);
  
@@ -160,7 +160,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		switch (key->cipher) {
  		case WLAN_CIPHER_SUITE_TKIP:
  		case WLAN_CIPHER_SUITE_CCMP:
-@@ -10092,6 +10142,9 @@ static int ath11k_mac_op_sta_state(struc
+@@ -10097,6 +10147,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  		}
  	} else if (old_state == IEEE80211_STA_AUTHORIZED &&
  		   new_state == IEEE80211_STA_ASSOC) {
@@ -170,7 +170,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		spin_lock_bh(&ar->ab->base_lock);
  
  		peer = ath11k_peer_find(ar->ab, arvif->vdev_id, sta->addr);
-@@ -10643,6 +10696,12 @@ static int __ath11k_mac_register(struct
+@@ -10648,6 +10701,12 @@ static int __ath11k_mac_register(struct ath11k *ar)
  
  	wiphy_ext_feature_set(ar->hw->wiphy, NL80211_EXT_FEATURE_CQM_RSSI_LIST);
  	wiphy_ext_feature_set(ar->hw->wiphy, NL80211_EXT_FEATURE_STA_TX_PWR);

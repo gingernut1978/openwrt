@@ -43,7 +43,7 @@ Signed-off-by: Toke Høiland-Jørgensen <toke@toke.dk>
 
 --- a/drivers/net/wireless/ath/ath9k/gpio.c
 +++ b/drivers/net/wireless/ath/ath9k/gpio.c
-@@ -188,8 +188,6 @@ void ath_deinit_leds(struct ath_softc *s
+@@ -188,8 +188,6 @@ void ath_deinit_leds(struct ath_softc *sc)
  
  	ath_led_brightness(&sc->led_cdev, LED_OFF);
  	led_classdev_unregister(&sc->led_cdev);
@@ -54,7 +54,7 @@ Signed-off-by: Toke Høiland-Jørgensen <toke@toke.dk>
  void ath_init_leds(struct ath_softc *sc)
 --- a/drivers/net/wireless/ath/ath9k/init.c
 +++ b/drivers/net/wireless/ath/ath9k/init.c
-@@ -1137,6 +1137,11 @@ void ath9k_deinit_device(struct ath_soft
+@@ -1137,6 +1137,11 @@ void ath9k_deinit_device(struct ath_softc *sc)
  	ath9k_deinit_debug(sc);
  	ath9k_deinit_wow(hw);
  	ieee80211_unregister_hw(hw);
@@ -68,7 +68,7 @@ Signed-off-by: Toke Høiland-Jørgensen <toke@toke.dk>
  }
 --- a/drivers/net/wireless/ath/ath9k/main.c
 +++ b/drivers/net/wireless/ath/ath9k/main.c
-@@ -954,11 +954,9 @@ static void ath9k_stop(struct ieee80211_
+@@ -954,11 +954,9 @@ static void ath9k_stop(struct ieee80211_hw *hw, bool suspend)
  
  	spin_lock_bh(&sc->sc_pcu_lock);
  

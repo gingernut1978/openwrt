@@ -53,7 +53,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  #include <linux/skbuff.h>
  #include <net/page_pool/helpers.h>
  #include "core.h"
-@@ -2267,6 +2269,46 @@ static void ath11k_dp_rx_h_csum_offload(
+@@ -2267,6 +2269,46 @@ static void ath11k_dp_rx_h_csum_offload(struct ath11k *ar, struct sk_buff *msdu)
  	msdu->ip_summed = CHECKSUM_UNNECESSARY;
  }
  
@@ -100,7 +100,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  int ath11k_dp_rx_crypto_mic_len(struct ath11k *ar, enum hal_encrypt_type enctype)
  {
  	switch (enctype) {
-@@ -2803,6 +2845,7 @@ static int ath11k_dp_rx_h_mpdu(struct at
+@@ -2803,6 +2845,7 @@ static int ath11k_dp_rx_h_mpdu(struct ath11k *ar,
  	}
  
  	ath11k_dp_rx_h_csum_offload(ar, msdu);
@@ -110,7 +110,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	if (ret)
 --- a/drivers/net/wireless/ath/ath11k/hw.c
 +++ b/drivers/net/wireless/ath/ath11k/hw.c
-@@ -294,6 +294,11 @@ static u8 ath11k_hw_ipq8074_rx_desc_get_
+@@ -294,6 +294,11 @@ static u8 ath11k_hw_ipq8074_rx_desc_get_mesh_ctl(struct hal_rx_desc *desc)
  			 __le32_to_cpu(desc->u.ipq8074.msdu_start.info2));
  }
  
@@ -122,7 +122,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  static bool ath11k_hw_ipq8074_rx_desc_get_ldpc_support(struct hal_rx_desc *desc)
  {
  	return FIELD_GET(RX_MSDU_START_INFO2_LDPC,
-@@ -482,6 +487,11 @@ static u8 ath11k_hw_qcn9074_rx_desc_get_
+@@ -482,6 +487,11 @@ static u8 ath11k_hw_qcn9074_rx_desc_get_mesh_ctl(struct hal_rx_desc *desc)
  			 __le32_to_cpu(desc->u.qcn9074.msdu_start.info2));
  }
  
@@ -134,7 +134,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  static bool ath11k_hw_qcn9074_rx_desc_get_ldpc_support(struct hal_rx_desc *desc)
  {
  	return FIELD_GET(RX_MSDU_START_INFO2_LDPC,
-@@ -670,6 +680,11 @@ static u8 ath11k_hw_wcn6855_rx_desc_get_
+@@ -670,6 +680,11 @@ static u8 ath11k_hw_wcn6855_rx_desc_get_mesh_ctl(struct hal_rx_desc *desc)
  			 __le32_to_cpu(desc->u.wcn6855.msdu_start.info2));
  }
  
@@ -146,7 +146,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  static bool ath11k_hw_wcn6855_rx_desc_get_mpdu_seq_ctl_vld(struct hal_rx_desc *desc)
  {
  	return !!FIELD_GET(RX_MPDU_START_INFO1_MPDU_SEQ_CTRL_VALID,
-@@ -945,6 +960,7 @@ const struct ath11k_hw_ops ipq9574_ops =
+@@ -945,6 +960,7 @@ const struct ath11k_hw_ops ipq9574_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_ipq8074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_ipq8074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_ipq8074_rx_desc_get_msdu_start_info2,
@@ -154,7 +154,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
-@@ -987,6 +1003,7 @@ const struct ath11k_hw_ops ipq8074_ops =
+@@ -987,6 +1003,7 @@ const struct ath11k_hw_ops ipq8074_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_ipq8074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_ipq8074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_ipq8074_rx_desc_get_msdu_start_info2,
@@ -162,7 +162,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
-@@ -1029,6 +1046,7 @@ const struct ath11k_hw_ops ipq6018_ops =
+@@ -1029,6 +1046,7 @@ const struct ath11k_hw_ops ipq6018_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_ipq8074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_ipq8074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_ipq8074_rx_desc_get_msdu_start_info2,
@@ -170,7 +170,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
-@@ -1071,6 +1089,7 @@ const struct ath11k_hw_ops qca6390_ops =
+@@ -1071,6 +1089,7 @@ const struct ath11k_hw_ops qca6390_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_ipq8074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_ipq8074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_ipq8074_rx_desc_get_msdu_start_info2,
@@ -178,7 +178,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
-@@ -1113,6 +1132,7 @@ const struct ath11k_hw_ops qcn9074_ops =
+@@ -1113,6 +1132,7 @@ const struct ath11k_hw_ops qcn9074_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_qcn9074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_qcn9074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_qcn9074_rx_desc_get_msdu_start_info2,
@@ -186,7 +186,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_qcn9074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_qcn9074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid,
-@@ -1155,6 +1175,7 @@ const struct ath11k_hw_ops wcn6855_ops =
+@@ -1155,6 +1175,7 @@ const struct ath11k_hw_ops wcn6855_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_wcn6855_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_wcn6855_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_wcn6855_rx_desc_get_msdu_start_info2,
@@ -194,7 +194,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_wcn6855_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_wcn6855_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_wcn6855_rx_desc_get_mpdu_fc_valid,
-@@ -1197,6 +1218,7 @@ const struct ath11k_hw_ops wcn6750_ops =
+@@ -1197,6 +1218,7 @@ const struct ath11k_hw_ops wcn6750_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_qcn9074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_qcn9074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_qcn9074_rx_desc_get_msdu_start_info2,
@@ -202,7 +202,7 @@ fixes v4 1/14, and the message says one new hw_op, not two.
  	.rx_desc_get_ldpc_support = ath11k_hw_qcn9074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_qcn9074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid,
-@@ -1240,6 +1262,7 @@ const struct ath11k_hw_ops ipq5018_ops =
+@@ -1240,6 +1262,7 @@ const struct ath11k_hw_ops ipq5018_ops = {
  	.rx_desc_get_decap_type = ath11k_hw_qcn9074_rx_desc_get_decap_type,
  	.rx_desc_get_mesh_ctl = ath11k_hw_qcn9074_rx_desc_get_mesh_ctl,
  	.rx_desc_get_msdu_start_info2 = ath11k_hw_qcn9074_rx_desc_get_msdu_start_info2,

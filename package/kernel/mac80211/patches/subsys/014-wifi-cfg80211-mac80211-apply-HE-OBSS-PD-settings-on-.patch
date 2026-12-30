@@ -19,6 +19,7 @@ Link: https://patch.msgid.link/20261026035803.2630025-1-dencity7@gmail.com
 Signed-off-by: Johannes Berg <johannes.berg@intel.com>
 [nbd: in 7.2 the AP update attributes are parsed in nl80211_set_beacon(),
  which has no nl80211_parse_ap_update() yet]
+[7.4: refuse the settings in the lockless beacon update]
 ---
  include/net/cfg80211.h | 3 +++
  net/mac80211/cfg.c     | 7 +++++++
@@ -27,7 +28,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1647,12 +1647,15 @@ struct cfg80211_ap_settings {
+@@ -1668,12 +1668,15 @@ struct cfg80211_ap_settings {
   * @fils_discovery: FILS discovery transmission parameters
   * @unsol_bcast_probe_resp: Unsolicited broadcast probe response parameters
   * @s1g_short_beacon: S1G short beacon data
@@ -45,7 +46,7 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  /**
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1993,6 +1993,13 @@ static int ieee80211_change_beacon(struc
+@@ -2133,6 +2133,13 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  		changed |= BSS_CHANGED_HE_BSS_COLOR;
  	}
  
@@ -61,17 +62,25 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  }
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -7568,6 +7568,13 @@ static int nl80211_set_beacon(struct sk_
- 			goto out;
+@@ -7707,6 +7707,13 @@ static int nl80211_parse_ap_update(struct cfg80211_registered_device *rdev,
+ 			return err;
  	}
  
-+	attr = info->attrs[NL80211_ATTR_HE_OBSS_PD];
++	attr = attrs[NL80211_ATTR_HE_OBSS_PD];
 +	if (attr) {
 +		err = nl80211_parse_he_obss_pd(attr, &params->he_obss_pd);
 +		if (err)
-+			goto out;
++			return err;
 +	}
 +
- 	err = rdev_change_beacon(rdev, dev, params);
+ 	return 0;
+ }
  
- out:
+@@ -7797,6 +7804,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+ 
+ 	if (attrs[NL80211_ATTR_FTM_RESPONDER] ||
+ 	    attrs[NL80211_ATTR_HE_BSS_COLOR] ||
++	    attrs[NL80211_ATTR_HE_OBSS_PD] ||
+ 	    attrs[NL80211_ATTR_S1G_SHORT_BEACON]) {
+ 		NL_SET_ERR_MSG(extack, "cannot change configuration in update");
+ 		return ERR_PTR(-EINVAL);

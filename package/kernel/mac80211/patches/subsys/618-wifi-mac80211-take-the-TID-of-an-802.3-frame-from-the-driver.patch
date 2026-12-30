@@ -31,7 +31,7 @@ Fixes: 80a915ec4427 ("mac80211: add rx decapsulation offload support")
 Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -1644,8 +1644,10 @@ ieee80211_tx_info_clear_status(struct ie
+@@ -1656,8 +1656,10 @@ ieee80211_tx_info_clear_status(struct ieee80211_tx_info *info)
   *	in &struct ieee80211_rx_status.  Note that if this value isn't
   *	known the frame shouldn't be reported.
   * @RX_FLAG_8023: the frame has an 802.3 header (decap offload performed by
@@ -46,10 +46,10 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   */
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -5517,6 +5517,11 @@ static void __ieee80211_rx_handle_8023(s
+@@ -5557,6 +5557,11 @@ static void __ieee80211_rx_handle_8023(struct ieee80211_hw *hw,
+ 	rx.skb = skb;
  	rx.local = local;
  	rx.list = list;
- 	rx.link_id = -1;
 +	/*
 +	 * The driver puts the TID into skb->priority, as ieee80211_parse_qos()
 +	 * does on the native path; the MSDU count of the station is per TID.

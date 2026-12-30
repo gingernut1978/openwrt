@@ -23,7 +23,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -1790,6 +1790,14 @@ int ath11k_dp_tx_completion_handler(stru
+@@ -1790,6 +1790,14 @@ int ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id,
  			it->seg.skb = NULL;
  			it->seg.len = 0;
  
@@ -38,7 +38,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			/* A firmware release frees its frame as soon as it is
  			 * processed, and that frame can be the batch the TQM
  			 * completions read before it in this chunk still
-@@ -1817,6 +1825,24 @@ int ath11k_dp_tx_completion_handler(stru
+@@ -1817,6 +1825,24 @@ int ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id,
  		for (k = 0; k < n; k++) {
  			struct ath11k_dp_tx_compl_item *it = &items[k];
  

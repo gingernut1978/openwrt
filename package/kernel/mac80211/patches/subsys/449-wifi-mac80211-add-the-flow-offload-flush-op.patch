@@ -22,10 +22,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4067,6 +4067,31 @@ struct ieee80211_prep_tx_info {
+@@ -4088,6 +4088,31 @@ struct ieee80211_prep_tx_info {
+ 	int link_id;
  };
  
- /**
++/**
 + * struct ieee80211_flow_match - selects the offloaded entries of one flow
 + *
 + * @key: the flow, in the direction to the station
@@ -50,11 +51,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	unsigned long lastused;
 +};
 +
-+/**
+ /**
   * struct ieee80211_ops - callbacks from mac80211 to the driver
   *
-  * This structure contains various callbacks that the driver may
-@@ -5130,6 +5155,27 @@ struct ieee80211_ops {
+@@ -5177,6 +5202,27 @@ struct ieee80211_ops {
  			   struct ieee80211_sta *sta,
  			   struct cfg80211_scs_desc * const *desc,
  			   u16 *status, u8 n_desc);
@@ -82,9 +82,31 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int (*set_tid_config)(struct ieee80211_hw *hw,
  			      struct ieee80211_vif *vif,
  			      struct ieee80211_sta *sta,
+--- a/net/mac80211/cfg.c
++++ b/net/mac80211/cfg.c
+@@ -5522,6 +5522,7 @@ static int ieee80211_set_qos_map(struct wiphy *wiphy,
+ {
+ 	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
+ 	struct mac80211_qos_map *new_qos_map, *old_qos_map;
++	struct sta_info *sta;
+ 
+ 	if (qos_map) {
+ 		new_qos_map = kzalloc_obj(*new_qos_map);
+@@ -5538,6 +5539,11 @@ static int ieee80211_set_qos_map(struct wiphy *wiphy,
+ 	if (old_qos_map)
+ 		kfree_rcu(old_qos_map, rcu_head);
+ 
++	/* ieee80211_sta_flow_prio() falls back to the QoS map */
++	list_for_each_entry(sta, &sdata->local->sta_list, list)
++		if (sta->sdata == sdata)
++			drv_flow_offload_flush(sdata->local, sdata, sta, NULL);
++
+ 	return 0;
+ }
+ 
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1578,6 +1578,26 @@ static inline int drv_sta_set_scs(struct
+@@ -1568,6 +1568,26 @@ static inline int drv_sta_set_scs(struct ieee80211_local *local,
  	return ret;
  }
  
@@ -113,7 +135,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     struct ieee80211_sta *sta,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -361,6 +361,7 @@ struct ieee80211_if_ap {
+@@ -370,6 +370,7 @@ struct ieee80211_if_ap {
  	struct wiphy_delayed_work flow_gc_work;
  	unsigned long flow_gc_last;
  	atomic_t flow_gc_kick;
@@ -123,7 +145,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_if_vlan {
 --- a/net/mac80211/scs.c
 +++ b/net/mac80211/scs.c
-@@ -322,11 +322,74 @@ static void ieee80211_flow_gc_work(struc
+@@ -322,11 +322,74 @@ static void ieee80211_flow_gc_work(struct wiphy *wiphy, struct wiphy_work *work)
  		wiphy_delayed_work_queue(wiphy, &ap->flow_gc_work, 1);
  }
  
@@ -198,7 +220,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	return rhashtable_init(&sdata->u.ap.flow_tbl, &flow_rht_params);
  }
-@@ -342,15 +405,25 @@ void ieee80211_flow_tbl_destroy(struct i
+@@ -342,15 +405,25 @@ void ieee80211_flow_tbl_destroy(struct ieee80211_sub_if_data *sdata)
  {
  	wiphy_delayed_work_cancel(sdata->local->hw.wiphy,
  				  &sdata->u.ap.flow_gc_work);
@@ -224,7 +246,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	bool first;
  
  	/* Avoid an allocation per frame for a full MSCS */
-@@ -365,6 +438,8 @@ static void ieee80211_flow_insert(struct
+@@ -365,6 +438,8 @@ static void ieee80211_flow_insert(struct ieee80211_sub_if_data *sdata,
  	entry->hkey.key = hkey->key;
  	entry->up = up;
  	entry->last_update = jiffies;
@@ -233,7 +255,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	spin_lock_bh(&mscs->lock);
  
-@@ -381,8 +456,11 @@ static void ieee80211_flow_insert(struct
+@@ -381,8 +456,11 @@ static void ieee80211_flow_insert(struct ieee80211_sub_if_data *sdata,
  	if (other) {
  		/* Concurrent insert of the same key, the last writer wins */
  		if (!IS_ERR(other)) {
@@ -245,7 +267,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		}
  
  		goto drop;
-@@ -401,11 +479,16 @@ static void ieee80211_flow_insert(struct
+@@ -401,11 +479,16 @@ static void ieee80211_flow_insert(struct ieee80211_sub_if_data *sdata,
  					 &sdata->bss->flow_gc_work, 1);
  	}
  
@@ -262,7 +284,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /**
-@@ -453,13 +536,18 @@ void ieee80211_flow_learn(struct ieee802
+@@ -453,13 +536,18 @@ void ieee80211_flow_learn(struct ieee80211_rx_data *rx)
  
  	entry = rhashtable_lookup(&sdata->bss->flow_tbl, &hkey,
  				  flow_rht_params);
@@ -285,7 +307,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
-@@ -555,6 +643,8 @@ int ieee80211_set_scs(struct wiphy *wiph
+@@ -555,6 +643,8 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  	if (old)
  		kvfree_rcu(old, rcu_head);
  
@@ -294,7 +316,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return 0;
  
  free:
-@@ -615,6 +705,8 @@ int ieee80211_set_mscs(struct wiphy *wip
+@@ -615,6 +705,8 @@ int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		kfree_rcu(old, rcu_head);
  	}
  
@@ -305,7 +327,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -696,6 +696,8 @@ struct ieee80211_flow_hkey {
+@@ -698,6 +698,8 @@ struct ieee80211_flow_hkey {
   * @list: linkage in &ieee80211_mscs_sta.entries
   * @last_update: jiffies of the last uplink frame of this flow
   * @up: the learned user priority
@@ -314,7 +336,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @rcu_head: for freeing
   */
  struct ieee80211_flow_entry {
-@@ -704,6 +706,7 @@ struct ieee80211_flow_entry {
+@@ -706,6 +708,7 @@ struct ieee80211_flow_entry {
  	struct list_head list;
  	unsigned long last_update;
  	u8 up;
@@ -338,25 +360,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  DEFINE_EVENT(sta_event, drv_sta_statistics,
  	TP_PROTO(struct ieee80211_local *local,
  		 struct ieee80211_sub_if_data *sdata,
---- a/net/mac80211/cfg.c
-+++ b/net/mac80211/cfg.c
-@@ -5188,6 +5188,7 @@ static int ieee80211_set_qos_map(struct
- {
- 	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
- 	struct mac80211_qos_map *new_qos_map, *old_qos_map;
-+	struct sta_info *sta;
- 
- 	if (qos_map) {
- 		new_qos_map = kzalloc_obj(*new_qos_map);
-@@ -5204,6 +5205,11 @@ static int ieee80211_set_qos_map(struct
- 	if (old_qos_map)
- 		kfree_rcu(old_qos_map, rcu_head);
- 
-+	/* ieee80211_sta_flow_prio() falls back to the QoS map */
-+	list_for_each_entry(sta, &sdata->local->sta_list, list)
-+		if (sta->sdata == sdata)
-+			drv_flow_offload_flush(sdata->local, sdata, sta, NULL);
-+
- 	return 0;
- }
- 

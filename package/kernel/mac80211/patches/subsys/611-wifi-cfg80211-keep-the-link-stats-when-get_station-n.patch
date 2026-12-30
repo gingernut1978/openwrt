@@ -1,0 +1,86 @@
+From: Andrew Sim <andrewsimz@gmail.com>
+Date: Tue, 29 Dec 2026 10:36:01 +0100
+Subject: [PATCH] wifi: cfg80211: keep the link stats when get_station needs the lock
+
+nl80211_get_station() allocates the per-link station info and then calls
+get_station_unlocked(). When that returns -EAGAIN, since the driver can
+only report its statistics with the wiphy mutex held, it frees the
+per-link info and clears the structure, but does not allocate it again
+before it calls get_station().
+
+mac80211 fills only the links that have an allocated structure. An MLO
+station is then reported without bitrates, with zero as beacon interval
+and DTIM period, and without the counters of its links. A station dump is
+not affected, since it allocates the per-link info again.
+
+Allocate the per-link info again before the call with the lock held.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+
+--- a/net/wireless/nl80211.c
++++ b/net/wireless/nl80211.c
+@@ -9653,6 +9653,22 @@ static int nl80211_dump_station_done(struct netlink_callback *cb)
+ 	return 0;
+ }
+ 
++static int nl80211_alloc_link_sinfo(struct station_info *sinfo)
++{
++	int i;
++
++	for (i = 0; i < IEEE80211_MLD_MAX_NUM_LINKS; i++) {
++		sinfo->links[i] = kzalloc_obj(*sinfo->links[0]);
++		if (!sinfo->links[i]) {
++			cfg80211_sinfo_release_content(sinfo);
++			memset(sinfo, 0, sizeof(*sinfo));
++			return -ENOMEM;
++		}
++	}
++
++	return 0;
++}
++
+ static int nl80211_get_station(struct sk_buff *skb, struct genl_info *info)
+ {
+ 	struct cfg80211_registered_device *rdev = info->user_ptr[0];
+@@ -9661,7 +9677,7 @@ static int nl80211_get_station(struct sk_buff *skb, struct genl_info *info)
+ 	bool locked = false;
+ 	struct sk_buff *msg;
+ 	u8 *mac_addr = NULL;
+-	int err, i;
++	int err;
+ 
+ 	memset(&sinfo, 0, sizeof(sinfo));
+ 
+@@ -9676,13 +9692,9 @@ static int nl80211_get_station(struct sk_buff *skb, struct genl_info *info)
+ 	if (!rdev->ops->get_station)
+ 		return -EOPNOTSUPP;
+ 
+-	for (i = 0; i < IEEE80211_MLD_MAX_NUM_LINKS; i++) {
+-		sinfo.links[i] = kzalloc_obj(*sinfo.links[0]);
+-		if (!sinfo.links[i]) {
+-			cfg80211_sinfo_release_content(&sinfo);
+-			return -ENOMEM;
+-		}
+-	}
++	err = nl80211_alloc_link_sinfo(&sinfo);
++	if (err)
++		return err;
+ 
+ 	msg = nlmsg_new(NLMSG_DEFAULT_SIZE, GFP_KERNEL);
+ 	if (!msg) {
+@@ -9710,7 +9722,13 @@ static int nl80211_get_station(struct sk_buff *skb, struct genl_info *info)
+ 			err = PTR_ERR(wdev);
+ 		} else {
+ 			locked = true;
+-			err = rdev_get_station(rdev, wdev, mac_addr, &sinfo);
++			if (!sinfo.links[0])
++				err = nl80211_alloc_link_sinfo(&sinfo);
++			else
++				err = 0;
++			if (!err)
++				err = rdev_get_station(rdev, wdev, mac_addr,
++						       &sinfo);
+ 		}
+ 	}
+ 

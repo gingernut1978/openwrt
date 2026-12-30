@@ -35,7 +35,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -1007,6 +1007,9 @@ struct ath11k_soc_dp_stats {
+@@ -1008,6 +1008,9 @@ struct ath11k_soc_dp_stats {
  	atomic_t tx_tso_seg;
  	atomic_t tx_tso_sw;
  	atomic_t tx_sg;
@@ -47,7 +47,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  };
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -726,6 +726,10 @@ static ssize_t ath11k_debugfs_dump_soc_d
+@@ -726,6 +726,10 @@ static ssize_t ath11k_debugfs_dump_soc_dp_stats(struct file *file,
  			 atomic_read(&soc_stats->tx_tso_seg),
  			 atomic_read(&soc_stats->tx_tso_sw),
  			 atomic_read(&soc_stats->tx_sg));
@@ -72,7 +72,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  /* Whether the netdevs of this device offer TSO and scatter-gather */
  bool ath11k_dp_tx_tso_wanted(struct ath11k_base *ab)
  {
-@@ -705,8 +710,9 @@ static void ath11k_dp_tx_ext_unpad(struc
+@@ -705,8 +710,9 @@ static void ath11k_dp_tx_ext_unpad(struct sk_buff *skb, unsigned int len,
   * of the last one reports the batch to mac80211. A frame with fragments has
   * one descriptor, and is a batch of one segment.
   *
@@ -84,7 +84,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * taken before the first is queued.
   */
  static int ath11k_dp_tx_ext(struct ath11k *ar, struct ath11k_vif *arvif,
-@@ -999,6 +1005,15 @@ int ath11k_dp_tx_gso(struct ath11k *ar,
+@@ -999,6 +1005,15 @@ int ath11k_dp_tx_gso(struct ath11k *ar, struct ath11k_vif *arvif,
  	struct ieee80211_tx_info *info;
  	int ret = 0;
  
@@ -102,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -23,6 +23,7 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -23,6 +23,7 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		 struct ath11k_sta *arsta, struct sk_buff *skb, int held_ring);
  bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring, int n);
  bool ath11k_dp_tx_tso_wanted(struct ath11k_base *ab);
@@ -112,7 +112,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		     int held_ring);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -11122,6 +11122,9 @@ static int __ath11k_mac_register(struct
+@@ -11127,6 +11127,9 @@ static int __ath11k_mac_register(struct ath11k *ar)
  			ar->hw->encap_netdev_features = NETIF_F_SG |
  							NETIF_F_TSO |
  							NETIF_F_TSO6;

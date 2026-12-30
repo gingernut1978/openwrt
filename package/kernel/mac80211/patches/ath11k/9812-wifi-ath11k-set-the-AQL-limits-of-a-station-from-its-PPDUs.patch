@@ -87,7 +87,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 tx_retries;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1367,6 +1367,112 @@ int ath11k_dp_htt_tlv_iter(struct ath11k
+@@ -1367,6 +1367,112 @@ int ath11k_dp_htt_tlv_iter(struct ath11k_base *ab, const void *ptr, size_t len,
  	return 0;
  }
  
@@ -200,7 +200,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void
  ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  				struct htt_ppdu_stats *ppdu_stats, u8 user)
-@@ -1387,6 +1493,9 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1387,6 +1493,9 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  	u8 tid = HTT_PPDU_STATS_NON_QOS_TID;
  	u8 airtime_tid;
  	bool is_ampdu = false;
@@ -210,7 +210,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (!(usr_stats->tlv_flags & BIT(HTT_PPDU_STATS_TAG_USR_RATE)))
  		return;
-@@ -1519,6 +1628,18 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1519,6 +1628,18 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  	if (tx_duration)
  		ieee80211_sta_register_airtime(sta, airtime_tid, tx_duration, 0);
  
@@ -229,7 +229,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_mac_sta_report_txrate(arsta);
  
  	/* PPDU stats reported for mgmt packet doesn't have valid tx bytes.
-@@ -1538,6 +1659,10 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1538,6 +1659,10 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  			ath11k_debugfs_sta_add_tx_stats(arsta, peer_stats, rate_idx);
  	}
  
@@ -242,7 +242,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10463,6 +10463,7 @@ static int ath11k_mac_tx_push_txq(struct
+@@ -10468,6 +10468,7 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  		.sta = txq->sta,
  	};
  	struct ieee80211_hw *hw = ar->hw;
@@ -250,7 +250,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct dp_tx_ring *tx_ring;
  	struct hal_srng *tcl_ring;
  	struct sk_buff *skb;
-@@ -10471,6 +10472,11 @@ static int ath11k_mac_tx_push_txq(struct
+@@ -10476,6 +10477,11 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  	int ret;
  	u8 ring_id;
  
@@ -262,7 +262,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ring_selector = ar->ab->hw_params.hw_ops->get_ring_selector(txq->ac);
  	ring_id = ring_selector % ar->ab->hw_params.hal_params->num_tx_rings;
  	tx_ring = &ar->ab->dp.tx_ring[ring_id];
-@@ -10506,6 +10512,10 @@ static int ath11k_mac_tx_push_txq(struct
+@@ -10511,6 +10517,10 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  			break;
  		}
  

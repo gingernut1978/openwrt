@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -3726,12 +3726,15 @@ ieee80211_process_rx_twt_action(struct i
+@@ -3703,12 +3703,15 @@ ieee80211_process_rx_twt_action(struct ieee80211_rx_data *rx)
  	if (!rx->local->ops->add_twt_setup)
  		return false;
  
@@ -44,7 +44,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		struct ieee80211_twt_setup *twt;
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -48,7 +48,7 @@ ieee80211_s1g_send_twt_setup(struct ieee
+@@ -40,7 +40,7 @@ ieee80211_s1g_send_twt_setup(struct ieee80211_sub_if_data *sdata, const u8 *da,
  	mgmt->frame_control = cpu_to_le16(IEEE80211_FTYPE_MGMT |
  					  IEEE80211_STYPE_ACTION);
  	memcpy(mgmt->da, da, ETH_ALEN);
@@ -53,7 +53,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	memcpy(mgmt->bssid, bssid, ETH_ALEN);
  
  	mgmt->u.action.category = WLAN_CATEGORY_S1G;
-@@ -80,7 +80,7 @@ ieee80211_s1g_send_twt_teardown(struct i
+@@ -72,7 +72,7 @@ ieee80211_s1g_send_twt_teardown(struct ieee80211_sub_if_data *sdata,
  	mgmt->frame_control = cpu_to_le16(IEEE80211_FTYPE_MGMT |
  					  IEEE80211_STYPE_ACTION);
  	memcpy(mgmt->da, da, ETH_ALEN);
@@ -62,7 +62,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	memcpy(mgmt->bssid, bssid, ETH_ALEN);
  
  	mgmt->u.action.category = WLAN_CATEGORY_S1G;
-@@ -260,7 +260,7 @@ ieee80211_s1g_rx_twt_setup(struct ieee80
+@@ -252,7 +252,7 @@ ieee80211_s1g_rx_twt_setup(struct ieee80211_sub_if_data *sdata,
  
  	drv_add_twt_setup(sdata->local, sdata, &sta->sta, twt);
  out:
@@ -71,7 +71,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static void
-@@ -288,8 +288,7 @@ ieee80211_s1g_tx_twt_setup_fail(struct i
+@@ -280,8 +280,7 @@ ieee80211_s1g_tx_twt_setup_fail(struct ieee80211_sub_if_data *sdata,
  
  	drv_twt_teardown_request(sdata->local, sdata, &sta->sta, flowid);
  

@@ -16,7 +16,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 ---
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800usb.c
-@@ -108,7 +108,7 @@ static bool rt2800usb_tx_sta_fifo_read_c
+@@ -108,7 +108,7 @@ static bool rt2800usb_tx_sta_fifo_read_completed(struct rt2x00_dev *rt2x00dev,
  		if (!kfifo_put(&rt2x00dev->txstatus_fifo, tx_status))
  			rt2x00_warn(rt2x00dev, "TX status FIFO overrun\n");
  
@@ -25,7 +25,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  
  		/* Reschedule urb to read TX status again instantly */
  		return true;
-@@ -116,7 +116,7 @@ static bool rt2800usb_tx_sta_fifo_read_c
+@@ -116,7 +116,7 @@ static bool rt2800usb_tx_sta_fifo_read_completed(struct rt2x00_dev *rt2x00dev,
  
  	/* Check if there is any entry that timedout waiting on TX status */
  	if (rt2800_txstatus_timeout(rt2x00dev))
@@ -36,7 +36,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  		/* Read register after 1 ms */
 --- a/drivers/net/wireless/ralink/rt2x00/rt2x00usb.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2x00usb.c
-@@ -290,7 +290,7 @@ static void rt2x00usb_interrupt_txdone(s
+@@ -290,7 +290,7 @@ static void rt2x00usb_interrupt_txdone(struct urb *urb)
  	 */
  	if (!rt2x00_has_cap_flag(rt2x00dev, REQUIRE_TXSTATUS_FIFO) ||
  	    !kfifo_is_empty(&rt2x00dev->txstatus_fifo))
@@ -45,7 +45,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  }
  
  static bool rt2x00usb_kick_tx_entry(struct queue_entry *entry, void *data)
-@@ -518,8 +518,7 @@ void rt2x00usb_flush_queue(struct data_q
+@@ -518,8 +518,7 @@ void rt2x00usb_flush_queue(struct data_queue *queue, bool drop)
  			napi_schedule(&rt2x00dev->napi);
  			local_bh_enable();
  		} else {

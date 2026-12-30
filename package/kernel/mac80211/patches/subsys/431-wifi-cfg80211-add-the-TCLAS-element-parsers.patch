@@ -24,7 +24,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/linux/ieee80211.h
 +++ b/include/linux/ieee80211.h
-@@ -1812,6 +1812,7 @@ enum ieee80211_eid_ext {
+@@ -1823,6 +1823,7 @@ enum ieee80211_eid_ext {
  	WLAN_EID_EXT_SHORT_SSID_LIST = 58,
  	WLAN_EID_EXT_HE_6GHZ_CAPA = 59,
  	WLAN_EID_EXT_UL_MU_POWER_CAPA = 60,
@@ -34,10 +34,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	WLAN_EID_EXT_EHT_CAPABILITY = 108,
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4104,6 +4104,144 @@ struct cfg80211_qos_map {
+@@ -4132,6 +4132,144 @@ struct cfg80211_qos_map {
+ 	struct cfg80211_dscp_range up[8];
  };
  
- /**
++/**
 + * enum cfg80211_tclas_processing - how the TCLAS elements relate
 + *
 + * @CFG80211_TCLAS_PROCESSING_ALL: an MSDU has to match every element
@@ -175,10 +176,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	};
 +};
 +
-+/**
+ /**
   * DOC: Neighbor Awareness Networking (NAN)
   *
-  * NAN uses two interface types:
 --- a/net/wireless/Makefile
 +++ b/net/wireless/Makefile
 @@ -8,7 +8,7 @@ obj-$(CONFIG_WEXT_PRIV) += wext-priv.o
@@ -192,7 +192,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  cfg80211-$(CPTCFG_CFG80211_WEXT) += wext-compat.o wext-sme.o
 --- a/net/wireless/core.h
 +++ b/net/wireless/core.h
-@@ -641,6 +641,12 @@ struct cfg80211_colocated_ap {
+@@ -684,6 +684,12 @@ struct cfg80211_colocated_ap {
  	s8 psd_20;
  };
  

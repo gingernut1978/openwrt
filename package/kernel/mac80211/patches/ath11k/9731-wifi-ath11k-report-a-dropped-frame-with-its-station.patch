@@ -42,7 +42,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -116,6 +116,7 @@ static inline enum wme_ac ath11k_tid_to_
+@@ -116,6 +116,7 @@ static inline enum wme_ac ath11k_tid_to_ac(u32 tid)
  enum ath11k_skb_flags {
  	ATH11K_SKB_HW_80211_ENCAP = BIT(0),
  	ATH11K_SKB_CIPHER_SET = BIT(1),
@@ -127,7 +127,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_dp_tx_free_txbuf(struct ath11k_base *ab, u8 mac_id,
  				    int msdu_id,
  				    struct dp_tx_ring *tx_ring)
-@@ -307,7 +367,7 @@ static void ath11k_dp_tx_free_txbuf(stru
+@@ -307,7 +367,7 @@ static void ath11k_dp_tx_free_txbuf(struct ath11k_base *ab, u8 mac_id,
  	dma_unmap_single(ab->dev, skb_cb->paddr, msdu->len, DMA_TO_DEVICE);
  
  	ar = ab->pdevs[mac_id].ar;
@@ -136,7 +136,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (atomic_dec_and_test(&ar->dp.num_tx_pending))
  		wake_up(&ar->dp.tx_empty_waitq);
-@@ -330,6 +390,8 @@ void ath11k_dp_tx_free_pending(struct at
+@@ -330,6 +390,8 @@ void ath11k_dp_tx_free_pending(struct ath11k_base *ab)
  
  	__skb_queue_head_init(&pending);
  
@@ -145,7 +145,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		tx_ring = &ab->dp.tx_ring[i];
  
-@@ -345,8 +407,10 @@ void ath11k_dp_tx_free_pending(struct at
+@@ -345,8 +407,10 @@ void ath11k_dp_tx_free_pending(struct ath11k_base *ab)
  		skb_cb = ATH11K_SKB_CB(msdu);
  		dma_unmap_single(ab->dev, skb_cb->paddr, msdu->len,
  				 DMA_TO_DEVICE);
@@ -157,7 +157,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  static void
-@@ -360,6 +424,9 @@ ath11k_dp_tx_htt_tx_complete_buf(struct
+@@ -360,6 +424,9 @@ ath11k_dp_tx_htt_tx_complete_buf(struct ath11k_base *ab,
  	struct ath11k_skb_cb *skb_cb;
  	struct ath11k *ar;
  	struct ath11k_peer *peer;
@@ -167,7 +167,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	spin_lock(&tx_ring->tx_idr_lock);
  	msdu = idr_remove(&tx_ring->txbuf_idr, ts->msdu_id);
-@@ -375,13 +442,17 @@ ath11k_dp_tx_htt_tx_complete_buf(struct
+@@ -375,13 +442,17 @@ ath11k_dp_tx_htt_tx_complete_buf(struct ath11k_base *ab,
  	info = IEEE80211_SKB_CB(msdu);
  
  	ar = skb_cb->ar;
@@ -186,7 +186,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ieee80211_free_txskb(ar->hw, msdu);
  		return;
  	}
-@@ -411,7 +482,8 @@ ath11k_dp_tx_htt_tx_complete_buf(struct
+@@ -411,7 +482,8 @@ ath11k_dp_tx_htt_tx_complete_buf(struct ath11k_base *ab,
  			   "dp_tx: failed to find the peer with peer_id %d\n",
  			    ts->peer_id);
  		spin_unlock_bh(&ab->base_lock);
@@ -196,7 +196,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return;
  	}
  	spin_unlock_bh(&ab->base_lock);
-@@ -597,6 +669,9 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -597,6 +669,9 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  	struct ath11k_peer *peer;
  	struct ath11k_sta *arsta;
  	struct rate_info rate;
@@ -206,7 +206,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (WARN_ON_ONCE(ts->buf_rel_source != HAL_WBM_REL_SRC_MODULE_TQM)) {
  		/* Must not happen */
-@@ -608,7 +683,7 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -608,7 +683,7 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  	dma_unmap_single(ab->dev, skb_cb->paddr, msdu->len, DMA_TO_DEVICE);
  
  	if (unlikely(!rcu_access_pointer(ab->pdevs_active[ar->pdev_idx]))) {
@@ -215,7 +215,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return;
  	}
  
-@@ -617,6 +692,11 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -617,6 +692,11 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  		return;
  	}
  
@@ -227,7 +227,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	info = IEEE80211_SKB_CB(msdu);
  	memset(&info->status, 0, sizeof(info->status));
  
-@@ -670,7 +750,8 @@ static void ath11k_dp_tx_complete_msdu(s
+@@ -670,7 +750,8 @@ static void ath11k_dp_tx_complete_msdu(struct ath11k *ar,
  			   "dp_tx: failed to find the peer with peer_id %d\n",
  			    ts->peer_id);
  		spin_unlock_bh(&ab->base_lock);
@@ -239,7 +239,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	arsta = ath11k_sta_to_arsta(peer->sta);
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -23,6 +23,8 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -23,6 +23,8 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		 struct ath11k_sta *arsta, struct sk_buff *skb);
  void ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id);
  void ath11k_dp_tx_free_pending(struct ath11k_base *ab);
@@ -250,7 +250,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			      struct ath11k_hal_reo_cmd *cmd,
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6623,13 +6623,16 @@ static void ath11k_mac_op_tx(struct ieee
+@@ -6628,13 +6628,16 @@ static void ath11k_mac_op_tx(struct ieee80211_hw *hw,
  		return;
  	}
  

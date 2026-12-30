@@ -37,7 +37,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -995,6 +995,10 @@ struct ath11k_soc_dp_stats {
+@@ -996,6 +996,10 @@ struct ath11k_soc_dp_stats {
  	u32 hal_reo_error[DP_REO_DST_RING_MAX];
  	/* MSDUs received on each REO2SW ring */
  	u64 rx_ring_msdu[DP_REO_DST_RING_MAX];
@@ -50,7 +50,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	 * were segmented in software instead
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -713,6 +713,13 @@ static ssize_t ath11k_debugfs_dump_soc_d
+@@ -713,6 +713,13 @@ static ssize_t ath11k_debugfs_dump_soc_dp_stats(struct file *file,
  			 soc_stats->rx_ring_msdu[2],
  			 soc_stats->rx_ring_msdu[3]);
  
@@ -113,7 +113,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		if (BIT(ab->hw_params.hal_params->tcl2wbm_rbm_map[i].wbm_ring_num) &
  		    ab->hw_params.ring_mask->tx[grp_id]) {
-@@ -858,16 +886,6 @@ int ath11k_dp_service_srng(struct ath11k
+@@ -858,16 +886,6 @@ int ath11k_dp_service_srng(struct ath11k_base *ab,
  
  			if (budget <= 0)
  				goto done;
@@ -145,7 +145,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define ATH11K_TX_COMPL_NEXT(x)	(((x) + 1) % DP_TX_COMP_RING_SIZE)
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -470,8 +470,18 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -470,8 +470,18 @@ int ath11k_dp_rxbufs_replenish(struct ath11k_base *ab, int mac_id,
  	ath11k_hal_srng_access_begin(ab, srng);
  
  	num_free = ath11k_hal_srng_src_num_free(ab, srng, true);
@@ -164,7 +164,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	req_entries = min(num_free, req_entries);
  	num_remain = req_entries;
-@@ -526,6 +536,9 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -526,6 +536,9 @@ int ath11k_dp_rxbufs_replenish(struct ath11k_base *ab, int mac_id,
  
  	ath11k_hal_srng_access_end(ab, srng);
  
@@ -186,7 +186,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return req_entries - num_remain;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.h
-@@ -74,6 +74,7 @@ int ath11k_dp_process_rx_err(struct ath1
+@@ -74,6 +74,7 @@ int ath11k_dp_process_rx_err(struct ath11k_base *ab, struct napi_struct *napi,
  int ath11k_dp_process_rx(struct ath11k_base *ab, int mac_id,
  			 struct napi_struct *napi,
  			 int budget);

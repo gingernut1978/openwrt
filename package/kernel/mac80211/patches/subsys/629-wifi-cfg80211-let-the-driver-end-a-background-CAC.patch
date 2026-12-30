@@ -21,7 +21,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -5769,6 +5769,11 @@ struct mgmt_frame_regs {
+@@ -5839,6 +5839,11 @@ struct mgmt_frame_regs {
   *	radar channel.
   *	The caller is expected to set chandef pointer to NULL in order to
   *	disable background CAC/radar detection.
@@ -33,10 +33,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * @add_link_station: Add a link to a station.
   * @mod_link_station: Modify a link of a station.
   * @del_link_station: Remove a link of a station.
-@@ -10443,6 +10448,16 @@ unsigned int cfg80211_cac_start_after_cs
+@@ -10548,6 +10553,16 @@ unsigned int cfg80211_cac_start_after_csa(struct net_device *netdev,
+ 					  const struct cfg80211_chan_def *chandef,
  					  unsigned int link_id);
  
- /**
++/**
 + * cfg80211_background_cac_done - end of a CAC on an offchannel dedicated chain
 + * @wiphy: the wiphy
 + *
@@ -46,13 +47,12 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 + */
 +void cfg80211_background_cac_done(struct wiphy *wiphy);
 +
-+/**
+ /**
   * cfg80211_background_cac_abort - Channel Availability Check offchan abort event
   * @wiphy: the wiphy
-  *
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4875,6 +4875,11 @@ struct ieee80211_flow_stats {
+@@ -4910,6 +4910,11 @@ struct ieee80211_flow_stats {
   *	radar channel.
   *	The caller is expected to set chandef pointer to NULL in order to
   *	disable background CAC/radar detection.
@@ -66,7 +66,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * @can_activate_links: Checks if a specific active_links bitmap is
 --- a/net/wireless/mlme.c
 +++ b/net/wireless/mlme.c
-@@ -1307,6 +1307,7 @@ void cfg80211_background_cac_done_wk(str
+@@ -1409,6 +1409,7 @@ void cfg80211_background_cac_done_wk(struct work_struct *work)
  {
  	struct delayed_work *delayed_work = to_delayed_work(work);
  	struct cfg80211_registered_device *rdev;
@@ -74,7 +74,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	rdev = container_of(delayed_work, struct cfg80211_registered_device,
  			    background_cac_done_wk);
-@@ -1320,7 +1321,7 @@ void cfg80211_background_cac_done_wk(str
+@@ -1422,7 +1423,7 @@ void cfg80211_background_cac_done_wk(struct work_struct *work)
  	    delayed_work_pending(&rdev->background_cac_done_wk))
  		return;
  
@@ -83,7 +83,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	/* The driver can report radar or an abort until it has stopped. The
  	 * abort work runs after this one.
-@@ -1330,11 +1331,21 @@ void cfg80211_background_cac_done_wk(str
+@@ -1432,11 +1433,21 @@ void cfg80211_background_cac_done_wk(struct work_struct *work)
  
  	__cfg80211_background_cac_event(rdev, rdev->background_radar_wdev,
  					&rdev->background_radar_chandef,
@@ -106,7 +106,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void cfg80211_background_cac_abort_wk(struct work_struct *work)
  {
  	struct cfg80211_registered_device *rdev;
-@@ -1384,10 +1395,10 @@ cfg80211_start_background_radar_detectio
+@@ -1486,10 +1497,10 @@ cfg80211_start_background_radar_detection(struct cfg80211_registered_device *rde
  	WRITE_ONCE(rdev->background_radar_hit, false);
  
  	err = rdev_set_radar_background(rdev, chandef);

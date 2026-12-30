@@ -18,7 +18,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -324,6 +324,34 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -324,6 +324,34 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  	else
  		ring_selector = ab->hw_params.hw_ops->get_ring_selector(skb_get_queue_mapping(skb));
  

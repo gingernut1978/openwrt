@@ -25,7 +25,7 @@ Signed-off-by: Christopher Hill <ch6574@gmail.com>
 ---
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -3840,10 +3840,20 @@ static int ieee80211_change_bss(struct w
+@@ -4204,10 +4204,20 @@ static int ieee80211_change_bss(struct wiphy *wiphy,
  	}
  
  	if (params->ap_isolate >= 0) {
@@ -48,7 +48,7 @@ Signed-off-by: Christopher Hill <ch6574@gmail.com>
  
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -1450,6 +1450,11 @@ int ieee80211_do_open(struct wireless_de
+@@ -1511,6 +1511,11 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
  		       sizeof(sdata->vif.hw_queue));
  		sdata->vif.bss_conf.chanreq = master->vif.bss_conf.chanreq;
  

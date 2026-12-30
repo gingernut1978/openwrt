@@ -39,7 +39,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  struct ath11k_band_cap {
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -1501,6 +1501,33 @@ static int ath11k_mac_remove_vendor_ie(s
+@@ -1501,6 +1501,33 @@ static int ath11k_mac_remove_vendor_ie(struct sk_buff *skb, unsigned int oui,
  	return 0;
  }
  
@@ -73,7 +73,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_mac_set_vif_params(struct ath11k_vif *arvif,
  				     struct sk_buff *bcn)
  {
-@@ -1525,6 +1552,8 @@ static int ath11k_mac_set_vif_params(str
+@@ -1525,6 +1552,8 @@ static int ath11k_mac_set_vif_params(struct ath11k_vif *arvif,
  	else
  		arvif->wpaie_present = false;
  
@@ -82,7 +82,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (arvif->vdev_subtype != WMI_VDEV_SUBTYPE_P2P_GO)
  		return ret;
  
-@@ -7377,6 +7406,7 @@ static int ath11k_mac_op_start(struct ie
+@@ -7382,6 +7411,7 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  
  	ath11k_reg_update_chan_list(ar, false);
  
@@ -92,7 +92,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ar->num_started_vdevs = 0;
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -1920,6 +1920,27 @@ int ath11k_wmi_p2p_go_bcn_ie(struct ath1
+@@ -1921,6 +1921,27 @@ int ath11k_wmi_p2p_go_bcn_ie(struct ath11k *ar, u32 vdev_id,
  	return ret;
  }
  
@@ -120,7 +120,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_wmi_bcn_tmpl(struct ath11k *ar, u32 vdev_id,
  			struct ieee80211_mutable_offsets *offs,
  			struct sk_buff *bcn, u32 ema_params)
-@@ -1961,6 +1982,8 @@ int ath11k_wmi_bcn_tmpl(struct ath11k *a
+@@ -1962,6 +1983,8 @@ int ath11k_wmi_bcn_tmpl(struct ath11k *ar, u32 vdev_id,
  
  	cmd->buf_len = bcn->len;
  	cmd->mbssid_ie_offset = offs->mbssid_off;
@@ -140,7 +140,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	WMI_PDEV_PARAM_PER_PEER_CFR_ENABLE = 0xa8,
  	WMI_PDEV_PARAM_SET_CMD_OBSS_PD_THRESHOLD = 0xbc,
  	WMI_PDEV_PARAM_SET_CMD_OBSS_PD_PER_AC = 0xbe,
-@@ -6615,6 +6617,7 @@ int ath11k_wmi_mgmt_send(struct ath11k *
+@@ -6615,6 +6617,7 @@ int ath11k_wmi_mgmt_send(struct ath11k *ar, u32 vdev_id, u32 buf_id,
  			 struct sk_buff *frame, bool cfr_capture);
  int ath11k_wmi_p2p_go_bcn_ie(struct ath11k *ar, u32 vdev_id,
  			     const u8 *p2p_ie);
@@ -150,7 +150,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			struct sk_buff *bcn, u32 ema_param);
 --- a/include/linux/ieee80211.h
 +++ b/include/linux/ieee80211.h
-@@ -1813,6 +1813,7 @@ enum ieee80211_eid_ext {
+@@ -1824,6 +1824,7 @@ enum ieee80211_eid_ext {
  	WLAN_EID_EXT_FILS_IP_ADDR_ASSIGN = 6,
  	WLAN_EID_EXT_KEY_DELIVERY = 7,
  	WLAN_EID_EXT_FILS_WRAPPED_DATA = 8,

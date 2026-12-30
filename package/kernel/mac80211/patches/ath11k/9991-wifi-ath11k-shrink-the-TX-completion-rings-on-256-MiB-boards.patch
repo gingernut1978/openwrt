@@ -29,7 +29,7 @@ Signed-off-by: Andrew Sim <andrewsimz@gmail.com>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp.h
 +++ b/drivers/net/wireless/ath/ath11k/dp.h
-@@ -264,9 +264,19 @@
+@@ -264,9 +264,19 @@ struct ath11k_pdev_dp {
  #define DP_WBM_RELEASE_RING_SIZE	64
  #define DP_TCL_DATA_RING_SIZE		512
  #define DP_TCL_DATA_RING_SIZE_WCN6750	2048

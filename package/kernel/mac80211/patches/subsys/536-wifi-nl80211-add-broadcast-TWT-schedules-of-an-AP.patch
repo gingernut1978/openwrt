@@ -29,10 +29,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1943,6 +1943,34 @@ struct cfg80211_adv_ttlm_event {
+@@ -1967,6 +1967,34 @@ struct cfg80211_adv_ttlm_event {
+ 	u64 tbtt_boottime;
  };
  
- /**
++/**
 + * struct cfg80211_broadcast_twt_settings - broadcast TWT schedule of an AP
 + *
 + * Used with %NL80211_CMD_ADD_BROADCAST_TWT, see
@@ -60,11 +61,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	u8 persistence;
 +};
 +
-+/**
+ /**
   * struct station_parameters - station parameters
   *
-  * Used to change and create a new station.
-@@ -5667,6 +5695,14 @@ struct mgmt_frame_regs {
+@@ -5743,6 +5771,14 @@ struct mgmt_frame_regs {
   *	associated non-AP MLD with the given MLD address; %NULL @params sets
   *	the default mapping. See %NL80211_CMD_SET_TID_TO_LINK_MAPPING.
   *	(invoked with the wiphy mutex held)
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @adv_ttlm_request: advertise a TID-to-link mapping of an AP MLD, see
   *	%NL80211_CMD_ADV_TTLM_REQUEST. cfg80211 calls it only while no mapping
   *	is requested or established. The driver reports each step with
-@@ -6086,6 +6122,11 @@ struct cfg80211_ops {
+@@ -6182,6 +6218,11 @@ struct cfg80211_ops {
  	int	(*set_sta_ttlm)(struct wiphy *wiphy, struct net_device *dev,
  				const u8 *mac,
  				struct cfg80211_ttlm_params *params);
@@ -93,7 +93,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	void	(*adv_ttlm_cancel)(struct wiphy *wiphy, struct net_device *dev,
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1655,6 +1655,21 @@
+@@ -1666,6 +1666,21 @@
   *	restart, the driver can report the start again, with the timing of the
   *	new count.
   *
@@ -115,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_CMD_MAX: highest used command number
   * @__NL80211_CMD_AFTER_LAST: internal use
   */
-@@ -1954,6 +1969,9 @@ enum nl80211_commands {
+@@ -1965,6 +1980,9 @@ enum nl80211_commands {
  
  	NL80211_CMD_AP_REMOVAL_TIMER_STARTED,
  
@@ -125,7 +125,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add new commands above here */
  
  	/* used to define NL80211_CMD_MAX below */
-@@ -3509,6 +3527,11 @@ enum nl80211_commands {
+@@ -3521,6 +3539,11 @@ enum nl80211_commands {
   *	%NL80211_CMD_COLOR_CHANGE_REQUEST, see
   *	%NL80211_EXT_FEATURE_MBSSID_CRIT_UPDATE.
   *
@@ -137,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
   * @__NL80211_ATTR_AFTER_LAST: internal use
-@@ -4135,6 +4158,8 @@ enum nl80211_attrs {
+@@ -4147,6 +4170,8 @@ enum nl80211_attrs {
  
  	NL80211_ATTR_MBSSID_CRIT_UPDATE,
  
@@ -146,7 +146,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add attributes here, update the policy in nl80211.c */
  
  	__NL80211_ATTR_AFTER_LAST,
-@@ -7650,6 +7675,11 @@ enum nl80211_feature_flags {
+@@ -7673,6 +7698,11 @@ enum nl80211_feature_flags {
   * @NL80211_EXT_FEATURE_EPCS_STA_RESP: On a station interface, user space
   *	answers an EPCS Priority Access Enable Request of the AP MLD with
   *	%NL80211_CMD_EPCS_CFG.
@@ -158,7 +158,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7745,6 +7775,7 @@ enum nl80211_ext_feature_index {
+@@ -7768,6 +7798,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_MBSSID_CRIT_UPDATE,
  	NL80211_EXT_FEATURE_AP_EPCS,
  	NL80211_EXT_FEATURE_EPCS_STA_RESP,
@@ -166,7 +166,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* add new features before the definition below */
  	NUM_NL80211_EXT_FEATURES,
-@@ -9683,4 +9714,50 @@ enum nl80211_nan_peer_map_attrs {
+@@ -9718,4 +9749,50 @@ enum nl80211_nan_peer_map_attrs {
  
  #define NL80211_NAN_SCHED_NOT_AVAIL_SLOT 0xff
  
@@ -219,10 +219,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #endif /* __LINUX_NL80211_H */
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -668,6 +668,18 @@ nl80211_mbssid_crit_update_policy[NL8021
+@@ -767,6 +767,18 @@ nl80211_mbssid_crit_update_policy[NL80211_MBSSID_CRIT_UPDATE_ATTR_MAX + 1] = {
+ 	[NL80211_MBSSID_CRIT_UPDATE_ATTR_ID] = NLA_POLICY_MIN(NLA_U32, 1),
  };
  
- static const struct nla_policy
++static const struct nla_policy
 +nl80211_broadcast_twt_policy[NL80211_BROADCAST_TWT_ATTR_MAX + 1] = {
 +	[NL80211_BROADCAST_TWT_ATTR_ID] = NLA_POLICY_MAX(NLA_U8, 31),
 +	[NL80211_BROADCAST_TWT_ATTR_MIN_WAKE_DUR] = NLA_POLICY_MIN(NLA_U8, 1),
@@ -234,11 +235,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	[NL80211_BROADCAST_TWT_ATTR_PERSISTENCE] = NLA_POLICY_MIN(NLA_U8, 255),
 +};
 +
-+static const struct nla_policy
+ static const struct nla_policy
  nl80211_sta_wme_policy[NL80211_STA_WME_MAX + 1] = {
  	[NL80211_STA_WME_UAPSD_QUEUES] = { .type = NLA_U8 },
- 	[NL80211_STA_WME_MAX_SP] = { .type = NLA_U8 },
-@@ -1154,6 +1166,8 @@ static const struct nla_policy nl80211_p
+@@ -1258,6 +1270,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_NESTED_ARRAY(nl80211_policy),
  	[NL80211_ATTR_MBSSID_CRIT_UPDATE] =
  		NLA_POLICY_NESTED_ARRAY(nl80211_mbssid_crit_update_policy),
@@ -247,7 +247,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -20053,6 +20067,110 @@ nl80211_adv_ttlm_request(struct sk_buff
+@@ -20710,6 +20724,110 @@ nl80211_adv_ttlm_request(struct sk_buff *skb, struct genl_info *info)
  	return err;
  }
  
@@ -358,9 +358,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_assoc_ml_reconf(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -21520,6 +21638,20 @@ static const struct genl_small_ops nl802
- 		.flags = GENL_ADMIN_PERM,
- 		.internal_flags = IFLAGS(NL80211_FLAG_NEED_WDEV_UP),
+@@ -22284,6 +22402,20 @@ static const struct genl_small_ops nl80211_small_ops[] = {
+ 		.internal_flags = IFLAGS(NL80211_FLAG_NEED_NETDEV_UP |
+ 					 NL80211_FLAG_NO_WIPHY_MTX),
  	},
 +	{
 +		.cmd = NL80211_CMD_ADD_BROADCAST_TWT,
@@ -381,7 +381,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static struct genl_family nl80211_fam __ro_after_init = {
 --- a/net/wireless/rdev-ops.h
 +++ b/net/wireless/rdev-ops.h
-@@ -1669,6 +1669,37 @@ rdev_adv_ttlm_cancel(struct cfg80211_reg
+@@ -1740,6 +1740,37 @@ rdev_adv_ttlm_cancel(struct cfg80211_registered_device *rdev,
  	trace_rdev_return_void(wiphy);
  }
  
@@ -421,7 +421,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		    struct net_device *dev)
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -3321,6 +3321,65 @@ TRACE_EVENT(rdev_adv_ttlm_cancel,
+@@ -3390,6 +3390,65 @@ TRACE_EVENT(rdev_adv_ttlm_cancel,
  		  WIPHY_PR_ARG, NETDEV_PR_ARG, __entry->cookie)
  );
  

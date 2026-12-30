@@ -33,7 +33,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -614,6 +614,16 @@ static void *ath11k_dp_rx_refill_alloc(s
+@@ -614,6 +614,16 @@ static void *ath11k_dp_rx_refill_alloc(struct ath11k_base *ab,
  		memset(&meta->cb, 0, sizeof(meta->cb));
  		meta->cb.paddr = *paddr;
  
@@ -50,7 +50,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		return va;
  	}
  
-@@ -889,14 +899,16 @@ static int ath11k_dp_rxdma_ring_buf_setu
+@@ -889,14 +899,16 @@ static int ath11k_dp_rxdma_ring_buf_setup(struct ath11k *ar,
  		ath11k_hal_srng_get_entrysize(ar->ab, ringtype);
  
  	if (ringtype == HAL_RXDMA_BUF) {

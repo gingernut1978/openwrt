@@ -23,7 +23,7 @@ Link: https://lore.kernel.org/linux-wireless/1316ed692b84f1d956e4854d9e974569a39
 
 --- a/drivers/net/wireless/ath/ath11k/peer.c
 +++ b/drivers/net/wireless/ath/ath11k/peer.c
-@@ -386,7 +386,7 @@
+@@ -386,7 +386,7 @@ int ath11k_peer_create(struct ath11k *ar, struct ath11k_vif *arvif,
  	spin_lock_bh(&ar->ab->base_lock);
  	peer = ath11k_peer_find_by_addr(ar->ab, param->peer_addr);
  	if (peer) {

@@ -43,7 +43,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2481,6 +2481,9 @@ static int ath11k_core_reconfigure_on_cr
+@@ -2483,6 +2483,9 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  {
  	int ret;
  
@@ -53,7 +53,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	mutex_lock(&ab->core_lock);
  	ath11k_hif_irq_disable(ab);
  	ath11k_hif_ce_irq_disable(ab);
-@@ -2606,6 +2609,8 @@ void ath11k_core_pre_reconfigure_recover
+@@ -2608,6 +2611,8 @@ void ath11k_core_pre_reconfigure_recovery(struct ath11k_base *ab)
  	}
  
  	wake_up(&ab->wmi_ab.tx_credits_wq);
@@ -64,7 +64,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	reinit_completion(&ab->driver_recovery);
 --- a/drivers/net/wireless/ath/ath11k/qmi.c
 +++ b/drivers/net/wireless/ath/ath11k/qmi.c
-@@ -3354,10 +3354,10 @@ static void ath11k_qmi_driver_event_work
+@@ -3354,10 +3354,10 @@ static void ath11k_qmi_driver_event_work(struct work_struct *work)
  			if (ab->hw_params.cbcal_restart_fw)
  				break;
  
@@ -101,7 +101,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_wmi_cmd_send(struct ath11k_pdev_wmi *wmi, struct sk_buff *skb,
  			u32 cmd_id)
  {
-@@ -314,7 +330,7 @@ int ath11k_wmi_cmd_send(struct ath11k_pd
+@@ -314,7 +330,7 @@ int ath11k_wmi_cmd_send(struct ath11k_pdev_wmi *wmi, struct sk_buff *skb,
  
  	if (ab->hw_params.credit_flow) {
  		wait_event_timeout(wmi_ab->tx_credits_wq, ({
@@ -110,7 +110,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  			if (ret && test_bit(ATH11K_FLAG_CRASH_FLUSH,
  					    &wmi_ab->ab->dev_flags))
-@@ -324,7 +340,7 @@ int ath11k_wmi_cmd_send(struct ath11k_pd
+@@ -324,7 +340,7 @@ int ath11k_wmi_cmd_send(struct ath11k_pdev_wmi *wmi, struct sk_buff *skb,
  			}), WMI_SEND_TIMEOUT_HZ);
  	} else {
  		wait_event_timeout(wmi->tx_ce_desc_wq, ({

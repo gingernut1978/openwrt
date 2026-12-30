@@ -43,7 +43,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  static s64 htt_stats_field_value(const struct htt_stats_field *field, const void *ptr)
  {
-@@ -4321,6 +4327,116 @@ static const struct htt_stats_field htt_
+@@ -4321,6 +4327,116 @@ static const struct htt_stats_field htt_sched_algo_ofdma_fields[] = {
  	HTT_STATS_U32(htt_pdev_sched_algo_ofdma_stats_tlv, avg_chan_acc_lat_hist),
  };
  
@@ -160,7 +160,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  					  u16 tag, u16 len, const void *tag_buf,
  					  void *user_data)
-@@ -4689,6 +4805,17 @@ static int ath11k_dbg_htt_ext_stats_pars
+@@ -4689,6 +4805,17 @@ static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  				       htt_ul_mumimo_trig_fields,
  				       ARRAY_SIZE(htt_ul_mumimo_trig_fields), stats_req);
  		break;
@@ -197,7 +197,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	HTT_STATS_PDEV_SCHED_ALGO_OFDMA_STATS_TAG	    = 165,
  
  	HTT_STATS_MAX_TAG,
-@@ -2107,6 +2110,76 @@ struct htt_pdev_sched_algo_ofdma_stats_t
+@@ -2107,6 +2110,76 @@ struct htt_pdev_sched_algo_ofdma_stats_tlv {
  	__le32 avg_chan_acc_lat_hist[HTT_MAX_NUM_CHAN_ACC_LAT_INTR];
  } __packed;
  

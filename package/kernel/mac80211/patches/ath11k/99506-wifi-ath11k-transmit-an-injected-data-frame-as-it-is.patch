@@ -16,7 +16,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -284,15 +284,15 @@ bool ath11k_dp_tx_idr_has_room(struct dp
+@@ -284,15 +284,15 @@ bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring, int n)
  	return data_race(tx_ring->num_free) >= n;
  }
  
@@ -35,7 +35,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	       !test_bit(ATH11K_FLAG_HW_CRYPTO_DISABLED, &ab->dev_flags);
  }
  
-@@ -374,7 +374,7 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -374,7 +374,7 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  	u32 ring_selector = 0;
  	u8 ring_map = 0;
  	bool tcl_ring_retry;
@@ -44,7 +44,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	bool eth_4addr;
  	bool more;
  
-@@ -385,7 +385,7 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -385,7 +385,7 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		     !ieee80211_is_data(hdr->frame_control)))
  		return -EOPNOTSUPP;
  
@@ -73,7 +73,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ret = ath11k_dp_tx_push_group_key_id(skb, &ti);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6898,9 +6898,10 @@ static void ath11k_mac_tx_to_ethernet(st
+@@ -6903,9 +6903,10 @@ static void ath11k_mac_tx_to_ethernet(struct ieee80211_sta *sta,
  	    !ieee80211_is_data_present(hdr->frame_control))
  		return;
  

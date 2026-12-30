@@ -36,7 +36,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ATH11K_DBG_HTT_NUM_EXT_STATS,
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
-@@ -4161,6 +4161,166 @@ void htt_print_peer_ctrl_path_txrx_stats
+@@ -4161,6 +4161,166 @@ void htt_print_peer_ctrl_path_txrx_stats_tlv(const void *tag_buf,
  	stats_req->buf_len = len;
  }
  
@@ -203,7 +203,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  					  u16 tag, u16 len, const void *tag_buf,
  					  void *user_data)
-@@ -4512,6 +4672,30 @@ static int ath11k_dbg_htt_ext_stats_pars
+@@ -4512,6 +4672,30 @@ static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  	case HTT_STATS_RING_BACKPRESSURE_STATS_TAG:
  		htt_print_backpressure_stats_tlv_v(tag_buf, user_data);
  		break;
@@ -254,7 +254,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	HTT_STATS_MAX_TAG,
  };
-@@ -2017,6 +2021,92 @@ struct htt_peer_ctrl_path_txrx_stats_tlv
+@@ -2017,6 +2021,92 @@ struct htt_peer_ctrl_path_txrx_stats_tlv {
  	u32 peer_rx_mgmt_subtype[ATH11K_STATS_MGMT_FRM_TYPE_MAX];
  };
  

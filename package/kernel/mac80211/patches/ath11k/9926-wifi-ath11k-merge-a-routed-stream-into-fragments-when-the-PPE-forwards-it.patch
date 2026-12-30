@@ -32,10 +32,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3939,10 +3939,56 @@ static struct net_device *ath11k_dp_rx_m
+@@ -3938,11 +3938,57 @@ static struct net_device *ath11k_dp_rx_merge_egress(struct net_device *dev,
+ #endif
  }
  
- /*
++/*
 + * Provided by the qualcommax PPE driver, built into the kernel where there is
 + * one; looked up at run time, so ath11k does not depend on it.
 + */
@@ -80,7 +81,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +#endif
 +}
 +
-+/*
+ /*
   * Starts a run with @msdu, unless GRO on the netdev its frames reach is off
   * or has an XDP program there, which see every frame alone. A run the bridge
   * sends to a port that segments TCP of its family in hardware is a frame
@@ -90,7 +91,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * Otherwise the run takes the form GRO on the netdev would give it: with
   * frame lists on a frame list, unless a socket of the host takes the stream,
   * as tcp4_check_fraglist_gro() and tcp6_check_fraglist_gro() decide, else a
-@@ -3980,6 +4026,8 @@ static bool ath11k_dp_rx_merge_open(stru
+@@ -3980,6 +4026,8 @@ static bool ath11k_dp_rx_merge_open(struct ath11k_dp_rx_merge *g,
  				    READ_ONCE(egress->gso_max_size));
  		egress_segs = READ_ONCE(egress->gso_max_segs);
  		flist = false;

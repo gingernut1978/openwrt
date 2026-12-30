@@ -21,7 +21,7 @@ Link: https://patch.msgid.link/20261129084440.57834-1-pepe.schlehofer@gmail.com
 
 --- a/drivers/net/wireless/realtek/rtw89/core.c
 +++ b/drivers/net/wireless/realtek/rtw89/core.c
-@@ -1050,6 +1050,7 @@ static u16 rtw89_core_get_data_rate(stru
+@@ -1095,6 +1095,7 @@ static u16 rtw89_core_get_data_rate(struct rtw89_dev *rtwdev,
  	enum rtw89_chanctx_idx idx = rtwvif_link->chanctx_idx;
  	const struct rtw89_chan *chan = rtw89_chan_get(rtwdev, idx);
  	struct ieee80211_link_sta *link_sta;
@@ -29,7 +29,7 @@ Link: https://patch.msgid.link/20261129084440.57834-1-pepe.schlehofer@gmail.com
  	u16 lowest_rate;
  	u16 rate;
  
-@@ -1069,12 +1070,13 @@ static u16 rtw89_core_get_data_rate(stru
+@@ -1114,12 +1115,13 @@ static u16 rtw89_core_get_data_rate(struct rtw89_dev *rtwdev,
  	rcu_read_lock();
  
  	link_sta = rtw89_sta_rcu_dereference_link(rtwsta_link, false);

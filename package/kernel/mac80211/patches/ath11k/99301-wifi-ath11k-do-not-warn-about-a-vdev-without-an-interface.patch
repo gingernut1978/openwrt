@@ -18,7 +18,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -584,10 +584,6 @@ struct ath11k_vif *ath11k_mac_get_arvif(
+@@ -584,10 +584,6 @@ struct ath11k_vif *ath11k_mac_get_arvif(struct ath11k *ar, u32 vdev_id)
  						   flags,
  						   ath11k_get_arvif_iter,
  						   &arvif_iter);

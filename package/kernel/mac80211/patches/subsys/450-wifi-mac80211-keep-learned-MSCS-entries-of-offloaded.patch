@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5176,6 +5176,20 @@ struct ieee80211_ops {
+@@ -5223,6 +5223,20 @@ struct ieee80211_ops {
  				   struct ieee80211_vif *vif,
  				   struct ieee80211_sta *sta,
  				   const struct ieee80211_flow_match *match);
@@ -50,7 +50,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct ieee80211_sta *sta,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1598,6 +1598,35 @@ drv_flow_offload_flush(struct ieee80211_
+@@ -1588,6 +1588,35 @@ drv_flow_offload_flush(struct ieee80211_local *local,
  	trace_drv_return_void(local);
  }
  
@@ -88,7 +88,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     struct ieee80211_sta *sta,
 --- a/net/mac80211/scs.c
 +++ b/net/mac80211/scs.c
-@@ -245,32 +245,96 @@ static void ieee80211_flow_purge(struct
+@@ -245,32 +245,96 @@ static void ieee80211_flow_purge(struct ieee80211_if_ap *ap,
  	mscs->n_entries = 0;
  }
  
@@ -196,7 +196,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	spin_unlock_bh(&mscs->lock);
-@@ -306,7 +370,7 @@ static void ieee80211_flow_gc_work(struc
+@@ -306,7 +370,7 @@ static void ieee80211_flow_gc_work(struct wiphy *wiphy, struct wiphy_work *work)
  		if (sta->sdata->bss != ap)
  			continue;
  
@@ -207,7 +207,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -1063,6 +1063,13 @@ DEFINE_EVENT(sta_event, drv_flow_offload
+@@ -1063,6 +1063,13 @@ DEFINE_EVENT(sta_event, drv_flow_offload_flush,
  	TP_ARGS(local, sdata, sta)
  );
  

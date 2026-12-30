@@ -12,7 +12,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
-@@ -4342,6 +4342,30 @@ static const struct htt_stats_field htt_
+@@ -4342,6 +4342,30 @@ static const struct htt_stats_field htt_rx_rate_ext_fields[] = {
  	HTT_STATS_U32(htt_rx_pdev_rate_ext_stats_tlv, rx_11ax_dl_ofdma_mcs_ext),
  };
  
@@ -43,7 +43,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static u32 htt_print_rate_per(char *buf, u32 buf_len, const char *name, int first,
  			      const struct htt_tx_rate_stats *stats, int num, bool uplink)
  {
-@@ -4816,6 +4840,11 @@ static int ath11k_dbg_htt_ext_stats_pars
+@@ -4816,6 +4840,11 @@ static int ath11k_dbg_htt_ext_stats_parse(struct ath11k_base *ab,
  	case HTT_STATS_AST_ENTRY_TAG:
  		htt_print_ast_entry_tlv(tag_buf, len, stats_req);
  		break;

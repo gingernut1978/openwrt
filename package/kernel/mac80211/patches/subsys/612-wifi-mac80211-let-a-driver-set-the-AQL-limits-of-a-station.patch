@@ -37,10 +37,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -7411,6 +7411,27 @@ u32 ieee80211_txq_aql_pending(struct iee
+@@ -7458,6 +7458,27 @@ ieee80211_txq_airtime_check(struct ieee80211_hw *hw, struct ieee80211_txq *txq);
+ u32 ieee80211_txq_aql_pending(struct ieee80211_hw *hw,
  			      struct ieee80211_txq *txq);
  
- /**
++/**
 + * ieee80211_sta_set_aql_limits - set the AQL limits of a station
 + *
 + * A station starts with the AQL limits of the radio. A driver that knows
@@ -61,13 +62,12 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +void ieee80211_sta_set_aql_limits(struct ieee80211_sta *pubsta, u8 ac,
 +				  u32 low_us, u32 high_us);
 +
-+/**
+ /**
   * ieee80211_iter_keys - iterate keys programmed into the device
   * @hw: pointer obtained from ieee80211_alloc_hw()
-  * @vif: virtual interface to iterate, may be %NULL for all
 --- a/net/mac80211/debugfs.c
 +++ b/net/mac80211/debugfs.c
-@@ -297,17 +297,28 @@ static ssize_t aql_txq_limit_write(struc
+@@ -284,17 +284,28 @@ static ssize_t aql_txq_limit_write(struct file *file,
  
  	guard(wiphy)(local->hw.wiphy);
  
@@ -102,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/net/mac80211/debugfs_sta.c
 +++ b/net/mac80211/debugfs_sta.c
-@@ -488,8 +488,12 @@ static ssize_t sta_aql_write(struct file
+@@ -488,8 +488,12 @@ static ssize_t sta_aql_write(struct file *file, const char __user *userbuf,
  	if (ac >= IEEE80211_NUM_ACS)
  		return -EINVAL;
  
@@ -119,7 +119,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -2494,6 +2494,43 @@ void ieee80211_sta_register_airtime(stru
+@@ -2494,6 +2494,43 @@ void ieee80211_sta_register_airtime(struct ieee80211_sta *pubsta, u8 tid,
  }
  EXPORT_SYMBOL(ieee80211_sta_register_airtime);
  
@@ -183,7 +183,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					  u16 tx_airtime, bool tx_completed,
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -4487,13 +4487,13 @@ bool ieee80211_txq_airtime_check(struct
+@@ -4517,13 +4517,13 @@ bool ieee80211_txq_airtime_check(struct ieee80211_hw *hw,
  
  	sta = container_of(txq->sta, struct sta_info, sta);
  	if (atomic_read(&sta->airtime[txq->ac].aql_tx_pending) <

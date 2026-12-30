@@ -31,7 +31,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -451,12 +451,65 @@ static struct sk_buff *ath11k_dp_rx_pp_a
+@@ -451,12 +451,65 @@ static struct sk_buff *ath11k_dp_rx_pp_alloc_skb(struct dp_rxdma_ring *rx_ring)
  	return skb;
  }
  
@@ -97,7 +97,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct hal_srng *srng;
  	u32 *desc;
  	struct sk_buff *skb;
-@@ -492,73 +545,59 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -492,73 +545,59 @@ int ath11k_dp_rxbufs_replenish(struct ath11k_base *ab, int mac_id,
  	num_remain = req_entries;
  
  	while (num_remain > 0) {

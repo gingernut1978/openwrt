@@ -39,7 +39,7 @@ v2: new in v2.
 
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -7883,6 +7883,15 @@ int ath12k_mac_op_sta_state(struct ieee8
+@@ -7912,6 +7912,15 @@ int ath12k_mac_op_sta_state(struct ieee80211_hw *hw,
  			ath12k_hw_warn(ah, "unable to move link sta %d of sta %pM from state %d to %d",
  				       link_id, arsta->addr, old_state, new_state);
  
@@ -54,4 +54,4 @@ v2: new in v2.
 +
  			if (old_state == IEEE80211_STA_NOTEXIST &&
  			    new_state == IEEE80211_STA_NONE)
- 				goto peer_delete;
+ 				goto free_unassign_link;

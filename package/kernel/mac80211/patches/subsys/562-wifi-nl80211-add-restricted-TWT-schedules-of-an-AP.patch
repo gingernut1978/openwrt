@@ -39,7 +39,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #define IEEE80211_TWT_BCAST_INFO_ID			GENMASK(7, 3)
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -1955,9 +1955,13 @@ struct cfg80211_adv_ttlm_event {
+@@ -1980,9 +1980,13 @@ struct cfg80211_adv_ttlm_event {
   *	@mantissa * 2^@exp, a multiple of 1024
   * @trigger: the service periods hold Trigger frames
   * @unannounced: the service periods are unannounced
@@ -55,7 +55,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_broadcast_twt_settings {
  	u8 id;
-@@ -1968,6 +1972,8 @@ struct cfg80211_broadcast_twt_settings {
+@@ -1993,6 +1997,8 @@ struct cfg80211_broadcast_twt_settings {
  	bool unannounced;
  	u8 recommendation;
  	u8 persistence;
@@ -64,7 +64,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -5704,6 +5710,8 @@ struct mgmt_frame_regs {
+@@ -5780,6 +5786,8 @@ struct mgmt_frame_regs {
   *	(invoked with the wiphy mutex held)
   * @add_btwt: add a broadcast TWT schedule to an AP link, see
   *	%NL80211_CMD_ADD_BROADCAST_TWT. cfg80211 checks that the link beacons.
@@ -73,7 +73,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	The schedule ends when the link stops: the driver removes it in
   *	@stop_ap, since cfg80211 does not call @del_btwt then.
   *	(invoked with the wiphy mutex held)
-@@ -6131,7 +6139,8 @@ struct cfg80211_ops {
+@@ -6227,7 +6235,8 @@ struct cfg80211_ops {
  				struct cfg80211_ttlm_params *params);
  	int	(*add_btwt)(struct wiphy *wiphy, struct net_device *dev,
  			    unsigned int link_id,
@@ -83,10 +83,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int	(*del_btwt)(struct wiphy *wiphy, struct net_device *dev,
  			    unsigned int link_id, u8 id);
  	int	(*adv_ttlm_request)(struct wiphy *wiphy, struct net_device *dev,
-@@ -11335,6 +11344,36 @@ void cfg80211_ap_removal_timer_started(s
+@@ -11458,6 +11467,36 @@ void cfg80211_ap_removal_timer_started(struct net_device *dev,
+ 				       const struct cfg80211_ap_removal_timer_event *event,
  				       gfp_t gfp);
  
- /**
++/**
 + * cfg80211_btwt_started - notify the new start of a broadcast TWT schedule
 + * @dev: network device of the AP
 + * @link_id: link ID of the AP link, 0 for an AP that is not an AP MLD
@@ -116,13 +117,12 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
 +			   u8 id, u32 members);
 +
-+/**
+ /**
   * cfg80211_crit_update_done - notify that the Critical Update flag is clear
   * @dev: network device of the AP
-  * @link_id: link ID of the AP link, 0 for an AP that is not an AP MLD
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1665,13 +1665,30 @@
+@@ -1676,13 +1676,30 @@
   *	frames; the driver or mac80211 keeps its Target Wake Time fields
   *	current. The schedule ends when the AP link stops, for
   *	example at %NL80211_CMD_STOP_AP, at the removal of the link, when the
@@ -154,7 +154,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_CMD_MAX: highest used command number
   * @__NL80211_CMD_AFTER_LAST: internal use
   */
-@@ -1973,6 +1990,7 @@ enum nl80211_commands {
+@@ -1984,6 +2001,7 @@ enum nl80211_commands {
  
  	NL80211_CMD_ADD_BROADCAST_TWT,
  	NL80211_CMD_DEL_BROADCAST_TWT,
@@ -162,7 +162,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* add new commands above here */
  
-@@ -7689,7 +7707,8 @@ enum nl80211_feature_flags {
+@@ -7712,7 +7730,8 @@ enum nl80211_feature_flags {
   *	schedules on an AP (IEEE 802.11-2024, 26.8.3), set with
   *	%NL80211_CMD_ADD_BROADCAST_TWT and %NL80211_CMD_DEL_BROADCAST_TWT, and
   *	keeps the Target Wake Time field of each broadcast TWT parameter set of
@@ -172,7 +172,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_EXT_FEATURE_MBSSID_ADV_TTLM: With
   *	%NL80211_EXT_FEATURE_AP_ADV_TTLM, the driver also advertises a
   *	TID-to-link mapping of an AP MLD where an affiliated AP of the AP MLD
-@@ -7701,6 +7720,14 @@ enum nl80211_feature_flags {
+@@ -7724,6 +7743,14 @@ enum nl80211_feature_flags {
   *	of a non-AP MLD that %NL80211_ATTR_MLO_LINK_ADDR gives in
   *	%NL80211_CMD_AUTHENTICATE and %NL80211_CMD_ASSOCIATE. The address of
   *	the link that authenticated does not change until the association.
@@ -187,7 +187,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7799,6 +7826,7 @@ enum nl80211_ext_feature_index {
+@@ -7822,6 +7849,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_AP_BCAST_TWT,
  	NL80211_EXT_FEATURE_MBSSID_ADV_TTLM,
  	NL80211_EXT_FEATURE_MLO_STA_LINK_ADDR,
@@ -195,7 +195,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* add new features before the definition below */
  	NUM_NL80211_EXT_FEATURES,
-@@ -9758,11 +9786,26 @@ enum nl80211_nan_peer_map_attrs {
+@@ -9793,11 +9821,26 @@ enum nl80211_nan_peer_map_attrs {
   * @NL80211_BROADCAST_TWT_ATTR_FLOW_TYPE: (flag) the service periods are
   *	unannounced
   * @NL80211_BROADCAST_TWT_ATTR_RECOMMENDATION: (u8) Broadcast TWT
@@ -224,7 +224,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @__NL80211_BROADCAST_TWT_ATTR_LAST: Internal
   * @NL80211_BROADCAST_TWT_ATTR_MAX: Highest broadcast TWT attribute
   */
-@@ -9777,6 +9820,11 @@ enum nl80211_broadcast_twt_attrs {
+@@ -9812,6 +9855,11 @@ enum nl80211_broadcast_twt_attrs {
  	NL80211_BROADCAST_TWT_ATTR_FLOW_TYPE,
  	NL80211_BROADCAST_TWT_ATTR_RECOMMENDATION,
  	NL80211_BROADCAST_TWT_ATTR_PERSISTENCE,
@@ -238,7 +238,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__NL80211_BROADCAST_TWT_ATTR_LAST,
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -6615,7 +6615,8 @@ ieee80211_adv_ttlm_cancel(struct wiphy *
+@@ -6963,7 +6963,8 @@ ieee80211_adv_ttlm_cancel(struct wiphy *wiphy, struct net_device *dev,
  static int
  ieee80211_add_btwt(struct wiphy *wiphy, struct net_device *dev,
  		   unsigned int link_id,
@@ -248,7 +248,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
  	struct ieee80211_link_data *link;
-@@ -6624,7 +6625,7 @@ ieee80211_add_btwt(struct wiphy *wiphy,
+@@ -6972,7 +6973,7 @@ ieee80211_add_btwt(struct wiphy *wiphy, struct net_device *dev,
  	if (!link)
  		return -ENOLINK;
  
@@ -259,7 +259,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2572,7 +2572,8 @@ void ieee80211_s1g_rx_twt_action(struct
+@@ -2608,7 +2608,8 @@ void ieee80211_s1g_rx_twt_action(struct ieee80211_sub_if_data *sdata,
  void ieee80211_s1g_status_twt_action(struct ieee80211_sub_if_data *sdata,
  				     struct sk_buff *skb);
  int ieee80211_btwt_add(struct ieee80211_link_data *link,
@@ -271,7 +271,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_btwt_reconfig(struct ieee80211_link_data *link);
 --- a/net/mac80211/s1g.c
 +++ b/net/mac80211/s1g.c
-@@ -340,7 +340,8 @@ static void ieee80211_btwt_set(struct ie
+@@ -332,7 +332,8 @@ static void ieee80211_btwt_set(struct ieee80211_link_data *link,
  }
  
  int ieee80211_btwt_add(struct ieee80211_link_data *link,
@@ -281,7 +281,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct ieee80211_sub_if_data *sdata = link->sdata;
  	struct ieee80211_btwt_list *old, *new;
-@@ -377,6 +378,7 @@ int ieee80211_btwt_add(struct ieee80211_
+@@ -369,6 +370,7 @@ int ieee80211_btwt_add(struct ieee80211_link_data *link,
  		memcpy(new->sched, old->sched, n * sizeof(*new->sched));
  	new->sched[n] = sched;
  	ieee80211_btwt_set(link, new);
@@ -291,7 +291,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		struct sta_info *sta;
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -675,8 +675,13 @@ nl80211_broadcast_twt_policy[NL80211_BRO
+@@ -775,8 +775,13 @@ nl80211_broadcast_twt_policy[NL80211_BROADCAST_TWT_ATTR_MAX + 1] = {
  	[NL80211_BROADCAST_TWT_ATTR_EXPONENT] = NLA_POLICY_MAX(NLA_U8, 31),
  	[NL80211_BROADCAST_TWT_ATTR_TRIGGER] = { .type = NLA_FLAG },
  	[NL80211_BROADCAST_TWT_ATTR_FLOW_TYPE] = { .type = NLA_FLAG },
@@ -306,7 +306,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static const struct nla_policy
-@@ -20143,6 +20148,41 @@ static int nl80211_broadcast_twt_parse(s
+@@ -20800,6 +20805,41 @@ static int nl80211_broadcast_twt_parse(struct genl_info *info,
  	return 0;
  }
  
@@ -348,7 +348,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  				     struct genl_info *info)
  {
-@@ -20150,7 +20190,11 @@ static int nl80211_add_broadcast_twt(str
+@@ -20807,7 +20847,11 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  	struct nlattr *tb[NL80211_BROADCAST_TWT_ATTR_MAX + 1];
  	struct cfg80211_broadcast_twt_settings settings = {};
  	struct net_device *dev = info->user_ptr[1];
@@ -360,7 +360,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  
  	err = nl80211_broadcast_twt_parse(info, tb, &link_id);
-@@ -20184,6 +20228,10 @@ static int nl80211_add_broadcast_twt(str
+@@ -20841,6 +20885,10 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  		nla_get_u8_default(tb[NL80211_BROADCAST_TWT_ATTR_PERSISTENCE],
  				   255);
  
@@ -371,7 +371,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if ((settings.recommendation == 1 || settings.recommendation == 2) &&
  	    !settings.trigger) {
  		NL_SET_ERR_MSG_ATTR(info->extack,
-@@ -20192,7 +20240,37 @@ static int nl80211_add_broadcast_twt(str
+@@ -20849,7 +20897,37 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  		return -EINVAL;
  	}
  
@@ -410,7 +410,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static int nl80211_del_broadcast_twt(struct sk_buff *skb,
-@@ -24831,6 +24909,76 @@ void cfg80211_epcs_changed(struct net_de
+@@ -25612,6 +25690,76 @@ void cfg80211_epcs_changed(struct net_device *netdev, bool enabled)
  }
  EXPORT_SYMBOL(cfg80211_epcs_changed);
  
@@ -489,7 +489,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/rdev-ops.h
 +++ b/net/wireless/rdev-ops.h
-@@ -1672,14 +1672,16 @@ rdev_adv_ttlm_cancel(struct cfg80211_reg
+@@ -1743,14 +1743,16 @@ rdev_adv_ttlm_cancel(struct cfg80211_registered_device *rdev,
  static inline int
  rdev_add_btwt(struct cfg80211_registered_device *rdev,
  	      struct net_device *dev, unsigned int link_id,
@@ -510,7 +510,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return ret;
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -3338,6 +3338,8 @@ TRACE_EVENT(rdev_add_btwt,
+@@ -3407,6 +3407,8 @@ TRACE_EVENT(rdev_add_btwt,
  		__field(bool, unannounced)
  		__field(u8, recommendation)
  		__field(u8, persistence)
@@ -519,7 +519,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	),
  	TP_fast_assign(
  		WIPHY_ASSIGN;
-@@ -3351,13 +3353,16 @@ TRACE_EVENT(rdev_add_btwt,
+@@ -3420,13 +3422,16 @@ TRACE_EVENT(rdev_add_btwt,
  		__entry->unannounced = settings->unannounced;
  		__entry->recommendation = settings->recommendation;
  		__entry->persistence = settings->persistence;
@@ -538,7 +538,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  );
  
  TRACE_EVENT(rdev_del_btwt,
-@@ -4579,6 +4584,48 @@ TRACE_EVENT(rdev_assoc_ml_reconf,
+@@ -4648,6 +4653,48 @@ TRACE_EVENT(rdev_assoc_ml_reconf,
  		  __entry->add_links, __entry->rem_links)
  );
  

@@ -124,7 +124,7 @@ Tested-by: Julius Bairaktaris <julius@bairaktaris.de> # IPQ8074 WLAN.HK.2.9.0.1-
 
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
-@@ -1093,6 +1093,7 @@ int ath11k_dp_alloc(struct ath11k_base *
+@@ -1093,6 +1093,7 @@ int ath11k_dp_alloc(struct ath11k_base *ab)
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		idr_init(&dp->tx_ring[i].txbuf_idr);
  		spin_lock_init(&dp->tx_ring[i].tx_idr_lock);
@@ -145,7 +145,7 @@ Tested-by: Julius Bairaktaris <julius@bairaktaris.de> # IPQ8074 WLAN.HK.2.9.0.1-
  	int tx_status_tail;
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10387,9 +10387,56 @@ static int ath11k_mac_op_sta_state(struc
+@@ -10392,9 +10392,56 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	return ret;
  }
  

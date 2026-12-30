@@ -42,7 +42,7 @@ v2: set the affinity hint only after the IRQs are requested, as
 
 --- a/drivers/net/wireless/ath/ath11k/pci.c
 +++ b/drivers/net/wireless/ath/ath11k/pci.c
-@@ -952,7 +952,7 @@ static int ath11k_pci_set_irq_affinity_h
+@@ -952,7 +952,7 @@ static int ath11k_pci_set_irq_affinity_hint(struct ath11k_pci *ab_pci,
  	if (test_bit(ATH11K_FLAG_MULTI_MSI_VECTORS, &ab_pci->ab->dev_flags))
  		return 0;
  
@@ -103,7 +103,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  
 --- a/drivers/net/wireless/ath/ath11k/pcic.c
 +++ b/drivers/net/wireless/ath/ath11k/pcic.c
-@@ -326,32 +326,41 @@ void ath11k_pcic_get_ce_msi_idx(struct a
+@@ -326,32 +326,41 @@ void ath11k_pcic_get_ce_msi_idx(struct ath11k_base *ab, u32 ce_id, u32 *msi_idx)
  }
  EXPORT_SYMBOL(ath11k_pcic_get_ce_msi_idx);
  
@@ -156,7 +156,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  	ath11k_pcic_free_ext_irq(ab);
  }
  EXPORT_SYMBOL(ath11k_pcic_free_irq);
-@@ -645,11 +654,7 @@ static int ath11k_pcic_ext_irq_config(st
+@@ -645,11 +654,7 @@ static int ath11k_pcic_ext_irq_config(struct ath11k_base *ab)
  			if (ret) {
  				ath11k_err(ab, "failed request irq %d: %d\n",
  					   vector, ret);
@@ -169,7 +169,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  			}
  		}
  		ath11k_pcic_ext_grp_disable(irq_grp);
-@@ -658,11 +663,13 @@ static int ath11k_pcic_ext_irq_config(st
+@@ -658,11 +663,13 @@ static int ath11k_pcic_ext_irq_config(struct ath11k_base *ab)
  	return 0;
  fail_irq:
  	/* i ->napi_ndev was properly allocated. Free it also */
@@ -184,7 +184,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  	}
  	return ret;
  }
-@@ -693,8 +700,10 @@ int ath11k_pcic_config_irq(struct ath11k
+@@ -693,8 +700,10 @@ int ath11k_pcic_config_irq(struct ath11k_base *ab)
  
  		msi_data = (msi_data_idx % msi_data_count) + msi_irq_start;
  		irq = ath11k_pcic_get_msi_irq(ab, msi_data);
@@ -196,7 +196,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  
  		ce_pipe = &ab->ce.ce_pipe[i];
  
-@@ -707,6 +716,7 @@ int ath11k_pcic_config_irq(struct ath11k
+@@ -707,6 +716,7 @@ int ath11k_pcic_config_irq(struct ath11k_base *ab)
  		if (ret) {
  			ath11k_err(ab, "failed to request irq %d: %d\n",
  				   irq_idx, ret);
@@ -204,7 +204,7 @@ v2: set the affinity hint only after the IRQs are requested, as
  			return ret;
  		}
  
-@@ -717,8 +727,10 @@ int ath11k_pcic_config_irq(struct ath11k
+@@ -717,8 +727,10 @@ int ath11k_pcic_config_irq(struct ath11k_base *ab)
  	}
  
  	ret = ath11k_pcic_ext_irq_config(ab);

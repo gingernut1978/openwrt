@@ -20,7 +20,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -3456,6 +3456,9 @@ static inline const u8 *ieee80211_bss_ge
+@@ -3481,6 +3481,9 @@ static inline const u8 *ieee80211_bss_get_ie(struct cfg80211_bss *bss, u8 id)
   *	given an MLD address) by the driver
   * @ap_mld_addr: AP MLD address in case of authentication request with
   *	an AP MLD, valid iff @link_id >= 0
@@ -30,7 +30,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_auth_request {
  	struct cfg80211_bss *bss;
-@@ -3471,6 +3474,7 @@ struct cfg80211_auth_request {
+@@ -3496,6 +3499,7 @@ struct cfg80211_auth_request {
  	size_t auth_data_len;
  	s8 link_id;
  	const u8 *ap_mld_addr;
@@ -38,7 +38,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -3481,12 +3485,15 @@ struct cfg80211_auth_request {
+@@ -3506,12 +3510,15 @@ struct cfg80211_auth_request {
   * @elems_len: length of the elements
   * @error: per-link error code, must be <= 0. If there is an error, then the
   *	operation as a whole must fail.
@@ -56,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -3534,6 +3534,12 @@ enum nl80211_commands {
+@@ -3546,6 +3546,12 @@ enum nl80211_commands {
   *	Used with %NL80211_CMD_ADD_BROADCAST_TWT and
   *	%NL80211_CMD_DEL_BROADCAST_TWT.
   *
@@ -69,7 +69,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_NL80211_ATTR: total number of nl80211_attrs available
   * @NL80211_ATTR_MAX: highest attribute number currently defined
   * @__NL80211_ATTR_AFTER_LAST: internal use
-@@ -4162,6 +4168,8 @@ enum nl80211_attrs {
+@@ -4174,6 +4180,8 @@ enum nl80211_attrs {
  
  	NL80211_ATTR_BROADCAST_TWT_PARAMS,
  
@@ -78,7 +78,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* add attributes here, update the policy in nl80211.c */
  
  	__NL80211_ATTR_AFTER_LAST,
-@@ -7689,6 +7697,10 @@ enum nl80211_feature_flags {
+@@ -7712,6 +7720,10 @@ enum nl80211_feature_flags {
   *	element of the AP MLD to the Nontransmitted BSSID Profile of that
   *	affiliated AP, and the driver counts its Expected Duration field down
   *	in the Beacon frames of the transmitted BSSID.
@@ -89,7 +89,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7786,6 +7798,7 @@ enum nl80211_ext_feature_index {
+@@ -7809,6 +7821,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_EPCS_STA_RESP,
  	NL80211_EXT_FEATURE_AP_BCAST_TWT,
  	NL80211_EXT_FEATURE_MBSSID_ADV_TTLM,
@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1168,6 +1168,7 @@ static const struct nla_policy nl80211_p
+@@ -1272,6 +1272,7 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_NESTED_ARRAY(nl80211_mbssid_crit_update_policy),
  	[NL80211_ATTR_BROADCAST_TWT_PARAMS] =
  		NLA_POLICY_NESTED(nl80211_broadcast_twt_policy),
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -13003,6 +13004,26 @@ static int nl80211_dump_survey(struct sk
+@@ -13506,6 +13507,26 @@ static int nl80211_dump_survey(struct sk_buff *skb, struct netlink_callback *cb)
  	return res;
  }
  
@@ -134,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_authenticate(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -13142,6 +13163,17 @@ static int nl80211_authenticate(struct s
+@@ -13645,6 +13666,17 @@ static int nl80211_authenticate(struct sk_buff *skb, struct genl_info *info)
  		req.ap_mld_addr = nla_data(info->attrs[NL80211_ATTR_MLD_ADDR]);
  		if (!is_valid_ether_addr(req.ap_mld_addr))
  			return -EINVAL;
@@ -151,8 +151,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		return -EINVAL;
  	}
  
- 	req.bss = cfg80211_get_bss(&rdev->wiphy, chan, bssid, ssid, ssid_len,
-@@ -13371,6 +13403,15 @@ static int nl80211_process_links(struct
+ 	req.bss = __cfg80211_get_bss(&rdev->wiphy, chan, bssid, ssid, ssid_len,
+@@ -13881,6 +13913,15 @@ static int nl80211_process_links(struct cfg80211_registered_device *rdev,
  			return err;
  		}
  
@@ -168,7 +168,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (attrs[NL80211_ATTR_IE]) {
  			links[link_id].elems = nla_data(attrs[NL80211_ATTR_IE]);
  			links[link_id].elems_len =
-@@ -20205,6 +20246,12 @@ static int nl80211_assoc_ml_reconf(struc
+@@ -20862,6 +20903,12 @@ static int nl80211_assoc_ml_reconf(struct sk_buff *skb, struct genl_info *info)
  		     link_id++) {
  			if (!req.add_links[link_id].bss)
  				continue;

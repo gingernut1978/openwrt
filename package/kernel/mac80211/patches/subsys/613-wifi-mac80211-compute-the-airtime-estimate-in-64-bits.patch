@@ -28,7 +28,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/net/mac80211/airtime.c
 +++ b/net/mac80211/airtime.c
-@@ -614,9 +614,7 @@ u32 ieee80211_calc_rx_airtime(struct iee
+@@ -616,9 +616,7 @@ u32 ieee80211_calc_rx_airtime(struct ieee80211_hw *hw,
  	if (!duration)
  		return 0;
  
@@ -39,7 +39,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	return duration + overhead;
  }
-@@ -811,8 +809,7 @@ u32 ieee80211_rate_expected_tx_airtime(s
+@@ -813,8 +811,7 @@ u32 ieee80211_rate_expected_tx_airtime(struct ieee80211_hw *hw,
  	else
  		agg_shift = 6;
  

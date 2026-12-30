@@ -127,7 +127,7 @@ Tested-by: Julius Bairaktaris <julius@bairaktaris.de> # IPQ8074 WLAN.HK.2.9.0.1-
 
 --- a/drivers/net/wireless/ath/ath11k/hw.c
 +++ b/drivers/net/wireless/ath/ath11k/hw.c
-@@ -917,13 +917,7 @@ static u32 ath11k_hw_ipq8074_get_tcl_rin
+@@ -917,13 +917,7 @@ static u32 ath11k_hw_ipq8074_get_tcl_ring_selector(struct sk_buff *skb)
  
  static u32 ath11k_hw_wcn6750_get_tcl_ring_selector(struct sk_buff *skb)
  {

@@ -27,7 +27,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -108,8 +108,13 @@ bool ath11k_dp_tx_idr_has_room(struct dp
+@@ -108,8 +108,13 @@ bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring)
  	return atomic_read(&tx_ring->num_txbuf) < DP_TX_IDR_SIZE - 1;
  }
  
@@ -42,7 +42,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	struct ath11k_base *ab = ar->ab;
  	struct ath11k_dp *dp = &ab->dp;
-@@ -137,7 +142,10 @@ int ath11k_dp_tx(struct ath11k *ar, stru
+@@ -137,7 +142,10 @@ int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  
  	pool_id = skb_get_queue_mapping(skb) & (ATH11K_HW_MAX_QUEUES - 1);
  
@@ -115,7 +115,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				    int budget);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6589,7 +6589,7 @@ static int ath11k_mac_mgmt_tx(struct ath
+@@ -6594,7 +6594,7 @@ static int ath11k_mac_mgmt_tx(struct ath11k *ar, struct sk_buff *skb,
  
  static int ath11k_mac_tx(struct ieee80211_hw *hw,
  			 struct ieee80211_tx_control *control,
@@ -124,7 +124,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	struct ath11k_skb_cb *skb_cb = ATH11K_SKB_CB(skb);
  	struct ath11k *ar = hw->priv;
-@@ -6630,7 +6630,7 @@ static int ath11k_mac_tx(struct ieee8021
+@@ -6635,7 +6635,7 @@ static int ath11k_mac_tx(struct ieee80211_hw *hw,
  		skb_cb->flags |= ATH11K_SKB_STA;
  	}
  
@@ -133,7 +133,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (unlikely(ret)) {
  		ath11k_warn(ar->ab, "failed to transmit frame %d\n", ret);
  		ath11k_dp_tx_drop(ar, control->sta, skb);
-@@ -6643,7 +6643,7 @@ static void ath11k_mac_op_tx(struct ieee
+@@ -6648,7 +6648,7 @@ static void ath11k_mac_op_tx(struct ieee80211_hw *hw,
  			     struct ieee80211_tx_control *control,
  			     struct sk_buff *skb)
  {
@@ -142,7 +142,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  void ath11k_mac_drain_tx(struct ath11k *ar)
-@@ -10468,7 +10468,7 @@ static int ath11k_mac_tx_push_txq(struct
+@@ -10473,7 +10473,7 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  	struct hal_srng *tcl_ring;
  	struct sk_buff *skb;
  	u32 ring_selector;
@@ -151,19 +151,18 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret;
  	u8 ring_id;
  
-@@ -10487,42 +10487,64 @@ static int ath11k_mac_tx_push_txq(struct
+@@ -10492,42 +10492,64 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  	 * TCL ring or MSDU idr ends the whole round before a frame is taken
  	 * from the queue, and so does a frame the hardware refuses anyway,
  	 * as long as a frame in flight will restart it.
--	 */
--	while (1) {
 +	 *
 +	 * The run holds the TCL ring for its whole length: the free count is
 +	 * read once and the head pointer written once, after the last frame,
 +	 * rather than per frame. The head pointer is a device register, which
 +	 * is not written while the firmware restarts or when no frame was
 +	 * added.
-+	 */
+ 	 */
+-	while (1) {
 +again:
 +	if (unlikely(test_bit(ATH11K_FLAG_CRASH_FLUSH, &ar->ab->dev_flags)))
 +		return -ESHUTDOWN;
@@ -208,8 +207,6 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				   ieee80211_info_get_tx_time_est(IEEE80211_SKB_CB(skb)));
  
 -		ret = ath11k_mac_tx(hw, &control, skb);
--
--		spin_unlock_bh(&tx_ring->wake_tx_lock);
 +		ret = ath11k_mac_tx(hw, &control, skb, ring_id);
 +		if (unlikely(ret == -ENOSPC || ret == -ENOMEM))
 +			break;
@@ -217,8 +214,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +		num_free--;
 +	}
  
--		if (unlikely(ret == -ENOSPC || ret == -ENOMEM) &&
--		    ath11k_mac_mark_txq_starved(ar, txq->ac))
+-		spin_unlock_bh(&tx_ring->wake_tx_lock);
 +	if (num_free != avail &&
 +	    likely(!test_bit(ATH11K_FLAG_CRASH_FLUSH, &ar->ab->dev_flags))) {
 +		ath11k_hal_srng_access_end(ar->ab, tcl_ring);
@@ -227,7 +223,9 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +	}
 +	spin_unlock_bh(&tcl_ring->lock);
 +	spin_unlock_bh(&tx_ring->wake_tx_lock);
-+
+ 
+-		if (unlikely(ret == -ENOSPC || ret == -ENOMEM) &&
+-		    ath11k_mac_mark_txq_starved(ar, txq->ac))
 +	if (!num_free)
 +		ret = -ENOSPC;
 +	if (unlikely(ret == -ENOSPC || ret == -ENOMEM)) {

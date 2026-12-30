@@ -32,7 +32,7 @@ v2: Fixes now 7f4beda2ba03 and d455e805de70, as ath11k_ahb_stop()
 
 --- a/drivers/net/wireless/ath/ath11k/ahb.c
 +++ b/drivers/net/wireless/ath/ath11k/ahb.c
-@@ -438,7 +438,6 @@ static void ath11k_ahb_ce_irq_disable_sy
+@@ -438,7 +438,6 @@ static void ath11k_ahb_ce_irq_disable_sync(struct ath11k_base *ab)
  static void ath11k_ahb_stop(struct ath11k_base *ab)
  {
  	ath11k_ahb_ce_irq_disable_sync(ab);
@@ -42,7 +42,7 @@ v2: Fixes now 7f4beda2ba03 and d455e805de70, as ath11k_ahb_stop()
  
 --- a/drivers/net/wireless/ath/ath11k/ce.c
 +++ b/drivers/net/wireless/ath/ath11k/ce.c
-@@ -876,6 +876,7 @@ void ath11k_ce_cleanup_pipes(struct ath1
+@@ -876,6 +876,7 @@ void ath11k_ce_cleanup_pipes(struct ath11k_base *ab)
  	if (!test_bit(ATH11K_FLAG_CE_RINGS_SETUP, &ab->dev_flags))
  		return;
  

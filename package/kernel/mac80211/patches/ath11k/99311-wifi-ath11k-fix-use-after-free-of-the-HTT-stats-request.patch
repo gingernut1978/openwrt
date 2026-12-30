@@ -19,7 +19,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
-@@ -4558,7 +4558,6 @@ void ath11k_debugfs_htt_ext_stats_handle
+@@ -4558,7 +4558,6 @@ void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  	u32 len;
  	u64 cookie;
  	int ret;
@@ -27,7 +27,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u8 pdev_id;
  
  	msg = (struct ath11k_htt_extd_stats_msg *)skb->data;
-@@ -4585,17 +4584,11 @@ void ath11k_debugfs_htt_ext_stats_handle
+@@ -4585,17 +4584,11 @@ void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  		return;
  	}
  
@@ -48,7 +48,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	ret = ath11k_dp_htt_tlv_iter(ab, msg->data, len,
  				     ath11k_dbg_htt_ext_stats_parse,
-@@ -4603,8 +4596,13 @@ void ath11k_debugfs_htt_ext_stats_handle
+@@ -4603,8 +4596,13 @@ void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  	if (ret)
  		ath11k_warn(ab, "Failed to parse tlv %d\n", ret);
  
@@ -63,7 +63,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  static ssize_t ath11k_read_htt_stats_type(struct file *file,
-@@ -4712,13 +4710,16 @@ static int ath11k_prep_htt_stats_cfg_par
+@@ -4712,13 +4710,16 @@ static int ath11k_prep_htt_stats_cfg_params(struct ath11k *ar, u8 type,
  	return 0;
  }
  
@@ -82,7 +82,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	init_completion(&stats_req->cmpln);
  
-@@ -4735,21 +4736,28 @@ int ath11k_debugfs_htt_stats_req(struct
+@@ -4735,21 +4736,28 @@ int ath11k_debugfs_htt_stats_req(struct ath11k *ar)
  		return ret;
  	}
  
@@ -122,7 +122,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	return 0;
-@@ -4774,21 +4782,15 @@ static int ath11k_open_htt_stats(struct
+@@ -4774,21 +4782,15 @@ static int ath11k_open_htt_stats(struct inode *inode, struct file *file)
  		goto err_unlock;
  	}
  
@@ -145,7 +145,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (ret < 0)
  		goto out;
  
-@@ -4799,7 +4801,6 @@ static int ath11k_open_htt_stats(struct
+@@ -4799,7 +4801,6 @@ static int ath11k_open_htt_stats(struct inode *inode, struct file *file)
  	return 0;
  out:
  	vfree(stats_req);
@@ -168,7 +168,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.h
-@@ -2022,7 +2022,8 @@ struct htt_peer_ctrl_path_txrx_stats_tlv
+@@ -2022,7 +2022,8 @@ struct htt_peer_ctrl_path_txrx_stats_tlv {
  void ath11k_debugfs_htt_stats_init(struct ath11k *ar);
  void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  					  struct sk_buff *skb);
@@ -178,7 +178,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  #else /* CPTCFG_ATH11K_DEBUGFS */
  
-@@ -2035,7 +2036,8 @@ static inline void ath11k_debugfs_htt_ex
+@@ -2035,7 +2036,8 @@ static inline void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  {
  }
  
@@ -190,7 +190,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
 --- a/drivers/net/wireless/ath/ath11k/debugfs_sta.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_sta.c
-@@ -491,10 +491,9 @@ ath11k_dbg_sta_open_htt_peer_stats(struc
+@@ -491,10 +491,9 @@ ath11k_dbg_sta_open_htt_peer_stats(struct inode *inode, struct file *file)
  		return -ENOMEM;
  
  	mutex_lock(&ar->conf_mutex);
@@ -202,7 +202,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	mutex_unlock(&ar->conf_mutex);
  	if (ret < 0)
  		goto out;
-@@ -503,21 +502,13 @@ ath11k_dbg_sta_open_htt_peer_stats(struc
+@@ -503,21 +502,13 @@ ath11k_dbg_sta_open_htt_peer_stats(struct inode *inode, struct file *file)
  	return 0;
  out:
  	vfree(stats_req);

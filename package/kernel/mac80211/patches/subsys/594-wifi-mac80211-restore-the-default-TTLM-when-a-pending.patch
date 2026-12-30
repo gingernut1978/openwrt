@@ -18,7 +18,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -8239,6 +8239,7 @@ static bool ieee80211_process_adv_ttlm(s
+@@ -8309,6 +8309,7 @@ static bool ieee80211_process_adv_ttlm(struct ieee80211_sub_if_data *sdata,
  			else
  				delay_usec = 0;
  

@@ -25,7 +25,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp.c
 +++ b/drivers/net/wireless/ath/ath11k/dp.c
-@@ -1016,17 +1016,21 @@ void ath11k_dp_vdev_tx_attach(struct ath
+@@ -1016,17 +1016,21 @@ void ath11k_dp_vdev_tx_attach(struct ath11k *ar, struct ath11k_vif *arvif)
  	ath11k_dp_update_vdev_search(arvif);
  }
  
@@ -42,13 +42,12 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 -			 DMA_TO_DEVICE);
 -
 -	dev_kfree_skb_any(msdu);
--
--	return 0;
 +	for (id = 0; tx_ring->bufs && id < DP_TX_IDR_SIZE - 1; id++) {
 +		msdu = tx_ring->bufs[id];
 +		if (!msdu)
 +			continue;
-+
+ 
+-	return 0;
 +		dma_unmap_single(ab->dev, ATH11K_SKB_CB(msdu)->paddr,
 +				 msdu->len, DMA_TO_DEVICE);
 +		dev_kfree_skb_any(msdu);
@@ -56,7 +55,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  void ath11k_dp_free(struct ath11k_base *ab)
-@@ -1043,9 +1047,8 @@ void ath11k_dp_free(struct ath11k_base *
+@@ -1043,9 +1047,8 @@ void ath11k_dp_free(struct ath11k_base *ab)
  
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		spin_lock_bh(&dp->tx_ring[i].tx_idr_lock);
@@ -68,7 +67,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		spin_unlock_bh(&dp->tx_ring[i].tx_idr_lock);
  		kfree(dp->tx_ring[i].tx_status);
  		dp->tx_ring[i].tx_status = NULL;
-@@ -1094,8 +1097,9 @@ int ath11k_dp_alloc(struct ath11k_base *
+@@ -1094,8 +1097,9 @@ int ath11k_dp_alloc(struct ath11k_base *ab)
  	size = sizeof(struct hal_wbm_release_ring) * DP_TX_COMP_RING_SIZE;
  
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
@@ -103,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct hal_wbm_release_ring *tx_status;
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -79,33 +79,88 @@ enum hal_encrypt_type ath11k_dp_tx_get_e
+@@ -79,33 +79,88 @@ enum hal_encrypt_type ath11k_dp_tx_get_encrypt_type(u32 cipher)
  	}
  }
  
@@ -227,7 +226,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				FIELD_GET(DP_TX_DESC_ID_MSDU_ID, ti.desc_id));
  	spin_unlock_bh(&tx_ring->tx_idr_lock);
  
-@@ -400,7 +452,7 @@ static void ath11k_dp_tx_free_txbuf(stru
+@@ -400,7 +452,7 @@ static void ath11k_dp_tx_free_txbuf(struct ath11k_base *ab, u8 mac_id,
  	struct ath11k_skb_cb *skb_cb;
  
  	spin_lock(&tx_ring->tx_idr_lock);
@@ -236,7 +235,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spin_unlock(&tx_ring->tx_idr_lock);
  
  	if (unlikely(!msdu)) {
-@@ -445,9 +497,11 @@ void ath11k_dp_tx_free_pending(struct at
+@@ -445,9 +497,11 @@ void ath11k_dp_tx_free_pending(struct ath11k_base *ab)
  		tx_ring = &ab->dp.tx_ring[i];
  
  		spin_lock_bh(&tx_ring->tx_idr_lock);
@@ -251,7 +250,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		}
  		spin_unlock_bh(&tx_ring->tx_idr_lock);
  	}
-@@ -479,7 +533,7 @@ ath11k_dp_tx_htt_tx_complete_buf(struct
+@@ -479,7 +533,7 @@ ath11k_dp_tx_htt_tx_complete_buf(struct ath11k_base *ab,
  	u8 flags;
  
  	spin_lock(&tx_ring->tx_idr_lock);
@@ -260,7 +259,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	spin_unlock(&tx_ring->tx_idr_lock);
  
  	if (unlikely(!msdu)) {
-@@ -949,7 +1003,7 @@ int ath11k_dp_tx_completion_handler(stru
+@@ -949,7 +1003,7 @@ int ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id,
  		}
  
  		spin_lock(&tx_ring->tx_idr_lock);
@@ -271,7 +270,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				    msdu_id);
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -22,6 +22,8 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -22,6 +22,8 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab);
  int ath11k_dp_tx(struct ath11k *ar, struct ath11k_vif *arvif,
  		 struct ath11k_sta *arsta, struct sk_buff *skb, int held_ring);
  bool ath11k_dp_tx_idr_has_room(struct dp_tx_ring *tx_ring);
@@ -282,7 +281,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void ath11k_dp_tx_free_pending(struct ath11k_base *ab);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -7576,15 +7576,20 @@ err:
+@@ -7581,15 +7581,20 @@ err:
  	return ret;
  }
  
@@ -297,12 +296,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 -	if (skb_cb->vif == vif)
 -		skb_cb->vif = NULL;
--
--	return 0;
 +	for (id = 0; id < DP_TX_IDR_SIZE - 1; id++) {
 +		if (!tx_ring->bufs[id])
 +			continue;
-+
+ 
+-	return 0;
 +		skb_cb = ATH11K_SKB_CB(tx_ring->bufs[id]);
 +		if (skb_cb->vif == vif)
 +			skb_cb->vif = NULL;
@@ -310,7 +308,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  static void ath11k_mac_op_remove_interface(struct ieee80211_hw *hw,
-@@ -7649,8 +7654,7 @@ err_vdev_del:
+@@ -7654,8 +7659,7 @@ err_vdev_del:
  
  	for (i = 0; i < ab->hw_params.hal_params->num_tx_rings; i++) {
  		spin_lock_bh(&ab->dp.tx_ring[i].tx_idr_lock);

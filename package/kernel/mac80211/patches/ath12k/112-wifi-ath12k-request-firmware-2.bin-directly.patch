@@ -22,7 +22,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath12k/fw.c
 +++ b/drivers/net/wireless/ath/ath12k/fw.c
-@@ -15,10 +15,12 @@ static int ath12k_fw_request_firmware_ap
+@@ -15,10 +15,12 @@ static int ath12k_fw_request_firmware_api_n(struct ath12k_base *ab,
  	struct ath12k_fw_ie *hdr;
  	const u8 *data;
  	__le32 *timestamp;

@@ -16,7 +16,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -29,10 +29,10 @@ module_param_named(crypto_mode, ath11k_c
+@@ -29,10 +29,10 @@ module_param_named(crypto_mode, ath11k_crypto_mode, uint, 0644);
  MODULE_PARM_DESC(crypto_mode, "crypto mode: 0-hardware, 1-software");
  
  /* frame mode values are mapped as per enum ath11k_hw_txrx_mode */
@@ -31,7 +31,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  module_param_named(ftm_mode, ath11k_ftm_mode, bool, 0444);
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -7106,6 +7106,15 @@ static int ath11k_mac_setup_vdev_create_
+@@ -7111,6 +7111,15 @@ static int ath11k_mac_setup_vdev_create_params(struct ath11k_vif *arvif,
  	return 0;
  }
  
@@ -47,7 +47,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_mac_op_update_vif_offload(struct ieee80211_hw *hw,
  					     struct ieee80211_vif *vif)
  {
-@@ -7115,10 +7124,13 @@ static void ath11k_mac_op_update_vif_off
+@@ -7120,10 +7129,13 @@ static void ath11k_mac_op_update_vif_offload(struct ieee80211_hw *hw,
  	u32 param_id, param_value;
  	int ret;
  
@@ -64,7 +64,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		vif->offload_flags &= ~(IEEE80211_OFFLOAD_ENCAP_ENABLED |
  					IEEE80211_OFFLOAD_DECAP_ENABLED);
  
-@@ -11053,7 +11065,7 @@ static int __ath11k_mac_register(struct
+@@ -11058,7 +11070,7 @@ static int __ath11k_mac_register(struct ath11k *ar)
  	ieee80211_hw_set(ar->hw, SUPPORTS_TX_FRAG);
  	ieee80211_hw_set(ar->hw, REPORTS_LOW_ACK);
  

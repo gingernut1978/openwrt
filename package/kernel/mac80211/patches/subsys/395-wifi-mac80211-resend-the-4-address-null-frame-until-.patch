@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	IEEE80211_STATUS_SUBDATA_MASK	= 0x1ff0,
  };
  
-@@ -589,6 +590,9 @@ struct ieee80211_if_managed {
+@@ -600,6 +601,9 @@ struct ieee80211_if_managed {
  	unsigned int uapsd_max_sp_len;
  
  	u8 use_4addr;
@@ -54,7 +54,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  #define IEEE80211_ADV_TTLM_SAFETY_BUFFER_MS (100 * USEC_PER_MSEC)
  #define IEEE80211_ADV_TTLM_ST_UNDERFLOW 0xff00
-@@ -2842,15 +2843,20 @@ void ieee80211_send_nullfunc(struct ieee
+@@ -2845,15 +2846,20 @@ void ieee80211_send_nullfunc(struct ieee80211_local *local,
  	ieee80211_tx_skb(sdata, skb);
  }
  
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	skb = dev_alloc_skb(local->hw.extra_tx_headroom + 30);
  	if (!skb)
-@@ -2867,11 +2873,42 @@ void ieee80211_send_4addr_nullfunc(struc
+@@ -2870,11 +2876,42 @@ void ieee80211_send_4addr_nullfunc(struct ieee80211_local *local,
  	memcpy(nullfunc->addr3, sdata->vif.cfg.ap_addr, ETH_ALEN);
  	memcpy(nullfunc->addr4, sdata->vif.addr, ETH_ALEN);
  
@@ -124,7 +124,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /* spectrum management related things */
  static void ieee80211_csa_switch_work(struct wiphy *wiphy,
  				      struct wiphy_work *work)
-@@ -4754,6 +4791,9 @@ static void ieee80211_set_disassoc(struc
+@@ -4757,6 +4794,9 @@ static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
  	wiphy_work_cancel(sdata->local->hw.wiphy,
  			  &ifmgd->teardown_ttlm_work);
  
@@ -134,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* if disconnection happens in the middle of the ML reconfiguration
  	 * flow, cfg80211 must called to release the BSS references obtained
  	 * when the flow started.
-@@ -9483,6 +9523,8 @@ void ieee80211_sta_setup_sdata(struct ie
+@@ -9597,6 +9637,8 @@ void ieee80211_sta_setup_sdata(struct ieee80211_sub_if_data *sdata)
  			ieee80211_teardown_ttlm_work);
  	wiphy_hrtimer_work_init(&ifmgd->uhr_omp.status_work,
  				ieee80211_uhr_omp_req_status_wk);
@@ -143,7 +143,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	ifmgd->flags = 0;
  	ifmgd->powersave = sdata->wdev.ps;
-@@ -10799,6 +10841,8 @@ void ieee80211_mgd_stop(struct ieee80211
+@@ -10912,6 +10954,8 @@ void ieee80211_mgd_stop(struct ieee80211_sub_if_data *sdata)
  				  &ifmgd->tdls_peer_del_work);
  	wiphy_hrtimer_work_cancel(sdata->local->hw.wiphy,
  				  &ifmgd->uhr_omp.status_work);
@@ -151,10 +151,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +				  &ifmgd->nullfunc_4addr_work);
  
  	if (ifmgd->assoc_data)
- 		ieee80211_destroy_assoc_data(sdata, ASSOC_TIMEOUT);
+ 		ieee80211_destroy_assoc_data(sdata, ASSOC_TIMEOUT, NULL);
 --- a/net/mac80211/status.c
 +++ b/net/mac80211/status.c
-@@ -753,6 +753,23 @@ ieee80211_handle_uhr_omp_status(struct i
+@@ -756,6 +756,23 @@ ieee80211_handle_uhr_omp_status(struct ieee80211_sub_if_data *sdata, bool acked)
  				 us_to_ktime(sdata->u.mgd.uhr_omp.timeout_us));
  }
  
@@ -178,7 +178,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_report_used_skb(struct ieee80211_local *local,
  				      struct sk_buff *skb, bool dropped,
  				      ktime_t ack_hwtstamp)
-@@ -836,6 +853,9 @@ static void ieee80211_report_used_skb(st
+@@ -839,6 +856,9 @@ static void ieee80211_report_used_skb(struct ieee80211_local *local,
  		case IEEE80211_STATUS_TYPE_UHR_OMP:
  			ieee80211_handle_uhr_omp_status(sdata, acked);
  			break;

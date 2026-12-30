@@ -24,7 +24,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -998,33 +998,15 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -998,33 +998,15 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  	}
  
  	old_mode = ar->debug.pktlog_mode;
@@ -83,7 +83,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u16 sw_peer_id;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -2145,6 +2145,72 @@ struct htt_ppdu_stats_info *ath11k_dp_ht
+@@ -2145,6 +2145,72 @@ struct htt_ppdu_stats_info *ath11k_dp_htt_get_ppdu_desc(struct ath11k *ar,
  	return ppdu_info;
  }
  
@@ -156,7 +156,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_htt_pull_ppdu_stats(struct ath11k_base *ab,
  				      struct sk_buff *skb)
  {
-@@ -2177,6 +2243,10 @@ static int ath11k_htt_pull_ppdu_stats(st
+@@ -2177,6 +2243,10 @@ static int ath11k_htt_pull_ppdu_stats(struct ath11k_base *ab,
  	if (ath11k_debugfs_is_pktlog_lite_mode_enabled(ar))
  		trace_ath11k_htt_ppdu_stats(ar, skb->data, skb->len);
  
@@ -169,7 +169,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (!ppdu_info) {
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2366,16 +2366,20 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(str
+@@ -2366,16 +2366,20 @@ int ath11k_dp_tx_htt_h2t_ver_req_msg(struct ath11k_base *ab)
   * The TLVs the driver does not parse (user common, scheduler command status,
   * flush, user array) go only to pktlog and the trace point. The pktlog lite
   * mode asks for its own set, and the full pktlog, the monitor and the

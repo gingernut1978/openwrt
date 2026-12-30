@@ -20,6 +20,7 @@ index against the table.
 
 Fixes: 505991fba9ec ("wifi: mac80211: extend support to fill link level sinfo structure")
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+[7.4: upstream passes the sband now, only the rate index check is left]
 ---
  net/mac80211/cfg.c      | 20 +++++++++++++-------
  net/mac80211/sta_info.c |  5 +++--
@@ -28,26 +29,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -964,9 +964,9 @@ static int ieee80211_config_default_beac
- 	return 0;
- }
- 
--void sta_set_rate_info_tx(struct sta_info *sta,
--			  const struct ieee80211_tx_rate *rate,
--			  struct rate_info *rinfo)
-+void ieee80211_tx_rate_to_rate_info(struct ieee80211_supported_band *sband,
-+				    const struct ieee80211_tx_rate *rate,
-+				    struct rate_info *rinfo)
- {
- 	rinfo->flags = 0;
- 	if (rate->flags & IEEE80211_TX_RC_MCS) {
-@@ -977,11 +977,9 @@ void sta_set_rate_info_tx(struct sta_inf
- 		rinfo->mcs = ieee80211_rate_get_vht_mcs(rate);
+@@ -1009,7 +1009,8 @@ void sta_set_rate_info_tx(const struct ieee80211_tx_rate *rate,
  		rinfo->nss = ieee80211_rate_get_vht_nss(rate);
  	} else {
--		struct ieee80211_supported_band *sband;
--
--		sband = ieee80211_get_sband(sta->sdata);
  		WARN_ON_ONCE(sband && !sband->bitrates);
 -		if (sband && sband->bitrates)
 +		if (sband && sband->bitrates && rate->idx >= 0 &&
@@ -55,44 +39,3 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			rinfo->legacy = sband->bitrates[rate->idx].bitrate;
  	}
  	if (rate->flags & IEEE80211_TX_RC_40_MHZ_WIDTH)
-@@ -996,6 +994,14 @@ void sta_set_rate_info_tx(struct sta_inf
- 		rinfo->flags |= RATE_INFO_FLAGS_SHORT_GI;
- }
- 
-+void sta_set_rate_info_tx(struct sta_info *sta,
-+			  const struct ieee80211_tx_rate *rate,
-+			  struct rate_info *rinfo)
-+{
-+	ieee80211_tx_rate_to_rate_info(ieee80211_get_sband(sta->sdata), rate,
-+				       rinfo);
-+}
-+
- static int ieee80211_dump_station(struct wiphy *wiphy, struct wireless_dev *wdev,
- 				  int idx, u8 *mac, struct station_info *sinfo)
- {
---- a/net/mac80211/sta_info.c
-+++ b/net/mac80211/sta_info.c
-@@ -3009,8 +3009,9 @@ static void sta_set_link_sinfo(struct st
- 
- 	if (!(link_sinfo->filled & BIT_ULL(NL80211_STA_INFO_TX_BITRATE)) &&
- 	    ieee80211_rate_valid(&link_sta_info->tx_stats.last_rate)) {
--		sta_set_rate_info_tx(sta, &link_sta_info->tx_stats.last_rate,
--				     &link_sinfo->txrate);
-+		ieee80211_tx_rate_to_rate_info(ieee80211_get_link_sband(link),
-+					       &link_sta_info->tx_stats.last_rate,
-+					       &link_sinfo->txrate);
- 		link_sinfo->filled |= BIT_ULL(NL80211_STA_INFO_TX_BITRATE);
- 	}
- 
---- a/net/mac80211/sta_info.h
-+++ b/net/mac80211/sta_info.h
-@@ -984,6 +984,9 @@ static inline int sta_info_flush(struct
- 	return __sta_info_flush(sdata, false, link_id, NULL);
- }
- 
-+void ieee80211_tx_rate_to_rate_info(struct ieee80211_supported_band *sband,
-+				    const struct ieee80211_tx_rate *rate,
-+				    struct rate_info *rinfo);
- void sta_set_rate_info_tx(struct sta_info *sta,
- 			  const struct ieee80211_tx_rate *rate,
- 			  struct rate_info *rinfo);

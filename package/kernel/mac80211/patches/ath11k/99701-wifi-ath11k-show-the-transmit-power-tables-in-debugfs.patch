@@ -39,7 +39,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/vmalloc.h>
  
  #include "debugfs.h"
-@@ -1416,6 +1417,468 @@ static const struct file_operations fops
+@@ -1416,6 +1417,468 @@ static const struct file_operations fops_ps_state_enable = {
  	.llseek = default_llseek,
  };
  
@@ -508,7 +508,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_debugfs_register(struct ath11k *ar)
  {
  	struct ath11k_base *ab = ar->ab;
-@@ -1465,6 +1928,13 @@ int ath11k_debugfs_register(struct ath11
+@@ -1465,6 +1928,13 @@ int ath11k_debugfs_register(struct ath11k *ar)
  	debugfs_create_file("ps_state_enable", 0600, ar->debug.debugfs_pdev, ar,
  			    &fops_ps_state_enable);
  
@@ -524,7 +524,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		debugfs_create_file("ps_timekeeper_enable", 0600,
 --- a/drivers/net/wireless/ath/ath11k/debugfs.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.h
-@@ -263,6 +263,7 @@ void ath11k_debugfs_unregister(struct at
+@@ -263,6 +263,7 @@ void ath11k_debugfs_unregister(struct ath11k *ar);
  void ath11k_debugfs_fw_stats_process(struct ath11k *ar, struct ath11k_fw_stats *stats);
  
  void ath11k_debugfs_fw_stats_init(struct ath11k *ar);
@@ -532,7 +532,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  static inline bool ath11k_debugfs_is_pktlog_lite_mode_enabled(struct ath11k *ar)
  {
-@@ -344,6 +345,11 @@ static inline void ath11k_debugfs_fw_sta
+@@ -344,6 +345,11 @@ static inline void ath11k_debugfs_fw_stats_init(struct ath11k *ar)
  {
  }
  
@@ -546,7 +546,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return 0;
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -177,11 +177,10 @@ static const int ath11k_hw_mode_pri_map[
+@@ -177,11 +177,10 @@ static const int ath11k_hw_mode_pri_map[] = {
  	PRIMAP(WMI_HOST_HW_MODE_MAX),
  };
  
@@ -562,7 +562,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  {
  	const void *begin = ptr;
  	const struct wmi_tlv *tlv;
-@@ -1814,6 +1813,40 @@ int ath11k_wmi_send_pdev_temperature_cmd
+@@ -1815,6 +1814,40 @@ int ath11k_wmi_send_pdev_temperature_cmd(struct ath11k *ar)
  	return ret;
  }
  
@@ -603,7 +603,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_wmi_send_bcn_offload_control_cmd(struct ath11k *ar,
  					    u32 vdev_id, u32 bcn_ctrl_op)
  {
-@@ -9200,6 +9233,9 @@ static void ath11k_wmi_tlv_op_rx(struct
+@@ -9201,6 +9234,9 @@ static void ath11k_wmi_tlv_op_rx(struct ath11k_base *ab, struct sk_buff *skb)
  	case WMI_PDEV_TEMPERATURE_EVENTID:
  		ath11k_wmi_pdev_temperature_event(ab, skb);
  		break;
@@ -729,7 +729,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  const void **ath11k_wmi_tlv_parse_alloc(struct ath11k_base *ab,
  					struct sk_buff *skb, gfp_t gfp);
  int ath11k_wmi_cmd_send(struct ath11k_pdev_wmi *wmi, struct sk_buff *skb,
-@@ -6599,6 +6671,7 @@ int ath11k_wmi_pdev_bss_chan_info_reques
+@@ -6599,6 +6671,7 @@ int ath11k_wmi_pdev_bss_chan_info_request(struct ath11k *ar,
  int ath11k_wmi_send_stats_request_cmd(struct ath11k *ar,
  				      struct stats_request_params *param);
  int ath11k_wmi_send_pdev_temperature_cmd(struct ath11k *ar);

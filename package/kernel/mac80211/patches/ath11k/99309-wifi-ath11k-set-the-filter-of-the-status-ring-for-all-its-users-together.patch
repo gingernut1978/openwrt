@@ -38,7 +38,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct ath11k_debug_dbr *dbr_debug[WMI_DIRECT_BUF_MAX];
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -497,10 +497,7 @@ static ssize_t ath11k_write_extd_rx_stat
+@@ -497,10 +497,7 @@ static ssize_t ath11k_write_extd_rx_stats(struct file *file,
  					  size_t count, loff_t *ppos)
  {
  	struct ath11k *ar = file->private_data;
@@ -50,7 +50,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret;
  
  	if (kstrtouint_from_user(ubuf, count, 0, &enable))
-@@ -523,45 +520,15 @@ static ssize_t ath11k_write_extd_rx_stat
+@@ -523,45 +520,15 @@ static ssize_t ath11k_write_extd_rx_stats(struct file *file,
  		goto exit;
  	}
  
@@ -102,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ret = count;
  exit:
  	mutex_unlock(&ar->conf_mutex);
-@@ -990,11 +957,10 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -990,11 +957,10 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  {
  	struct ath11k *ar = file->private_data;
  	struct ath11k_base *ab = ar->ab;
@@ -116,7 +116,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	mutex_lock(&ar->conf_mutex);
  	if (ar->state != ATH11K_STATE_ON) {
-@@ -1031,24 +997,7 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1031,24 +997,7 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  		}
  	}
  
@@ -142,7 +142,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	if (mode == ATH11K_PKTLOG_MODE_FULL) {
  		ret = ath11k_dp_tx_htt_h2t_ppdu_stats_req(ar,
-@@ -1057,14 +1006,6 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1057,14 +1006,6 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  			ath11k_err(ar->ab, "failed to enable pktlog full: %d\n", ret);
  			goto out;
  		}
@@ -157,7 +157,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	} else if (mode == ATH11K_PKTLOG_MODE_LITE) {
  		ret = ath11k_dp_tx_htt_h2t_ppdu_stats_req(ar,
  							  HTT_PPDU_STATS_TAG_PKTLOG);
-@@ -1072,14 +1013,7 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1072,14 +1013,7 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  			ath11k_err(ar->ab, "failed to enable pktlog lite: %d\n", ret);
  			goto out;
  		}
@@ -172,7 +172,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ar->debug.pktlog_mode = mode;
  		ret = ath11k_dp_tx_htt_ppdu_stats_update(ar);
  		if (ret) {
-@@ -1089,33 +1023,19 @@ static ssize_t ath11k_write_pktlog_filte
+@@ -1089,33 +1023,19 @@ static ssize_t ath11k_write_pktlog_filter(struct file *file,
  		}
  	}
  
@@ -214,7 +214,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  out:
 --- a/drivers/net/wireless/ath/ath11k/debugfs.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.h
-@@ -274,6 +274,11 @@ static inline bool ath11k_debugfs_is_pkt
+@@ -274,6 +274,11 @@ static inline bool ath11k_debugfs_is_pktlog_enabled(struct ath11k *ar)
  	return ar->debug.pktlog_mode;
  }
  
@@ -226,7 +226,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static inline bool ath11k_debugfs_is_pktlog_rx_stats_enabled(struct ath11k *ar)
  {
  	return (!ar->debug.pktlog_peer_valid && ar->debug.pktlog_mode);
-@@ -295,11 +300,6 @@ static inline int ath11k_debugfs_is_extd
+@@ -295,11 +300,6 @@ static inline int ath11k_debugfs_is_extd_rx_stats_enabled(struct ath11k *ar)
  	return ar->debug.extd_rx_stats;
  }
  
@@ -238,7 +238,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  void ath11k_debugfs_op_vif_add(struct ieee80211_hw *hw,
  			       struct ieee80211_vif *vif);
  void ath11k_debugfs_add_dbring_entry(struct ath11k *ar,
-@@ -364,19 +364,19 @@ static inline bool ath11k_debugfs_is_pkt
+@@ -364,19 +364,19 @@ static inline bool ath11k_debugfs_is_pktlog_enabled(struct ath11k *ar)
  	return false;
  }
  
@@ -264,7 +264,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static inline void
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2386,6 +2386,74 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struc
+@@ -2386,6 +2386,74 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struct ath11k *ar, u8 type,
  	return 0;
  }
  
@@ -339,7 +339,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset)
  {
  	struct ath11k_pdev_dp *dp = &ar->dp;
-@@ -2406,20 +2474,7 @@ int ath11k_dp_tx_htt_monitor_mode_ring_c
+@@ -2406,20 +2474,7 @@ int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset)
  
  	if (!reset) {
  		tlv_filter.rx_filter = HTT_RX_MON_FILTER_TLV_FLAGS_MON_BUF_RING;
@@ -361,7 +361,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	if (ab->hw_params.rxdma1_enable) {
-@@ -2449,30 +2504,7 @@ int ath11k_dp_tx_htt_monitor_mode_ring_c
+@@ -2449,30 +2504,7 @@ int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset)
  	if (ret)
  		return ret;
  
@@ -395,7 +395,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_dp_tx_htt_rx_full_mon_setup(struct ath11k_base *ab, int mac_id,
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -53,6 +53,7 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struc
+@@ -53,6 +53,7 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struct ath11k *ar, u8 type,
  				   struct htt_ext_stats_cfg_params *cfg_params,
  				   u64 cookie);
  int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset);
@@ -405,7 +405,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				     int mac_id, enum hal_ring_type ring_type,
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6681,35 +6681,6 @@ void ath11k_mac_drain_tx(struct ath11k *
+@@ -6686,35 +6686,6 @@ void ath11k_mac_drain_tx(struct ath11k *ar)
  	ath11k_mgmt_over_wmi_tx_purge(ar);
  }
  
@@ -441,7 +441,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_mac_wait_reconfigure(struct ath11k_base *ab)
  {
  	if (!ab->is_reset)
-@@ -6934,7 +6905,7 @@ static int ath11k_mac_op_start(struct ie
+@@ -6939,7 +6910,7 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  	/* Configure monitor status ring with default rx_filter to get rx status
  	 * such as rssi, rx_duration.
  	 */
@@ -450,7 +450,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (ret) {
  		ath11k_err(ab, "failed to configure monitor status ring with default rx_filter: (%d)\n",
  			   ret);
-@@ -7012,7 +6983,7 @@ static void ath11k_mac_op_stop(struct ie
+@@ -7017,7 +6988,7 @@ static void ath11k_mac_op_stop(struct ieee80211_hw *hw, bool suspend)
  	ath11k_mac_drain_tx(ar);
  
  	mutex_lock(&ar->conf_mutex);

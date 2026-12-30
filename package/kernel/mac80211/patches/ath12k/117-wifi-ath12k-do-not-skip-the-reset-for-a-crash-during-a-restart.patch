@@ -81,7 +81,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
 
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -1658,28 +1658,82 @@ static void ath12k_core_post_reconfigure
+@@ -1672,28 +1672,82 @@ static void ath12k_core_post_reconfigure_recovery(struct ath12k_base *ab)
  	complete(&ab->driver_recovery);
  }
  
@@ -180,7 +180,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  }
  
  static void ath12k_core_restart(struct work_struct *work)
-@@ -1692,12 +1746,21 @@ static void ath12k_core_restart(struct w
+@@ -1706,12 +1760,21 @@ static void ath12k_core_restart(struct work_struct *work)
  	ret = ath12k_core_reconfigure_on_crash(ab);
  	if (ret) {
  		ath12k_err(ab, "failed to reconfigure driver on crash recovery\n");
@@ -204,7 +204,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  
  		mutex_lock(&ag->mutex);
  
-@@ -1708,7 +1771,13 @@ static void ath12k_core_restart(struct w
+@@ -1722,7 +1785,13 @@ static void ath12k_core_restart(struct work_struct *work)
  
  		for (i = 0; i < ag->num_hw; i++) {
  			ah = ath12k_ag_to_ah(ag, i);
@@ -218,7 +218,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  		}
  
  		mutex_unlock(&ag->mutex);
-@@ -1718,6 +1787,25 @@ exit_restart:
+@@ -1732,6 +1801,25 @@ exit_restart:
  	complete(&ab->restart_completed);
  }
  
@@ -244,7 +244,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  static void ath12k_core_reset(struct work_struct *work)
  {
  	struct ath12k_base *ab = container_of(work, struct ath12k_base, reset_work);
-@@ -1742,38 +1830,78 @@ static void ath12k_core_reset(struct wor
+@@ -1756,38 +1844,78 @@ static void ath12k_core_reset(struct work_struct *work)
  	    time_before(jiffies, ab->reset_fail_timeout))
  		return;
  
@@ -333,7 +333,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  
 --- a/drivers/net/wireless/ath/ath12k/core.h
 +++ b/drivers/net/wireless/ath/ath12k/core.h
-@@ -282,6 +282,8 @@ enum ath12k_dev_flags {
+@@ -273,6 +273,8 @@ enum ath12k_dev_flags {
  	ATH12K_FLAG_QMI_FW_READY_COMPLETE,
  	ATH12K_FLAG_FTM_SEGMENTED,
  	ATH12K_FLAG_FIXED_MEM_REGION,
@@ -342,11 +342,10 @@ v2: wait for each requested mac80211 restart and flush the restart work
  };
  
  struct ath12k_tx_conf {
-@@ -792,6 +794,14 @@ struct ath12k_hw {
- 	 */
- 	struct mutex hw_mutex;
- 	enum ath12k_hw_state state;
-+
+@@ -788,6 +790,13 @@ struct ath12k_hw {
+ 	spinlock_t survey_lock;
+ 	struct survey_info survey[ATH12K_NUM_CHANS];
+ 
 +	/*
 +	 * Done once the mac80211 restart that ath12k_core_restart() requested
 +	 * for this hw has reached ath12k_mac_op_start() or
@@ -357,7 +356,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  	bool regd_updated;
  	bool use_6ghz_regd;
  	bool host_alloc_ml_id;
-@@ -1280,7 +1290,7 @@ int ath12k_core_fetch_regdb(struct ath12
+@@ -1266,7 +1275,7 @@ int ath12k_core_fetch_regdb(struct ath12k_base *ab, struct ath12k_board_data *bd
  int ath12k_core_check_dt(struct ath12k_base *ath12k);
  int ath12k_core_check_smbios(struct ath12k_base *ab);
  void ath12k_core_halt(struct ath12k *ar);
@@ -368,7 +367,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  int ath12k_core_suspend(struct ath12k_base *ab);
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -9866,6 +9866,9 @@ int ath12k_mac_op_start(struct ieee80211
+@@ -9915,6 +9915,9 @@ int ath12k_mac_op_start(struct ieee80211_hw *hw)
  
  	guard(mutex)(&ah->hw_mutex);
  
@@ -378,7 +377,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  	switch (ah->state) {
  	case ATH12K_HW_STATE_OFF:
  		ah->state = ATH12K_HW_STATE_ON;
-@@ -10029,6 +10032,9 @@ void ath12k_mac_op_stop(struct ieee80211
+@@ -10078,6 +10081,9 @@ void ath12k_mac_op_stop(struct ieee80211_hw *hw, bool suspend)
  
  	mutex_lock(&ah->hw_mutex);
  
@@ -388,7 +387,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  	ah->state = ATH12K_HW_STATE_OFF;
  
  	for_each_ar(ah, ar, i)
-@@ -13537,6 +13543,18 @@ ath12k_mac_op_reconfig_complete(struct i
+@@ -13578,6 +13584,18 @@ ath12k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  	ah->state = ATH12K_HW_STATE_ON;
  	ieee80211_wake_queues(hw);
  
@@ -407,7 +406,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  	for_each_ar(ah, ar, i) {
  		ab = ar->ab;
  
-@@ -13562,7 +13580,7 @@ ath12k_mac_op_reconfig_complete(struct i
+@@ -13603,7 +13621,7 @@ ath12k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  			 * the recovery has to be done for each radio
  			 */
  			if (recovery_count == ab->num_radios)
@@ -416,7 +415,7 @@ v2: wait for each requested mac80211 restart and flush the restart work
  		}
  
  		list_for_each_entry(arvif, &ar->arvifs, list) {
-@@ -15351,6 +15369,8 @@ static struct ath12k_hw *ath12k_mac_hw_a
+@@ -15466,6 +15484,8 @@ static struct ath12k_hw *ath12k_mac_hw_allocate(struct ath12k_hw_group *ag,
  	ah->num_radio = num_pdev_map;
  
  	mutex_init(&ah->hw_mutex);
@@ -424,4 +423,4 @@ v2: wait for each requested mac80211 restart and flush the restart work
 +	complete_all(&ah->restart_started);
  	init_completion(&ah->peer_ml_id_done);
  
- 	spin_lock_init(&ah->dp_hw.peer_lock);
+ 	spin_lock_init(&ah->survey_lock);

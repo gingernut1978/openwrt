@@ -24,7 +24,7 @@ TID field holds.
 Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -71,6 +71,12 @@ static inline bool ath11k_dp_rx_h_mpdu_s
+@@ -71,6 +71,12 @@ static inline bool ath11k_dp_rx_h_mpdu_start_fc_valid(struct ath11k_base *ab,
  	return ab->hw_params.hw_ops->rx_desc_get_mpdu_fc_valid(desc);
  }
  
@@ -37,7 +37,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static inline bool ath11k_dp_rx_h_mpdu_start_more_frags(struct ath11k_base *ab,
  							struct sk_buff *skb)
  {
-@@ -2985,6 +2991,9 @@ static void ath11k_dp_rx_deliver_msdu(st
+@@ -2985,6 +2991,9 @@ static void ath11k_dp_rx_deliver_msdu(struct ath11k *ar, struct napi_struct *nap
  	ath11k_dbg_dump(ar->ab, ATH11K_DBG_DP_RX, NULL, "dp rx msdu: ",
  			msdu->data, msdu->len);
  
@@ -47,7 +47,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	rx_status = IEEE80211_SKB_RXCB(msdu);
  	*rx_status = *status;
  
-@@ -4524,7 +4533,11 @@ static int ath11k_dp_rx_h_null_q_desc(st
+@@ -4524,7 +4533,11 @@ static int ath11k_dp_rx_h_null_q_desc(struct ath11k *ar, struct sk_buff *msdu,
  	if (ath11k_dp_rx_h_mpdu(ar, msdu, desc, status))
  		return -EINVAL;
  
@@ -62,7 +62,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	msdu->ip_summed = CHECKSUM_NONE;
 --- a/drivers/net/wireless/ath/ath11k/hw.c
 +++ b/drivers/net/wireless/ath/ath11k/hw.c
-@@ -312,6 +312,12 @@ static bool ath11k_hw_ipq8074_rx_desc_ge
+@@ -312,6 +312,12 @@ static bool ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid(struct hal_rx_desc *desc
  			   __le32_to_cpu(desc->u.ipq8074.mpdu_start.info1));
  }
  
@@ -75,7 +75,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static u16 ath11k_hw_ipq8074_rx_desc_get_mpdu_start_seq_no(struct hal_rx_desc *desc)
  {
  	return FIELD_GET(RX_MPDU_START_INFO1_MPDU_SEQ_NUM,
-@@ -494,6 +500,12 @@ static bool ath11k_hw_qcn9074_rx_desc_ge
+@@ -494,6 +500,12 @@ static bool ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid(struct hal_rx_desc *desc
  			   __le32_to_cpu(desc->u.qcn9074.mpdu_start.info11));
  }
  
@@ -88,7 +88,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static u16 ath11k_hw_qcn9074_rx_desc_get_mpdu_start_seq_no(struct hal_rx_desc *desc)
  {
  	return FIELD_GET(RX_MPDU_START_INFO11_MPDU_SEQ_NUM,
-@@ -670,6 +682,12 @@ static bool ath11k_hw_wcn6855_rx_desc_ge
+@@ -670,6 +682,12 @@ static bool ath11k_hw_wcn6855_rx_desc_get_mpdu_fc_valid(struct hal_rx_desc *desc
  			   __le32_to_cpu(desc->u.wcn6855.mpdu_start.info1));
  }
  
@@ -101,7 +101,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static u16 ath11k_hw_wcn6855_rx_desc_get_mpdu_start_seq_no(struct hal_rx_desc *desc)
  {
  	return FIELD_GET(RX_MPDU_START_INFO1_MPDU_SEQ_NUM,
-@@ -930,6 +948,7 @@ const struct ath11k_hw_ops ipq9574_ops =
+@@ -930,6 +948,7 @@ const struct ath11k_hw_ops ipq9574_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
@@ -109,7 +109,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_ipq8074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_ipq8074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_ipq8074_rx_desc_get_msdu_sgi,
-@@ -971,6 +990,7 @@ const struct ath11k_hw_ops ipq8074_ops =
+@@ -971,6 +990,7 @@ const struct ath11k_hw_ops ipq8074_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
@@ -117,7 +117,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_ipq8074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_ipq8074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_ipq8074_rx_desc_get_msdu_sgi,
-@@ -1012,6 +1032,7 @@ const struct ath11k_hw_ops ipq6018_ops =
+@@ -1012,6 +1032,7 @@ const struct ath11k_hw_ops ipq6018_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
@@ -125,7 +125,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_ipq8074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_ipq8074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_ipq8074_rx_desc_get_msdu_sgi,
-@@ -1053,6 +1074,7 @@ const struct ath11k_hw_ops qca6390_ops =
+@@ -1053,6 +1074,7 @@ const struct ath11k_hw_ops qca6390_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_ipq8074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_ipq8074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_ipq8074_rx_desc_get_mpdu_fc_valid,
@@ -133,7 +133,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_ipq8074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_ipq8074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_ipq8074_rx_desc_get_msdu_sgi,
-@@ -1094,6 +1116,7 @@ const struct ath11k_hw_ops qcn9074_ops =
+@@ -1094,6 +1116,7 @@ const struct ath11k_hw_ops qcn9074_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_qcn9074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_qcn9074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid,
@@ -141,7 +141,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_qcn9074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_qcn9074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_qcn9074_rx_desc_get_msdu_sgi,
-@@ -1135,6 +1158,7 @@ const struct ath11k_hw_ops wcn6855_ops =
+@@ -1135,6 +1158,7 @@ const struct ath11k_hw_ops wcn6855_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_wcn6855_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_wcn6855_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_wcn6855_rx_desc_get_mpdu_fc_valid,
@@ -149,7 +149,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_wcn6855_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_wcn6855_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_wcn6855_rx_desc_get_msdu_sgi,
-@@ -1176,6 +1200,7 @@ const struct ath11k_hw_ops wcn6750_ops =
+@@ -1176,6 +1200,7 @@ const struct ath11k_hw_ops wcn6750_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_qcn9074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_qcn9074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid,
@@ -157,7 +157,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.rx_desc_get_mpdu_start_seq_no = ath11k_hw_qcn9074_rx_desc_get_mpdu_start_seq_no,
  	.rx_desc_get_msdu_len = ath11k_hw_qcn9074_rx_desc_get_msdu_len,
  	.rx_desc_get_msdu_sgi = ath11k_hw_qcn9074_rx_desc_get_msdu_sgi,
-@@ -1218,6 +1243,7 @@ const struct ath11k_hw_ops ipq5018_ops =
+@@ -1218,6 +1243,7 @@ const struct ath11k_hw_ops ipq5018_ops = {
  	.rx_desc_get_ldpc_support = ath11k_hw_qcn9074_rx_desc_get_ldpc_support,
  	.rx_desc_get_mpdu_seq_ctl_vld = ath11k_hw_qcn9074_rx_desc_get_mpdu_seq_ctl_vld,
  	.rx_desc_get_mpdu_fc_valid = ath11k_hw_qcn9074_rx_desc_get_mpdu_fc_valid,

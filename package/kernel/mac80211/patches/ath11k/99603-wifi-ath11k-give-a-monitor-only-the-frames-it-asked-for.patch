@@ -22,7 +22,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -7073,6 +7073,7 @@ static int ath11k_dp_rx_mon_deliver(stru
+@@ -7073,6 +7073,7 @@ static int ath11k_dp_rx_mon_deliver(struct ath11k *ar, u32 mac_id,
  	struct ath11k_pdev_dp *dp = &ar->dp;
  	struct sk_buff *mon_skb, *skb_next, *header;
  	struct ieee80211_rx_status *rxs = &dp->rx_status;
@@ -30,7 +30,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	bool fcs_err = false;
  
  	mon_skb = ath11k_dp_rx_mon_merg_msdus(ar, mac_id, head_msdu,
-@@ -7081,6 +7082,11 @@ static int ath11k_dp_rx_mon_deliver(stru
+@@ -7081,6 +7082,11 @@ static int ath11k_dp_rx_mon_deliver(struct ath11k *ar, u32 mac_id,
  	if (!mon_skb)
  		goto mon_deliver_fail;
  
@@ -44,7 +44,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	/* Do not clear rxs->flag here to preserve FCS presence information
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -2547,18 +2547,38 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struc
+@@ -2547,18 +2547,38 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struct ath11k *ar, u8 type,
  	return 0;
  }
  
@@ -93,7 +93,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  /* The status ring serves the statistics of the stations, the packet log and
-@@ -2594,7 +2614,7 @@ int ath11k_dp_tx_htt_mon_status_ring_con
+@@ -2594,7 +2614,7 @@ int ath11k_dp_tx_htt_mon_status_ring_config(struct ath11k *ar, bool enable)
  				HTT_RX_FILTER_TLV_FLAGS_ATTENTION;
  
  		if (monitor)
@@ -102,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  
  	for (i = 0; i < ab->hw_params.num_rxdma_per_pdev; i++) {
-@@ -2617,25 +2637,35 @@ int ath11k_dp_tx_htt_mon_status_ring_con
+@@ -2617,25 +2637,35 @@ int ath11k_dp_tx_htt_mon_status_ring_config(struct ath11k *ar, bool enable)
  
  int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset)
  {
@@ -146,7 +146,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (ab->hw_params.rxdma1_enable) {
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.h
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.h
-@@ -54,6 +54,7 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struc
+@@ -54,6 +54,7 @@ ath11k_dp_tx_htt_h2t_ext_stats_req(struct ath11k *ar, u8 type,
  				   struct htt_ext_stats_cfg_params *cfg_params,
  				   u64 cookie);
  int ath11k_dp_tx_htt_monitor_mode_ring_config(struct ath11k *ar, bool reset);
@@ -156,7 +156,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_dp_tx_htt_rx_filter_setup(struct ath11k_base *ab, u32 ring_id,
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -8190,11 +8190,21 @@ static void ath11k_mac_op_configure_filt
+@@ -8195,11 +8195,21 @@ static void ath11k_mac_op_configure_filter(struct ieee80211_hw *hw,
  					   u64 multicast)
  {
  	struct ath11k *ar = hw->priv;

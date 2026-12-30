@@ -29,7 +29,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -993,6 +993,8 @@ struct ath11k_soc_dp_stats {
+@@ -994,6 +994,8 @@ struct ath11k_soc_dp_stats {
  	u32 rxdma_error[HAL_REO_ENTR_RING_RXDMA_ECODE_MAX];
  	u32 reo_error[HAL_REO_DEST_RING_ERROR_CODE_MAX];
  	u32 hal_reo_error[DP_REO_DST_RING_MAX];
@@ -40,7 +40,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	 * were segmented in software instead
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -705,6 +705,14 @@ static ssize_t ath11k_debugfs_dump_soc_d
+@@ -705,6 +705,14 @@ static ssize_t ath11k_debugfs_dump_soc_dp_stats(struct file *file,
  			 soc_stats->hal_reo_error[2],
  			 soc_stats->hal_reo_error[3]);
  
@@ -68,7 +68,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			continue;
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6948,6 +6948,9 @@ static int ath11k_mac_op_start(struct ie
+@@ -6953,6 +6953,9 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  	/* Configure the hash seed for hash based reo dest ring selection */
  	ath11k_wmi_pdev_lro_cfg(ar, ar->pdev->pdev_id);
  
@@ -80,7 +80,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		ret = ath11k_wmi_pdev_set_param(ar, WMI_PDEV_PARAM_IDLE_PS_CONFIG,
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -4451,6 +4451,53 @@ err:
+@@ -4452,6 +4452,53 @@ err:
  	return ret;
  }
  
@@ -184,7 +184,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #define ATH11K_WMI_SPECTRAL_COUNT_DEFAULT                 0
  #define ATH11K_WMI_SPECTRAL_PERIOD_DEFAULT              224
  #define ATH11K_WMI_SPECTRAL_PRIORITY_DEFAULT              1
-@@ -6575,6 +6616,7 @@ int ath11k_wmi_send_obss_color_collision
+@@ -6575,6 +6616,7 @@ int ath11k_wmi_send_obss_color_collision_cfg_cmd(struct ath11k *ar, u32 vdev_id,
  int ath11k_wmi_send_bss_color_change_enable_cmd(struct ath11k *ar, u32 vdev_id,
  						bool enable);
  int ath11k_wmi_pdev_lro_cfg(struct ath11k *ar, int pdev_id);

@@ -82,7 +82,7 @@ keeps that direction.
  #include "core.h"
  #include "debug.h"
  #include "debugfs_htt_stats.h"
-@@ -340,6 +341,43 @@ static int ath11k_dp_purge_mon_ring(stru
+@@ -340,6 +341,43 @@ static int ath11k_dp_purge_mon_ring(struct ath11k_base *ab)
  	return -ETIMEDOUT;
  }
  
@@ -126,7 +126,7 @@ keeps that direction.
  /* Returns number of Rx buffers replenished */
  int ath11k_dp_rxbufs_replenish(struct ath11k_base *ab, int mac_id,
  			       struct dp_rxdma_ring *rx_ring,
-@@ -371,23 +409,32 @@ int ath11k_dp_rxbufs_replenish(struct at
+@@ -371,23 +409,32 @@ int ath11k_dp_rxbufs_replenish(struct ath11k_base *ab, int mac_id,
  	num_remain = req_entries;
  
  	while (num_remain > 0) {
@@ -151,7 +151,12 @@ keeps that direction.
 +					    DP_RX_BUFFER_ALIGN_SIZE);
 +			if (!skb)
 +				break;
-+
+ 
+-		paddr = dma_map_single(ab->dev, skb->data,
+-				       skb->len + skb_tailroom(skb),
+-				       DMA_FROM_DEVICE);
+-		if (dma_mapping_error(ab->dev, paddr))
+-			goto fail_free_skb;
 +			if (!IS_ALIGNED((unsigned long)skb->data,
 +					DP_RX_BUFFER_ALIGN_SIZE)) {
 +				skb_pull(skb,
@@ -159,12 +164,7 @@ keeps that direction.
 +						   DP_RX_BUFFER_ALIGN_SIZE) -
 +					 skb->data);
 +			}
- 
--		paddr = dma_map_single(ab->dev, skb->data,
--				       skb->len + skb_tailroom(skb),
--				       DMA_FROM_DEVICE);
--		if (dma_mapping_error(ab->dev, paddr))
--			goto fail_free_skb;
++
 +			paddr = dma_map_single(ab->dev, skb->data,
 +					       skb->len + skb_tailroom(skb),
 +					       DMA_FROM_DEVICE);
@@ -212,7 +212,7 @@ keeps that direction.
  }
  
  static int ath11k_dp_rxdma_buf_ring_free(struct ath11k *ar,
-@@ -461,6 +518,11 @@ static int ath11k_dp_rxdma_buf_ring_free
+@@ -461,6 +518,11 @@ static int ath11k_dp_rxdma_buf_ring_free(struct ath11k *ar,
  	idr_destroy(&rx_ring->bufs_idr);
  	spin_unlock_bh(&rx_ring->idr_lock);
  
@@ -224,7 +224,7 @@ keeps that direction.
  	return 0;
  }
  
-@@ -494,6 +556,25 @@ static int ath11k_dp_rxdma_ring_buf_setu
+@@ -494,6 +556,25 @@ static int ath11k_dp_rxdma_ring_buf_setup(struct ath11k *ar,
  	num_entries = rx_ring->refill_buf_ring.size /
  		ath11k_hal_srng_get_entrysize(ar->ab, ringtype);
  
@@ -250,7 +250,7 @@ keeps that direction.
  	rx_ring->bufs_max = num_entries;
  	ath11k_dp_rxbufs_replenish(ar->ab, dp->mac_id, rx_ring, num_entries,
  				   ar->ab->hw_params.hal_params->rx_buf_rbm);
-@@ -505,9 +586,11 @@ static int ath11k_dp_rxdma_pdev_buf_setu
+@@ -505,9 +586,11 @@ static int ath11k_dp_rxdma_pdev_buf_setup(struct ath11k *ar)
  	struct ath11k_pdev_dp *dp = &ar->dp;
  	struct ath11k_base *ab = ar->ab;
  	struct dp_rxdma_ring *rx_ring = &dp->rx_refill_buf_ring;
@@ -264,7 +264,7 @@ keeps that direction.
  
  	if (ar->ab->hw_params.rxdma1_enable) {
  		rx_ring = &dp->rxdma_mon_buf_ring;
-@@ -3451,9 +3534,7 @@ static int ath11k_dp_rx_reap_mon_status_
+@@ -3451,9 +3534,7 @@ static int ath11k_dp_rx_reap_mon_status_ring(struct ath11k_base *ab, int mac_id,
  				idr_remove(&rx_ring->bufs_idr, buf_id);
  				spin_unlock_bh(&rx_ring->idr_lock);
  
@@ -275,7 +275,7 @@ keeps that direction.
  
  				dev_kfree_skb_any(skb);
  				pmon->buf_state = DP_MON_STATUS_REPLINISH;
-@@ -3469,9 +3550,7 @@ static int ath11k_dp_rx_reap_mon_status_
+@@ -3469,9 +3550,7 @@ static int ath11k_dp_rx_reap_mon_status_ring(struct ath11k_base *ab, int mac_id,
  					pmon->buf_state = DP_MON_STATUS_MATCH;
  			}
  
@@ -286,7 +286,7 @@ keeps that direction.
  
  			__skb_queue_tail(skb_list, skb);
  		} else {
-@@ -3764,11 +3843,20 @@ static int ath11k_dp_rx_h_defrag_reo_rei
+@@ -3764,11 +3843,20 @@ static int ath11k_dp_rx_h_defrag_reo_reinject(struct ath11k *ar, struct dp_rx_ti
  	/* change msdu len in hal rx desc */
  	ath11k_dp_rxdesc_set_msdu_len(ab, rx_desc, defrag_skb->len - hal_rx_desc_sz);
  

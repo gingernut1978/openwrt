@@ -32,25 +32,25 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -2415,6 +2415,9 @@ static inline bool lockdep_vif_wiphy_mut
-  *	number generation only
-  * @IEEE80211_KEY_FLAG_SPP_AMSDU: SPP A-MSDUs can be used with this key
+@@ -2429,6 +2429,9 @@ static inline bool lockdep_vif_wiphy_mutex_held(struct ieee80211_vif *vif)
   *	(set by mac80211 from the sta->spp_amsdu flag)
+  * @IEEE80211_KEY_FLAG_CIP: This key is used for the Control Integrity
+  *	Protocol, and is either a pairwise key or a CIGTK.
 + * @IEEE80211_KEY_FLAG_AP_VLAN: This key is the GTK of an AP_VLAN interface on
 + *	the given AP interface (set by mac80211, only with
 + *	%IEEE80211_HW_SUPPORTS_AP_VLAN_GTK).
   */
  enum ieee80211_key_flags {
  	IEEE80211_KEY_FLAG_GENERATE_IV_MGMT	= BIT(0),
-@@ -2429,6 +2432,7 @@ enum ieee80211_key_flags {
- 	IEEE80211_KEY_FLAG_NO_AUTO_TX		= BIT(9),
+@@ -2444,6 +2447,7 @@ enum ieee80211_key_flags {
  	IEEE80211_KEY_FLAG_GENERATE_MMIE	= BIT(10),
  	IEEE80211_KEY_FLAG_SPP_AMSDU		= BIT(11),
+ 	IEEE80211_KEY_FLAG_CIP			= BIT(12),
 +	IEEE80211_KEY_FLAG_AP_VLAN		= BIT(13),
  };
  
  /**
-@@ -3136,6 +3140,13 @@ struct ieee80211_txq {
+@@ -3158,6 +3162,13 @@ struct ieee80211_txq {
   *	without this hold, so it also refuses a channel switch or a colour
   *	change whose beacons announce a new removal.
   *
@@ -64,7 +64,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   * @NUM_IEEE80211_HW_FLAGS: number of hardware flags, used for sizing arrays
   */
  enum ieee80211_hw_flags {
-@@ -3199,6 +3210,7 @@ enum ieee80211_hw_flags {
+@@ -3221,6 +3232,7 @@ enum ieee80211_hw_flags {
  	IEEE80211_HW_SUPPORTS_NDP_BLOCKACK,
  	IEEE80211_HW_DEFERRED_AIRTIME_REPORT,
  	IEEE80211_HW_AP_REMOVAL_BEACON_HOLD,
@@ -74,7 +74,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	NUM_IEEE80211_HW_FLAGS
 --- a/net/mac80211/debugfs.c
 +++ b/net/mac80211/debugfs.c
-@@ -525,6 +525,7 @@ static const char *hw_flag_names[] = {
+@@ -512,6 +512,7 @@ static const char *hw_flag_names[] = {
  	FLAG(SUPPORTS_NDP_BLOCKACK),
  	FLAG(DEFERRED_AIRTIME_REPORT),
  	FLAG(AP_REMOVAL_BEACON_HOLD),
@@ -84,7 +84,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/net/mac80211/key.c
 +++ b/net/mac80211/key.c
-@@ -166,11 +166,20 @@ static int ieee80211_key_enable_hw_accel
+@@ -166,11 +166,20 @@ static int ieee80211_key_enable_hw_accel(struct ieee80211_key *key)
  	if (sdata->vif.type == NL80211_IFTYPE_AP_VLAN) {
  		/*
  		 * The driver doesn't know anything about VLAN interfaces.
@@ -110,7 +110,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -4935,6 +4935,11 @@ static bool __ieee80211_tx_8023(struct i
+@@ -4978,6 +4978,11 @@ static bool __ieee80211_tx_8023(struct ieee80211_sub_if_data *sdata,
  
  	control.sta = pubsta;
  
@@ -122,7 +122,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	drv_tx(local, &control, skb);
  
  	return true;
-@@ -5013,6 +5018,7 @@ static void ieee80211_8023_xmit(struct i
+@@ -5056,6 +5061,7 @@ static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  {
  	struct ieee80211_tx_info *info;
  	struct ieee80211_local *local = sdata->local;
@@ -130,7 +130,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct ieee80211_chanctx_conf *chanctx_conf;
  	struct tid_ampdu_tx *tid_tx = NULL;
  	struct sk_buff *seg, *next;
-@@ -5086,7 +5092,9 @@ static void ieee80211_8023_xmit(struct i
+@@ -5124,7 +5130,9 @@ static void ieee80211_8023_xmit(struct ieee80211_sub_if_data *sdata,
  	}
  
  	info->flags |= IEEE80211_TX_CTL_HW_80211_ENCAP;
@@ -141,7 +141,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	info->control.flags |= ctrl_flags;
  
  	if (key)
-@@ -5141,11 +5149,20 @@ static bool ieee80211_check_mcast_offloa
+@@ -5170,11 +5178,20 @@ static bool ieee80211_check_mcast_offload(struct ieee80211_sub_if_data *sdata,
  {
  	struct ethhdr *ehdr = (struct ethhdr *)skb->data;
  

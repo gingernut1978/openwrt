@@ -28,7 +28,7 @@ Signed-off-by: Satoshi Ikeuchi <satosan.ikm@gmail.com>
  #include <linux/firmware.h>
  
  #include "core.h"
-@@ -209,8 +210,11 @@ int ath12k_mhi_register(struct ath12k_pc
+@@ -209,8 +210,11 @@ int ath12k_mhi_register(struct ath12k_pci *ab_pci)
  		board_id = u32_get_bits(board_id, OTP_BOARD_ID_MASK);
  
  		if (!board_id || (board_id == OTP_INVALID_BOARD_ID)) {

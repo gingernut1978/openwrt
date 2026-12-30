@@ -30,7 +30,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -5687,6 +5687,10 @@ struct mgmt_frame_regs {
+@@ -5763,6 +5763,10 @@ struct mgmt_frame_regs {
   * @set_sta_epcs: for an AP MLD, set the EPCS priority access state of an
   *	associated non-AP MLD, see %NL80211_CMD_EPCS_CFG.
   *	(invoked with the wiphy mutex held)
@@ -41,7 +41,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @get_radio_mask: get bitmask of radios in use.
   *	(invoked with the wiphy mutex held)
   * @assoc_ml_reconf: Request a non-AP MLO connection to perform ML
-@@ -6093,6 +6097,8 @@ struct cfg80211_ops {
+@@ -6189,6 +6193,8 @@ struct cfg80211_ops {
  			    bool val);
  	int	(*set_sta_epcs)(struct wiphy *wiphy, struct net_device *dev,
  				struct cfg80211_sta_epcs_params *params);
@@ -52,7 +52,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
 --- a/include/uapi/linux/nl80211.h
 +++ b/include/uapi/linux/nl80211.h
-@@ -1435,6 +1435,16 @@
+@@ -1437,6 +1437,16 @@
   *	access torn down for the station on all links; user space then sends
   *	the EPCS Priority Access Teardown frame. See
   *	%NL80211_EXT_FEATURE_AP_EPCS.
@@ -69,7 +69,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NL80211_CMD_NAN_NEXT_DW_NOTIFICATION: This command is used to notify
   *	user space about the next NAN Discovery Window (DW). User space may use
-@@ -2464,7 +2474,9 @@ enum nl80211_commands {
+@@ -2476,7 +2486,9 @@ enum nl80211_commands {
   *	request, link setup confirm, link teardown, etc.). Values are
   *	described in the TDLS (802.11z) specification.
   * @NL80211_ATTR_TDLS_DIALOG_TOKEN: Non-zero token for uniquely identifying a
@@ -80,7 +80,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_ATTR_TDLS_OPERATION: High level TDLS operation; see
   *	&enum nl80211_tdls_operation, represented as a u8.
   * @NL80211_ATTR_TDLS_SUPPORT: A flag indicating the device can operate
-@@ -7635,6 +7647,9 @@ enum nl80211_feature_flags {
+@@ -7658,6 +7670,9 @@ enum nl80211_feature_flags {
   * @NL80211_EXT_FEATURE_AP_EPCS: The driver applies the EPCS priority access
   *	state of an associated non-AP MLD, set with %NL80211_CMD_EPCS_CFG on
   *	the AP MLD interface.
@@ -90,7 +90,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *
   * @NUM_NL80211_EXT_FEATURES: number of extended features.
   * @MAX_NL80211_EXT_FEATURES: highest extended feature index.
-@@ -7729,6 +7744,7 @@ enum nl80211_ext_feature_index {
+@@ -7752,6 +7767,7 @@ enum nl80211_ext_feature_index {
  	NL80211_EXT_FEATURE_STA_PROF_CNTDWN,
  	NL80211_EXT_FEATURE_MBSSID_CRIT_UPDATE,
  	NL80211_EXT_FEATURE_AP_EPCS,
@@ -100,10 +100,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -6593,6 +6593,15 @@ ieee80211_set_epcs(struct wiphy *wiphy,
+@@ -6940,6 +6940,15 @@ ieee80211_set_epcs(struct wiphy *wiphy, struct net_device *dev, bool enable)
+ 	return ieee80211_mgd_set_epcs(sdata, enable);
  }
  
- static int
++static int
 +ieee80211_epcs_ena_resp(struct wiphy *wiphy, struct net_device *dev,
 +			u8 dialog_token, u16 status_code)
 +{
@@ -112,21 +113,20 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	return ieee80211_mgd_epcs_ena_resp(sdata, dialog_token, status_code);
 +}
 +
-+static int
+ static int
  ieee80211_set_sta_epcs(struct wiphy *wiphy, struct net_device *dev,
  		       struct cfg80211_sta_epcs_params *params)
- {
-@@ -6762,6 +6771,7 @@ const struct cfg80211_ops mac80211_confi
+@@ -7126,6 +7135,7 @@ const struct cfg80211_ops mac80211_config_ops = {
  	.assoc_ml_reconf = ieee80211_assoc_ml_reconf,
  	.set_epcs = ieee80211_set_epcs,
  	.set_sta_epcs = ieee80211_set_sta_epcs,
 +	.epcs_ena_resp = ieee80211_epcs_ena_resp,
  	.nan_set_local_sched = ieee80211_set_local_nan_sched,
  	.nan_set_peer_sched = ieee80211_set_peer_nan_sched,
- };
+ 	.nan_set_non_evac_channels = ieee80211_set_nan_non_evac_channels,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -681,6 +681,9 @@ struct ieee80211_if_managed {
+@@ -692,6 +692,9 @@ struct ieee80211_if_managed {
  	struct {
  		bool enabled;
  		u8 dialog_token;
@@ -136,7 +136,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	} epcs;
  
  	struct {
-@@ -3144,6 +3147,12 @@ void ieee80211_check_wbrf_support(struct
+@@ -3175,6 +3178,12 @@ void ieee80211_check_wbrf_support(struct ieee80211_local *local);
  void ieee80211_add_wbrf(struct ieee80211_local *local, struct cfg80211_chan_def *chandef);
  void ieee80211_remove_wbrf(struct ieee80211_local *local, struct cfg80211_chan_def *chandef);
  int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable);
@@ -151,7 +151,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				  struct cfg80211_ml_reconf_req *req);
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -882,6 +882,7 @@ struct ieee80211_hw *ieee80211_alloc_hw_
+@@ -885,6 +885,7 @@ struct ieee80211_hw *ieee80211_alloc_hw_nm(size_t priv_data_len,
  			   NL80211_FEATURE_USERSPACE_MPM |
  			   NL80211_FEATURE_FULL_AP_CLIENT_STATE;
  	wiphy_ext_feature_set(wiphy, NL80211_EXT_FEATURE_FILS_STA);
@@ -161,7 +161,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_ext_feature_set(wiphy,
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -4576,6 +4576,78 @@ static u8 ieee80211_mgd_next_dialog_toke
+@@ -4579,6 +4579,78 @@ static u8 ieee80211_mgd_next_dialog_token(struct ieee80211_sub_if_data *sdata)
  	return sdata->u.mgd.dialog_token_alloc;
  }
  
@@ -240,7 +240,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
  				   u16 stype, u16 reason, bool tx,
  				   u8 *frame_buf)
-@@ -4830,6 +4902,7 @@ static void ieee80211_set_disassoc(struc
+@@ -4833,6 +4905,7 @@ static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
  
  	ifmgd->epcs.enabled = false;
  	ifmgd->epcs.dialog_token = 0;
@@ -248,7 +248,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	memset(ifmgd->userspace_selectors, 0,
  	       sizeof(ifmgd->userspace_selectors));
-@@ -9648,6 +9721,7 @@ void ieee80211_sta_setup_sdata(struct ie
+@@ -9762,6 +9835,7 @@ void ieee80211_sta_setup_sdata(struct ieee80211_sub_if_data *sdata)
  	ifmgd->powersave = sdata->wdev.ps;
  	ifmgd->uapsd_queues = sdata->local->hw.uapsd_queues;
  	ifmgd->uapsd_max_sp_len = sdata->local->hw.uapsd_max_sp_len;
@@ -256,7 +256,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* Setup TDLS data */
  	spin_lock_init(&ifmgd->teardown_lock);
  	ifmgd->teardown_skb = NULL;
-@@ -10976,6 +11050,7 @@ void ieee80211_mgd_stop(struct ieee80211
+@@ -11089,6 +11163,7 @@ void ieee80211_mgd_stop(struct ieee80211_sub_if_data *sdata)
  	ifmgd->assoc_req_ies = NULL;
  	ifmgd->assoc_req_ies_len = 0;
  	spin_unlock_bh(&ifmgd->teardown_lock);
@@ -264,7 +264,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	timer_delete_sync(&ifmgd->timer);
  }
  
-@@ -11750,13 +11825,38 @@ static bool ieee80211_mgd_epcs_supp(stru
+@@ -11863,13 +11938,38 @@ static bool ieee80211_mgd_epcs_supp(struct ieee80211_sub_if_data *sdata)
  	return true;
  }
  
@@ -305,7 +305,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!ieee80211_vif_is_mld(&sdata->vif) ||
  	    (enable && !ieee80211_mgd_epcs_supp(sdata)))
  		return -EINVAL;
-@@ -11776,30 +11876,20 @@ int ieee80211_mgd_set_epcs(struct ieee80
+@@ -11889,30 +11989,20 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  		ieee80211_epcs_changed(sdata, false);
  	}
  
@@ -342,7 +342,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	ieee80211_tx_skb(sdata, skb);
-@@ -12027,6 +12117,62 @@ static void ieee80211_process_epcs_teard
+@@ -12140,6 +12230,62 @@ static void ieee80211_process_epcs_teardown(struct ieee80211_sub_if_data *sdata,
  	ieee80211_epcs_changed(sdata, false);
  }
  
@@ -407,7 +407,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -4080,6 +4080,14 @@ ieee80211_rx_h_action(struct ieee80211_r
+@@ -4057,6 +4057,14 @@ ieee80211_rx_h_action(struct ieee80211_rx_data *rx)
  			if (len < IEEE80211_MIN_ACTION_SIZE(ml_reconf_resp) + 3)
  				goto invalid;
  			goto queue;
@@ -422,7 +422,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		case WLAN_PROTECTED_EHT_ACTION_EPCS_ENABLE_RESP:
  			if (sdata->vif.type != NL80211_IFTYPE_STATION)
  				break;
-@@ -4253,6 +4261,14 @@ ieee80211_rx_h_action_return(struct ieee
+@@ -4230,6 +4238,14 @@ ieee80211_rx_h_action_return(struct ieee80211_rx_data *rx)
  	     sdata->vif.type == NL80211_IFTYPE_AP_VLAN))
  		return RX_DROP_U_MALFORMED_ACTION;
  
@@ -439,7 +439,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -20218,6 +20218,22 @@ static int nl80211_set_sta_epcs(struct c
+@@ -20875,6 +20875,22 @@ static int nl80211_set_sta_epcs(struct cfg80211_registered_device *rdev,
  	return rdev_set_sta_epcs(rdev, dev, params);
  }
  
@@ -462,7 +462,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  nl80211_epcs_cfg(struct sk_buff *skb, struct genl_info *info)
  {
-@@ -20236,6 +20252,9 @@ nl80211_epcs_cfg(struct sk_buff *skb, st
+@@ -20893,6 +20909,9 @@ nl80211_epcs_cfg(struct sk_buff *skb, struct genl_info *info)
  	if (!wdev->connected)
  		return -ENOLINK;
  
@@ -474,7 +474,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return rdev_set_epcs(rdev, dev, val);
 --- a/net/wireless/rdev-ops.h
 +++ b/net/wireless/rdev-ops.h
-@@ -1728,4 +1728,20 @@ rdev_set_sta_epcs(struct cfg80211_regist
+@@ -1799,4 +1799,20 @@ rdev_set_sta_epcs(struct cfg80211_registered_device *rdev,
  	return ret;
  }
  
@@ -497,7 +497,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #endif /* __CFG80211_RDEV_OPS */
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -3362,6 +3362,27 @@ TRACE_EVENT(rdev_set_sta_epcs,
+@@ -3431,6 +3431,27 @@ TRACE_EVENT(rdev_set_sta_epcs,
  		  __entry->edca_links)
  );
  

@@ -24,7 +24,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -735,6 +735,12 @@ void ath11k_dp_tx_completion_handler(str
+@@ -735,6 +735,12 @@ void ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id)
  		mac_id = FIELD_GET(DP_TX_DESC_ID_MAC_ID, desc_id);
  		msdu_id = FIELD_GET(DP_TX_DESC_ID_MSDU_ID, desc_id);
  

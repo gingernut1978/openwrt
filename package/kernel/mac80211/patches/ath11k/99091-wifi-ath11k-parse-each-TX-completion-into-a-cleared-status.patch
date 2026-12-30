@@ -26,7 +26,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_tx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
-@@ -1638,7 +1638,6 @@ int ath11k_dp_tx_completion_handler(stru
+@@ -1638,7 +1638,6 @@ int ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id,
  	int hal_ring_id = dp->tx_ring[ring_id].tcl_comp_ring.ring_id;
  	struct hal_srng *status_ring = &ab->hal.srng_list[hal_ring_id];
  	struct sk_buff *msdu;
@@ -34,7 +34,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	struct dp_tx_ring *tx_ring = &dp->tx_ring[ring_id];
  	struct ath11k_dp_tx_compl c = { .free = LIST_HEAD_INIT(c.free) };
  	struct ath11k_dp_tx_seg seg;
-@@ -1678,6 +1677,7 @@ int ath11k_dp_tx_completion_handler(stru
+@@ -1678,6 +1677,7 @@ int ath11k_dp_tx_completion_handler(struct ath11k_base *ab, int ring_id,
  	       ATH11K_TX_COMPL_NEXT(tx_ring->tx_status_tail) !=
  	       tx_ring->tx_status_head) {
  		struct hal_wbm_release_ring *tx_status;

@@ -24,7 +24,7 @@ the firmware through the channel list.
  #include <linux/rtnetlink.h>
  
  #include "core.h"
-@@ -56,7 +57,18 @@
+@@ -56,7 +57,18 @@ ath11k_reg_notifier(struct wiphy *wiphy, struct regulatory_request *request)
  	 * not install the rules it reports back: those are superseded by the
  	 * Linux wireless-regdb rules that cfg80211 has applied.
  	 */

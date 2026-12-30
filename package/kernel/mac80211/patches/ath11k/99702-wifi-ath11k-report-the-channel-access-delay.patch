@@ -59,7 +59,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 extd_rx_stats;
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -1879,6 +1879,100 @@ static const struct file_operations fops
+@@ -1879,6 +1879,100 @@ static const struct file_operations fops_tpc_stats = {
  	.owner = THIS_MODULE,
  };
  
@@ -160,7 +160,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  int ath11k_debugfs_register(struct ath11k *ar)
  {
  	struct ath11k_base *ab = ar->ab;
-@@ -1928,6 +2022,9 @@ int ath11k_debugfs_register(struct ath11
+@@ -1928,6 +2022,9 @@ int ath11k_debugfs_register(struct ath11k *ar)
  	debugfs_create_file("ps_state_enable", 0600, ar->debug.debugfs_pdev, ar,
  			    &fops_ps_state_enable);
  
@@ -172,7 +172,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		init_completion(&ar->debug.tpc_complete);
 --- a/drivers/net/wireless/ath/ath11k/debugfs.h
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.h
-@@ -264,6 +264,8 @@ void ath11k_debugfs_fw_stats_process(str
+@@ -264,6 +264,8 @@ void ath11k_debugfs_fw_stats_process(struct ath11k *ar, struct ath11k_fw_stats *
  
  void ath11k_debugfs_fw_stats_init(struct ath11k *ar);
  void ath11k_debugfs_tpc_stats_event(struct ath11k_base *ab, struct sk_buff *skb);
@@ -181,7 +181,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  static inline bool ath11k_debugfs_is_pktlog_lite_mode_enabled(struct ath11k *ar)
  {
-@@ -350,6 +352,12 @@ static inline void ath11k_debugfs_tpc_st
+@@ -350,6 +352,12 @@ static inline void ath11k_debugfs_tpc_stats_event(struct ath11k_base *ab,
  {
  }
  
@@ -232,7 +232,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1694,13 +1694,14 @@ static int ath11k_htt_tlv_ppdu_stats_par
+@@ -1694,13 +1694,14 @@ static int ath11k_htt_tlv_ppdu_stats_parse(struct ath11k_base *ab,
  
  	switch (tag) {
  	case HTT_PPDU_STATS_TAG_COMMON:
@@ -249,7 +249,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		break;
  	case HTT_PPDU_STATS_TAG_USR_RATE:
  		if (len < sizeof(struct htt_ppdu_stats_user_rate)) {
-@@ -2107,6 +2108,9 @@ static void ath11k_htt_update_ppdu_stats
+@@ -2107,6 +2108,9 @@ static void ath11k_htt_update_ppdu_stats(struct ath11k *ar,
  {
  	u8 user;
  

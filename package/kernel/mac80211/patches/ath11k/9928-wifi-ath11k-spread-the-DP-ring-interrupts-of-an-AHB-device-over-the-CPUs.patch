@@ -25,7 +25,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/ahb.c
 +++ b/drivers/net/wireless/ath/ath11k/ahb.c
-@@ -477,8 +477,11 @@ static void ath11k_ahb_free_ext_irq_grp(
+@@ -477,8 +477,11 @@ static void ath11k_ahb_free_ext_irq_grp(struct ath11k_base *ab,
  {
  	int j;
  
@@ -38,7 +38,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	netif_napi_del(&irq_grp->napi);
  	free_netdev(irq_grp->napi_ndev);
-@@ -570,11 +573,32 @@ static irqreturn_t ath11k_ahb_ext_interr
+@@ -570,11 +573,32 @@ static irqreturn_t ath11k_ahb_ext_interrupt_handler(int irq, void *arg)
  	return IRQ_HANDLED;
  }
  
@@ -72,7 +72,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int irq;
  	int ret;
  
-@@ -659,6 +683,15 @@ static int ath11k_ahb_config_ext_irq(str
+@@ -659,6 +683,15 @@ static int ath11k_ahb_config_ext_irq(struct ath11k_base *ab)
  		}
  
  		irq_grp->num_irq = num_irq;

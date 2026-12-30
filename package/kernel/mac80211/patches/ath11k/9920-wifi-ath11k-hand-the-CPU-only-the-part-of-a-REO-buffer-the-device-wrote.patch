@@ -136,7 +136,7 @@ a buffer not from the pool is unmapped in the direction it was mapped.
  }
  
  static int ath11k_dp_rxdma_buf_ring_free(struct ath11k *ar,
-@@ -3175,6 +3212,8 @@ static int ath11k_dp_rx_process_msdu(str
+@@ -3175,6 +3212,8 @@ static int ath11k_dp_rx_process_msdu(struct ath11k *ar,
  					sizeof(struct hal_rx_desc));
  			goto free_out;
  		}
@@ -145,7 +145,7 @@ a buffer not from the pool is unmapped in the direction it was mapped.
  		skb_put(msdu, hal_rx_desc_sz + l3_pad_bytes + msdu_len);
  		skb_pull(msdu, hal_rx_desc_sz + l3_pad_bytes);
  	} else {
-@@ -3332,6 +3371,8 @@ static void ath11k_dp_rx_prefetch_frame(
+@@ -3332,6 +3371,8 @@ static void ath11k_dp_rx_prefetch_frame(struct ath11k_base *ab,
  int ath11k_dp_process_rx(struct ath11k_base *ab, int ring_id,
  			 struct napi_struct *napi, int budget)
  {

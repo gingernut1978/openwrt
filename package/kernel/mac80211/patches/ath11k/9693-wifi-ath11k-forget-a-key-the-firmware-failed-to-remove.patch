@@ -24,7 +24,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -4550,6 +4550,7 @@ static int ath11k_mac_op_set_key(struct
+@@ -4550,6 +4550,7 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  	bool keep_ptk;
  	const u8 *peer_addr;
  	int ret = 0;
@@ -32,7 +32,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 flags = 0;
  
  	/* BIP needs to be done in software */
-@@ -4658,17 +4659,25 @@ static int ath11k_mac_op_set_key(struct
+@@ -4658,17 +4659,25 @@ static int ath11k_mac_op_set_key(struct ieee80211_hw *hw, enum set_key_cmd cmd,
  
  	if (!keep_ptk &&
  	    (flags == WMI_KEY_PAIRWISE || cmd == SET_KEY || is_ap_with_no_sta)) {

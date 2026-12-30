@@ -18,7 +18,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/thermal.c
 +++ b/drivers/net/wireless/ath/ath11k/thermal.c
-@@ -148,7 +148,12 @@ int ath11k_thermal_set_throttling(struct
+@@ -148,7 +148,12 @@ int ath11k_thermal_set_throttling(struct ath11k *ar, u32 throttle_state)
  	param.levelconf[0].tmplwm = ATH11K_THERMAL_TEMP_LOW_MARK;
  	param.levelconf[0].tmphwm = ATH11K_THERMAL_TEMP_HIGH_MARK;
  	param.levelconf[0].dcoffpercent = throttle_state;

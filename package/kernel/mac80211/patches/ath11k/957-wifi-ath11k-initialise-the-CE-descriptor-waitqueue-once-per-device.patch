@@ -41,7 +41,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2910,6 +2910,7 @@ struct ath11k_base *ath11k_core_alloc(st
+@@ -2912,6 +2912,7 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  				      enum ath11k_bus bus)
  {
  	struct ath11k_base *ab;
@@ -49,7 +49,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	ab = kzalloc(sizeof(*ab) + priv_size, GFP_KERNEL);
  	if (!ab)
-@@ -2936,6 +2937,10 @@ struct ath11k_base *ath11k_core_alloc(st
+@@ -2938,6 +2939,10 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	INIT_LIST_HEAD(&ab->peers);
  	init_waitqueue_head(&ab->peer_mapping_wq);
  	init_waitqueue_head(&ab->wmi_ab.tx_credits_wq);
@@ -62,7 +62,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	INIT_WORK(&ab->update_11d_work, ath11k_update_11d);
 --- a/drivers/net/wireless/ath/ath11k/wmi.c
 +++ b/drivers/net/wireless/ath/ath11k/wmi.c
-@@ -9102,7 +9102,6 @@ static int ath11k_connect_pdev_htc_servi
+@@ -9102,7 +9102,6 @@ static int ath11k_connect_pdev_htc_service(struct ath11k_base *ab,
  	ab->wmi_ab.wmi_endpoint_id[pdev_idx] = conn_resp.eid;
  	ab->wmi_ab.wmi[pdev_idx].eid = conn_resp.eid;
  	ab->wmi_ab.max_msg_len[pdev_idx] = conn_resp.max_msg_len;

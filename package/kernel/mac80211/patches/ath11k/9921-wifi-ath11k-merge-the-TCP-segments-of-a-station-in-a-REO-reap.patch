@@ -66,7 +66,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.h
 +++ b/drivers/net/wireless/ath/ath11k/core.h
-@@ -1015,6 +1015,9 @@ struct ath11k_soc_dp_stats {
+@@ -1016,6 +1016,9 @@ struct ath11k_soc_dp_stats {
  	/* GRO frame list batches, and their frames, split here */
  	atomic_t tx_fraglist;
  	atomic_t tx_fraglist_seg;
@@ -78,7 +78,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  };
 --- a/drivers/net/wireless/ath/ath11k/debugfs.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs.c
-@@ -730,6 +730,9 @@ static ssize_t ath11k_debugfs_dump_soc_d
+@@ -730,6 +730,9 @@ static ssize_t ath11k_debugfs_dump_soc_dp_stats(struct file *file,
  			 "GRO frame list batches split in software: %d, their frames: %d\n",
  			 atomic_read(&soc_stats->tx_fraglist),
  			 atomic_read(&soc_stats->tx_fraglist_seg));
@@ -99,7 +99,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <net/page_pool/helpers.h>
  #include "core.h"
  #include "debug.h"
-@@ -3105,8 +3107,9 @@ static void ath11k_dp_rx_deliver_msdu(st
+@@ -3105,8 +3107,9 @@ static void ath11k_dp_rx_deliver_msdu(struct ath11k *ar, struct napi_struct *nap
  		   !!(status->flag & RX_FLAG_MMIC_ERROR),
  		   !!(status->flag & RX_FLAG_AMSDU_MORE));
  
@@ -551,7 +551,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_dp_rx_process_received_packets(struct ath11k_base *ab,
  						  struct napi_struct *napi,
  						  struct sk_buff_head *msdu_list,
-@@ -3253,6 +3690,7 @@ static void ath11k_dp_rx_process_receive
+@@ -3253,6 +3690,7 @@ static void ath11k_dp_rx_process_received_packets(struct ath11k_base *ab,
  	struct sk_buff *msdu;
  	struct ath11k *ar;
  	struct ieee80211_rx_status rx_status = {};
@@ -559,7 +559,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret;
  
  	if (skb_queue_empty(msdu_list))
-@@ -3278,8 +3716,13 @@ static void ath11k_dp_rx_process_receive
+@@ -3278,8 +3716,13 @@ static void ath11k_dp_rx_process_received_packets(struct ath11k_base *ab,
  			continue;
  		}
  

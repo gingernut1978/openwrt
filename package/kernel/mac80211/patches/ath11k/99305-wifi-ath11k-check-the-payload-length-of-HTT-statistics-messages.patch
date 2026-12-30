@@ -18,7 +18,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
 +++ b/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
-@@ -4578,6 +4578,13 @@ void ath11k_debugfs_htt_ext_stats_handle
+@@ -4578,6 +4578,13 @@ void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  		return;
  	}
  
@@ -32,7 +32,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	stats_req = ar->debug.htt_stats.stats_req;
  	if (!stats_req)
  		return;
-@@ -4590,7 +4597,6 @@ void ath11k_debugfs_htt_ext_stats_handle
+@@ -4590,7 +4597,6 @@ void ath11k_debugfs_htt_ext_stats_handler(struct ath11k_base *ab,
  
  	spin_unlock_bh(&ar->debug.htt_stats.lock);
  
@@ -42,7 +42,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  				     stats_req);
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -2157,6 +2157,13 @@ static int ath11k_htt_pull_ppdu_stats(st
+@@ -2157,6 +2157,13 @@ static int ath11k_htt_pull_ppdu_stats(struct ath11k_base *ab,
  
  	msg = (struct ath11k_htt_ppdu_stats_msg *)skb->data;
  	len = FIELD_GET(HTT_T2H_PPDU_STATS_INFO_PAYLOAD_SIZE, msg->info);

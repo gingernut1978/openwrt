@@ -32,7 +32,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	s8 rssi_beacon;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -1449,6 +1449,11 @@ ath11k_update_per_peer_tx_stats(struct a
+@@ -1454,6 +1454,11 @@ ath11k_update_per_peer_tx_stats(struct ath11k *ar,
  	sta = peer->sta;
  	arsta = ath11k_sta_to_arsta(sta);
  
@@ -46,7 +46,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	switch (flags) {
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -9416,6 +9416,9 @@ static void ath11k_mac_op_sta_statistics
+@@ -9435,6 +9435,9 @@ static void ath11k_mac_op_sta_statistics(struct ieee80211_hw *hw,
  	sinfo->tx_duration = arsta->tx_duration;
  	sinfo->filled |= BIT_ULL(NL80211_STA_INFO_TX_DURATION);
  

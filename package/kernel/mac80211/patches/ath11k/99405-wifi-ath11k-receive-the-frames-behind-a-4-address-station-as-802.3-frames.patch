@@ -17,10 +17,11 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -3020,6 +3020,34 @@ static bool ath11k_dp_rx_h_has_a4(struct
+@@ -3019,6 +3019,34 @@ static bool ath11k_dp_rx_h_has_a4(struct ath11k_base *ab,
+ 	return ieee80211_has_a4(hdr->frame_control);
  }
  
- /*
++/*
 + * Whether the 802.3 frames of @peer reach a 4-address AP_VLAN interface, where
 + * the hosts behind the station are allowed as source. mac80211 tells ath11k
 + * about 4-address mode before it moves the station there from the interface of
@@ -48,11 +49,10 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 +	return ret;
 +}
 +
-+/*
+ /*
   * What ath11k_dp_rx_h_mpdu_state() found of an MSDU for the part of
   * ath11k_dp_rx_h_mpdu() that works on its skb.
-  */
-@@ -3043,7 +3071,7 @@ static int ath11k_dp_rx_h_mpdu_state(str
+@@ -3043,7 +3071,7 @@ static int ath11k_dp_rx_h_mpdu_state(struct ath11k *ar,
  {
  	bool  fill_crypto_hdr;
  	enum hal_encrypt_type enctype;
@@ -61,7 +61,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	bool is_decrypted = false;
  	struct ath11k_peer *peer;
  	struct rx_attention *rx_attention;
-@@ -3083,6 +3111,7 @@ static int ath11k_dp_rx_h_mpdu_state(str
+@@ -3083,6 +3111,7 @@ static int ath11k_dp_rx_h_mpdu_state(struct ath11k *ar,
  			ether_addr_copy(peer_addr, peer->addr);
  			check_sa = decap == DP_RX_DECAP_TYPE_ETHERNET2_DIX &&
  				   ath11k_dp_rx_h_peer_is_3addr_sta(ar->ab, peer);
@@ -69,7 +69,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		}
  		if (decap == DP_RX_DECAP_TYPE_ETHERNET2_DIX && peer->sta &&
  		    rxcb->is_first_msdu &&
-@@ -3111,8 +3140,8 @@ static int ath11k_dp_rx_h_mpdu_state(str
+@@ -3111,8 +3140,8 @@ static int ath11k_dp_rx_h_mpdu_state(struct ath11k *ar,
  		 * of, or from the subframe header of an A-MSDU. mac80211
  		 * checks the source of a native frame against the station, and
  		 * has to see every frame whose source is not the peer's
@@ -80,7 +80,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		 *
  		 * A frame of the 802.3 decap type, and one with a length field
  		 * in place of the type, is not the DIX frame mac80211's 802.3
-@@ -3120,7 +3149,8 @@ static int ath11k_dp_rx_h_mpdu_state(str
+@@ -3120,7 +3149,8 @@ static int ath11k_dp_rx_h_mpdu_state(struct ath11k *ar,
  		 * frame would have arrived, so that it reaches the stack the
  		 * same way.
  		 */
@@ -100,7 +100,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   */
  static bool ath11k_dp_rx_merge_ok(struct ath11k *ar,
  				  const struct ath11k_skb_rxcb *rxcb)
-@@ -3600,11 +3629,8 @@ static bool ath11k_dp_rx_merge_ok(struct
+@@ -3600,11 +3629,8 @@ static bool ath11k_dp_rx_merge_ok(struct ath11k *ar,
  	    rxcb->is_continuation)
  		return false;
  

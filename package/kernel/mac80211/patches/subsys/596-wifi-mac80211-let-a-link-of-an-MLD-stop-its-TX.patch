@@ -20,6 +20,7 @@ without a fixed link is left to the driver, which must not choose such
 a link.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+[7.4: check the link in both ieee80211_mgmt_tx() and ieee80211_mgmt_tx_unlocked()]
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
@@ -39,7 +40,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* when adding here, make sure to change ieee80211_reconfig */
  };
-@@ -739,6 +741,9 @@ struct ieee80211_bss_npca_params {
+@@ -738,6 +740,9 @@ struct ieee80211_bss_npca_params {
   * @epcs_support: does this BSS support EPCS
   * @uhr_support: does this BSS support UHR
   * @csa_active: marks whether a channel switch is going on.
@@ -49,7 +50,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @mu_mimo_owner: indicates interface owns MU-MIMO capability
   * @chanctx_conf: The channel context this interface is assigned to, or %NULL
   *	when it is not assigned. This pointer is RCU-protected due to the TX
-@@ -868,6 +873,7 @@ struct ieee80211_bss_conf {
+@@ -870,6 +875,7 @@ struct ieee80211_bss_conf {
  	bool uhr_support;
  
  	bool csa_active;
@@ -59,7 +60,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_chanctx_conf __rcu *chanctx_conf;
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2197,6 +2197,8 @@ void ieee80211_vif_cfg_change_notify(str
+@@ -2231,6 +2231,8 @@ void ieee80211_vif_cfg_change_notify(struct ieee80211_sub_if_data *sdata,
  void ieee80211_link_info_change_notify(struct ieee80211_sub_if_data *sdata,
  				       struct ieee80211_link_data *link,
  				       u64 changed);
@@ -70,7 +71,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -199,6 +199,17 @@ void ieee80211_link_init(struct ieee8021
+@@ -200,6 +200,17 @@ void ieee80211_link_init(struct ieee80211_sub_if_data *sdata,
  	rcu_assign_pointer(sdata->link[link_id], link);
  }
  
@@ -90,64 +91,63 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (link->sdata->vif.type == NL80211_IFTYPE_STATION)
 --- a/net/mac80211/offchannel.c
 +++ b/net/mac80211/offchannel.c
-@@ -828,13 +828,13 @@ int ieee80211_mgmt_tx(struct wiphy *wiph
- {
- 	struct ieee80211_sub_if_data *sdata = IEEE80211_WDEV_TO_SUB_IF(wdev);
- 	struct ieee80211_local *local = sdata->local;
--	struct ieee80211_link_data *link = &sdata->deflink;
-+	struct ieee80211_link_data *link = &sdata->deflink, *sa_link;
- 	struct sk_buff *skb;
- 	struct sta_info *sta = NULL;
- 	const struct ieee80211_mgmt *mgmt = (void *)params->buf;
- 	bool need_offchan = false;
- 	bool mlo_sta = false;
--	int link_id = -1;
-+	int link_id = -1, sa_link_id = -1;
- 	u32 flags;
- 	int ret;
- 	u8 *data;
-@@ -967,6 +967,7 @@ int ieee80211_mgmt_tx(struct wiphy *wiph
- 			}
+@@ -886,6 +886,30 @@ ieee80211_mgmt_tx_need_offchan(struct ieee80211_sub_if_data *sdata,
+ 	return params->chan && params->chan != chanctx_conf->def.chan;
+ }
  
- 			if (ether_addr_equal(conf->addr, mgmt->sa)) {
-+				sa_link_id = i;
- 				/* If userspace requested Tx on a specific link
- 				 * use the same link id if the link bss is matching
- 				 * the requested chan.
-@@ -997,6 +998,20 @@ int ieee80211_mgmt_tx(struct wiphy *wiph
++/* a frame that no link is pinned for goes on the link of its address */
++static bool
++ieee80211_mgmt_tx_link_blocked(struct ieee80211_sub_if_data *sdata,
++			       const struct ieee80211_mgmt *mgmt, int link_id)
++{
++	struct ieee80211_bss_conf *conf;
++	int i;
++
++	guard(rcu)();
++
++	for (i = 0; link_id < 0 && i < ARRAY_SIZE(sdata->vif.link_conf); i++) {
++		conf = rcu_dereference(sdata->vif.link_conf[i]);
++		if (conf && ether_addr_equal(conf->addr, mgmt->sa))
++			link_id = i;
++	}
++
++	if (link_id < 0)
++		return sdata->vif.bss_conf.tx_blocked;
++
++	conf = rcu_dereference(sdata->vif.link_conf[link_id]);
++
++	return conf && conf->tx_blocked;
++}
++
+ static struct sk_buff *
+ ieee80211_mgmt_tx_skb(struct ieee80211_sub_if_data *sdata,
+ 		      struct cfg80211_mgmt_tx_params *params,
+@@ -1072,6 +1096,12 @@ int ieee80211_mgmt_tx(struct wiphy *wiphy, struct wireless_dev *wdev,
  		goto out_unlock;
  	}
  
-+	if (link_id >= 0)
-+		link = wiphy_dereference(local->hw.wiphy, sdata->link[link_id]);
-+
-+	/* a frame that no link is pinned for goes on the link of its address */
-+	sa_link = link;
-+	if (link_id < 0 && sa_link_id >= 0)
-+		sa_link = wiphy_dereference(local->hw.wiphy,
-+					    sdata->link[sa_link_id]);
-+
-+	if (!need_offchan && sa_link && sa_link->conf->tx_blocked) {
++	if (!need_offchan &&
++	    ieee80211_mgmt_tx_link_blocked(sdata, mgmt, link_id)) {
 +		ret = -EBUSY;
 +		goto out_unlock;
 +	}
 +
- 	skb = dev_alloc_skb(local->hw.extra_tx_headroom + params->len);
+ 	skb = ieee80211_mgmt_tx_skb(sdata, params, link_id, cookie,
+ 				    GFP_KERNEL);
  	if (!skb) {
- 		ret = -ENOMEM;
-@@ -1006,9 +1021,6 @@ int ieee80211_mgmt_tx(struct wiphy *wiph
+@@ -1170,6 +1200,9 @@ int ieee80211_mgmt_tx_unlocked(struct wiphy *wiphy, struct wireless_dev *wdev,
+ 					   sta && sta->sta.mlo, &link_id))
+ 		return -EAGAIN;
  
- 	data = skb_put_data(skb, params->buf, params->len);
- 
--	if (link_id >= 0)
--		link = wiphy_dereference(local->hw.wiphy, sdata->link[link_id]);
--
- 	/* Update CSA counters */
- 	if (link && link->conf->csa_active &&
- 	    (sdata->vif.type == NL80211_IFTYPE_AP ||
++	if (ieee80211_mgmt_tx_link_blocked(sdata, mgmt, link_id))
++		return -EBUSY;
++
+ 	/* things may have changed, avoid WARNs in ieee80211_tx_skb_tid() */
+ 	if (ieee80211_vif_is_mld(&sdata->vif)) {
+ 		band = 0;
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -1805,6 +1805,32 @@ static bool ieee80211_queue_skb(struct i
+@@ -1835,6 +1835,32 @@ static bool ieee80211_queue_skb(struct ieee80211_local *local,
  	return true;
  }
  
@@ -180,7 +180,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool ieee80211_tx_frags(struct ieee80211_local *local,
  			       struct ieee80211_vif *vif,
  			       struct sta_info *sta,
-@@ -1819,6 +1845,12 @@ static bool ieee80211_tx_frags(struct ie
+@@ -1849,6 +1875,12 @@ static bool ieee80211_tx_frags(struct ieee80211_local *local,
  		struct ieee80211_tx_info *info = IEEE80211_SKB_CB(skb);
  		int q = info->hw_queue;
  
@@ -193,7 +193,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_MAC80211_VERBOSE_DEBUG
  		if (WARN_ON_ONCE(q >= local->hw.queues)) {
  			__skb_unlink(skb, skbs);
-@@ -4056,7 +4088,10 @@ static bool ieee80211_drop_unauth_port(s
+@@ -4084,7 +4116,10 @@ static bool ieee80211_drop_unauth_port(struct ieee80211_tx_data *tx)
  	return true;
  }
  
@@ -205,7 +205,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool ieee80211_ap_link_running(struct ieee80211_sub_if_data *sdata,
  				      unsigned int link_id)
  {
-@@ -4064,7 +4099,8 @@ static bool ieee80211_ap_link_running(st
+@@ -4092,7 +4127,8 @@ static bool ieee80211_ap_link_running(struct ieee80211_sub_if_data *sdata,
  					   struct ieee80211_sub_if_data, u.ap);
  	struct ieee80211_link_data *link = rcu_dereference(ap->link[link_id]);
  
@@ -215,7 +215,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  /* the AP of the link of a group addressed frame can stop after the enqueue */
-@@ -4151,9 +4187,15 @@ begin:
+@@ -4179,9 +4215,15 @@ begin:
  		goto begin;
  	}
  
@@ -234,7 +234,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			ieee80211_free_txskb(&local->hw, skb);
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -1893,6 +1893,10 @@ static void ieee80211_reconfig_ap_links(
+@@ -1939,6 +1939,10 @@ static void ieee80211_reconfig_ap_links(struct ieee80211_local *local,
  		if (rcu_access_pointer(link->u.ap.beacon))
  			drv_start_ap(local, sdata, link->conf);
  
@@ -245,7 +245,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (!link->conf->enable_beacon)
  			continue;
  
-@@ -2236,6 +2240,10 @@ int ieee80211_reconfig(struct ieee80211_
+@@ -2282,6 +2286,10 @@ int ieee80211_reconfig(struct ieee80211_local *local)
  				if (rcu_access_pointer(sdata->deflink.u.ap.beacon))
  					drv_start_ap(local, sdata,
  						     sdata->deflink.conf);

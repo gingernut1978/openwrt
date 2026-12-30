@@ -27,7 +27,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -6754,6 +6754,12 @@ static int ath11k_mac_op_start(struct ie
+@@ -6759,6 +6759,12 @@ static int ath11k_mac_op_start(struct ieee80211_hw *hw)
  		}
  	}
  
@@ -42,7 +42,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	rcu_assign_pointer(ab->pdevs_active[ar->pdev_idx],
 --- a/drivers/net/wireless/ath/ath11k/thermal.c
 +++ b/drivers/net/wireless/ath/ath11k/thermal.c
-@@ -132,8 +132,12 @@ int ath11k_thermal_set_throttling(struct
+@@ -132,8 +132,12 @@ int ath11k_thermal_set_throttling(struct ath11k *ar, u32 throttle_state)
  
  	lockdep_assert_held(&ar->conf_mutex);
  
@@ -56,7 +56,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	memset(&param, 0, sizeof(param));
  	param.pdev_id = ar->pdev->pdev_id;
-@@ -150,6 +154,8 @@ int ath11k_thermal_set_throttling(struct
+@@ -150,6 +154,8 @@ int ath11k_thermal_set_throttling(struct ath11k *ar, u32 throttle_state)
  	if (ret) {
  		ath11k_warn(ab, "failed to send thermal mitigation duty cycle %u ret %d\n",
  			    throttle_state, ret);

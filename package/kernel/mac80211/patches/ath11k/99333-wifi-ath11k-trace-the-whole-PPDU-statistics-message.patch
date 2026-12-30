@@ -12,7 +12,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -2175,7 +2175,7 @@ static int ath11k_htt_pull_ppdu_stats(st
+@@ -2175,7 +2175,7 @@ static int ath11k_htt_pull_ppdu_stats(struct ath11k_base *ab,
  	}
  
  	if (ath11k_debugfs_is_pktlog_lite_mode_enabled(ar))

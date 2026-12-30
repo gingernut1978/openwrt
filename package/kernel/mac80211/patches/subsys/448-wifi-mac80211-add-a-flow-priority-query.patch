@@ -30,10 +30,11 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -6854,6 +6854,29 @@ struct ieee80211_sta *ieee80211_find_sta
+@@ -6901,6 +6901,29 @@ void ieee80211_stop_tx_ba_cb_irqsafe(struct ieee80211_vif *vif, const u8 *ra,
+ struct ieee80211_sta *ieee80211_find_sta(struct ieee80211_vif *vif,
  					 const u8 *addr);
  
- /**
++/**
 + * ieee80211_sta_flow_prio - look up the user priority of a flow
 + *
 + * @pubsta: the station the flow is sent to
@@ -56,10 +57,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +			    const struct cfg80211_flow_info *info, int dscp,
 +			    u8 *prio);
 +
-+/**
+ /**
   * ieee80211_find_sta_by_ifaddr - find a station on hardware
   *
-  * @hw: pointer as obtained from ieee80211_alloc_hw()
 --- a/net/mac80211/scs.c
 +++ b/net/mac80211/scs.c
 @@ -4,6 +4,7 @@
@@ -70,7 +70,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #include <linux/ieee80211.h>
  #include <net/cfg80211.h>
  #include "driver-ops.h"
-@@ -117,40 +118,24 @@ static void ieee80211_scs_sta_fill(struc
+@@ -117,40 +118,24 @@ static void ieee80211_scs_sta_fill(struct ieee80211_scs_sta *scs,
  	}
  }
  
@@ -118,7 +118,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	/* An SCS match takes precedence over the MSCS */
-@@ -158,20 +143,88 @@ bool ieee80211_flow_classify(struct sta_
+@@ -158,20 +143,88 @@ bool ieee80211_flow_classify(struct sta_info *sta, struct sk_buff *skb)
  		return false;
  
  	hkey.sta = sta;
