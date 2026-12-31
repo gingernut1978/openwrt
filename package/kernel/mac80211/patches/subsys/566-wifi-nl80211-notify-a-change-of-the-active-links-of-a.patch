@@ -16,7 +16,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -11497,6 +11497,19 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
+@@ -11634,6 +11634,19 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
  void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  			   u8 id, u32 members);
  
@@ -89,7 +89,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__NL80211_ATTR_AFTER_LAST,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1278,6 +1278,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1297,6 +1297,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_BROADCAST_TWT_PARAMS] =
  		NLA_POLICY_NESTED(nl80211_broadcast_twt_policy),
  	[NL80211_ATTR_MLO_LINK_ADDR] = NLA_POLICY_EXACT_LEN(ETH_ALEN),
@@ -98,7 +98,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -25760,6 +25762,47 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
+@@ -26117,6 +26119,47 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  }
  EXPORT_SYMBOL(cfg80211_btwt_members);
  
@@ -148,7 +148,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4695,6 +4695,25 @@ TRACE_EVENT(cfg80211_btwt_members,
+@@ -4773,6 +4773,25 @@ TRACE_EVENT(cfg80211_btwt_members,
  		  __entry->members)
  );
  

@@ -65,7 +65,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_mac_op_sta_rc_update(struct ieee80211_hw *hw,
  					struct ieee80211_vif *vif,
  					struct ieee80211_link_sta *link_sta,
-@@ -10567,7 +10575,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10576,7 +10584,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	enum ieee80211_ap_reg_power power_type;
  	struct cur_regulatory_info *reg_info;
  	struct ath11k_peer *peer;
@@ -74,7 +74,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret = 0;
  
  	/* cancel must be done outside the mutex to avoid deadlock */
-@@ -10581,8 +10589,10 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10590,8 +10598,10 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	    new_state == IEEE80211_STA_NONE) {
  		/* Not repeated when mac80211 adds the station after a recovery */
  		use_4addr = arsta->use_4addr_set;
@@ -85,7 +85,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		arsta->arvif = arvif;
  		arsta->peer_ps_state = WMI_PEER_PS_STATE_DISABLED;
  		INIT_WORK(&arsta->update_wk, ath11k_sta_rc_update_wk);
-@@ -10930,6 +10940,7 @@ static const struct ieee80211_ops ath11k_ops = {
+@@ -10939,6 +10949,7 @@ static const struct ieee80211_ops ath11k_ops = {
  	.sta_state                      = ath11k_mac_op_sta_state,
  	.sta_pre_rcu_remove		= ath11k_mac_op_sta_pre_rcu_remove,
  	.sta_set_4addr                  = ath11k_mac_op_sta_set_4addr,

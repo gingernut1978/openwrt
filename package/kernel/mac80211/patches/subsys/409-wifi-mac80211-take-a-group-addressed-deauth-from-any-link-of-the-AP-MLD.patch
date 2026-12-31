@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -5698,6 +5698,27 @@ const char *ieee80211_get_reason_code_string(u16 reason_code)
+@@ -5806,6 +5806,27 @@ const char *ieee80211_get_reason_code_string(u16 reason_code)
  	}
  }
  
@@ -55,7 +55,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_rx_mgmt_deauth(struct ieee80211_sub_if_data *sdata,
  				     struct ieee80211_mgmt *mgmt, size_t len)
  {
-@@ -11969,9 +11990,11 @@ void ieee80211_sta_rx_queued_frame(struct ieee80211_sub_if_data *sdata,
+@@ -12468,9 +12489,11 @@ void ieee80211_sta_rx_queued_frame(struct ieee80211_sub_if_data *sdata,
  		ieee80211_rx_mgmt_auth(sdata, mgmt, skb->len);
  		break;
  	case IEEE80211_STYPE_DEAUTH:

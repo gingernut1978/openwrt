@@ -31,7 +31,7 @@ Signed-off-by: Robert Marko <robimarko@gmail.com>
  	{
  		.hw_rev = ATH11K_HW_IPQ8074,
  		.name = "ipq8074 hw2.0",
-@@ -2602,7 +2602,8 @@ static void ath11k_core_reset(struct work_struct *work)
+@@ -2603,7 +2603,8 @@ static void ath11k_core_reset(struct work_struct *work)
  static int ath11k_init_hw_params(struct ath11k_base *ab)
  {
  	const struct ath11k_hw_params *hw_params = NULL;
@@ -41,7 +41,7 @@ Signed-off-by: Robert Marko <robimarko@gmail.com>
  
  	for (i = 0; i < ARRAY_SIZE(ath11k_hw_params); i++) {
  		hw_params = &ath11k_hw_params[i];
-@@ -2618,7 +2619,31 @@ static int ath11k_init_hw_params(struct ath11k_base *ab)
+@@ -2619,7 +2620,31 @@ static int ath11k_init_hw_params(struct ath11k_base *ab)
  
  	ab->hw_params = *hw_params;
  

@@ -426,7 +426,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ret = ath11k_wmi_pdev_multiple_vdev_restart(ar, &channel, vdev_map);
  	if (!ret)
  		ret = ath11k_mac_vdev_setup_sync(ar);
-@@ -11005,6 +11116,9 @@ static int ath11k_mac_op_remain_on_channel(struct ieee80211_hw *hw,
+@@ -11014,6 +11125,9 @@ static int ath11k_mac_op_remain_on_channel(struct ieee80211_hw *hw,
  		goto exit;
  	}
  
@@ -436,7 +436,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	arg->num_chan = 1;
  	ath11k_wmi_start_scan_init(ar, arg);
  
-@@ -12382,6 +12496,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
+@@ -12391,6 +12505,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
  		INIT_LIST_HEAD(&ar->channel_update_queue);
  		INIT_WORK(&ar->regd_update_work, ath11k_regd_update_work);
  		wiphy_work_init(&ar->radar_work, ath11k_mac_radar_work);

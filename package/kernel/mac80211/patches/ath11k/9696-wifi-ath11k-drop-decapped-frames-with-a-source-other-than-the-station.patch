@@ -307,7 +307,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	}
  }
  
-@@ -10118,6 +10118,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10127,6 +10127,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	enum ieee80211_ap_reg_power power_type;
  	struct cur_regulatory_info *reg_info;
  	struct ath11k_peer *peer;
@@ -315,7 +315,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret = 0;
  
  	/* cancel must be done outside the mutex to avoid deadlock */
-@@ -10131,7 +10132,10 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10140,7 +10141,10 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  
  	if (old_state == IEEE80211_STA_NOTEXIST &&
  	    new_state == IEEE80211_STA_NONE) {

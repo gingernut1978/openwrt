@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4307,6 +4307,40 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
+@@ -4353,6 +4353,40 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
  			     enum cfg80211_flow_dir dir,
  			     struct cfg80211_flow_key *key);
  

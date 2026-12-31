@@ -1,0 +1,104 @@
+From: Andrew Sim <andrewsimz@gmail.com>
+Date: Thu, 31 Dec 2026 07:30:00 +0100
+Subject: [PATCH] wifi: mt76: adapt to the mac80211 API of Linux 7.5
+
+for_each_sta_active_link() takes the active links from the station and
+has no vif argument any more, and ieee80211_iter_keys_rcu() is called
+ieee80211_iter_keys_atomic() now. Follow mt76 in Linux 7.5.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ mt76x02_mmio.c   | 2 +-
+ mt7925/mcu.c     | 4 ++--
+ mt7996/debugfs.c | 2 +-
+ mt7996/main.c    | 8 ++++----
+ 4 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/mt76x02_mmio.c b/mt76x02_mmio.c
+index dfcaf62..4c26187 100644
+--- a/mt76x02_mmio.c
++++ b/mt76x02_mmio.c
+@@ -400,7 +400,7 @@ static void mt76x02_reset_state(struct mt76x02_dev *dev)
+ 	clear_bit(MT76_STATE_RUNNING, &dev->mphy.state);
+ 
+ 	rcu_read_lock();
+-	ieee80211_iter_keys_rcu(dev->mt76.hw, NULL, mt76x02_key_sync, NULL);
++	ieee80211_iter_keys_atomic(dev->mt76.hw, NULL, mt76x02_key_sync, NULL);
+ 	rcu_read_unlock();
+ 
+ 	for (i = 0; i < MT76x02_N_WCIDS; i++) {
+diff --git a/mt7925/mcu.c b/mt7925/mcu.c
+index 7653e50..6306fcb 100644
+--- a/mt7925/mcu.c
++++ b/mt7925/mcu.c
+@@ -1078,7 +1078,7 @@ int mt7925_mcu_uni_tx_ba(struct mt792x_dev *dev,
+ 	struct ieee80211_link_sta *link_sta;
+ 	unsigned int link_id;
+ 
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt792x_link_sta *mlink;
+ 		struct mt792x_bss_conf *mconf;
+ 		int ret;
+@@ -1112,7 +1112,7 @@ int mt7925_mcu_uni_rx_ba(struct mt792x_dev *dev,
+ 	struct ieee80211_link_sta *link_sta;
+ 	unsigned int link_id;
+ 
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt792x_link_sta *mlink;
+ 		struct mt792x_bss_conf *mconf;
+ 		int ret;
+diff --git a/mt7996/debugfs.c b/mt7996/debugfs.c
+index 081dca2..78429cd 100644
+--- a/mt7996/debugfs.c
++++ b/mt7996/debugfs.c
+@@ -1388,7 +1388,7 @@ mt7996_sta_hw_queue_read(void *data, struct ieee80211_sta *sta)
+ 
+ 	rcu_read_lock();
+ 
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt7996_sta_link *msta_link;
+ 		struct mt76_vif_link *mlink;
+ 		struct mt7996_phy *phy;
+diff --git a/mt7996/main.c b/mt7996/main.c
+index 26f1075..763bd62 100644
+--- a/mt7996/main.c
++++ b/mt7996/main.c
+@@ -2142,7 +2142,7 @@ u16 mt7996_mac_sta_links(struct mt7996_dev *dev, struct ieee80211_vif *vif,
+ 	unsigned int link_id;
+ 	u16 links = 0;
+ 
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt7996_sta_link *msta_link;
+ 
+ 		msta_link = mt7996_sta_link_protected(dev, msta, link_id);
+@@ -3949,7 +3949,7 @@ static void mt7996_sta_set_airtime_weight(struct ieee80211_hw *hw,
+ 	mutex_lock(&dev->mt76.mutex);
+ 
+ 	msta->airtime_weight = weight;
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt7996_sta_link *msta_link;
+ 		struct mt7996_vif_link *link;
+ 
+@@ -3982,7 +3982,7 @@ static void mt7996_sta_set_4addr(struct ieee80211_hw *hw,
+ 	mutex_lock(&dev->mt76.mutex);
+ 
+ 	assign_bit(MT_WCID_FLAG_4ADDR, &msta->wcid_flags, enabled);
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt7996_sta_link *msta_link;
+ 		struct mt7996_vif_link *link;
+ 
+@@ -4129,7 +4129,7 @@ static void mt7996_sta_set_decap_offload(struct ieee80211_hw *hw,
+ 	mutex_lock(&dev->mt76.mutex);
+ 
+ 	assign_bit(MT_WCID_FLAG_HDR_TRANS, &msta->wcid_flags, enabled);
+-	for_each_sta_active_link(vif, sta, link_sta, link_id) {
++	for_each_sta_active_link(sta, link_sta, link_id) {
+ 		struct mt7996_sta_link *msta_link;
+ 		struct mt7996_vif_link *link;
+ 

@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -6260,14 +6260,6 @@ static bool ieee80211_assoc_config_link(struct ieee80211_link_data *link,
+@@ -6399,14 +6399,6 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
  			bss_conf->epcs_support = bss_conf->eht_support &&
  				!!(elems->eht_cap->fixed.mac_cap_info[0] &
  				   IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS);
@@ -42,7 +42,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		} else {
  			bss_conf->eht_support = false;
  			bss_conf->epcs_support = false;
-@@ -6279,6 +6271,13 @@ static bool ieee80211_assoc_config_link(struct ieee80211_link_data *link,
+@@ -6418,6 +6410,13 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
  		bss_conf->epcs_support = false;
  	}
  
@@ -56,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (elems->uhr_operation && elems->uhr_cap &&
  	    link->u.mgd.conn.mode >= IEEE80211_CONN_MODE_UHR) {
  		int omp_to_us;
-@@ -11851,7 +11850,8 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
+@@ -12350,7 +12349,8 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  	struct ieee80211_mgmt *mgmt;
  	struct sk_buff *skb;
  
@@ -66,7 +66,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return -EINVAL;
  
  	if (sdata->u.mgd.epcs.enabled == enable &&
-@@ -11864,6 +11864,11 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
+@@ -12363,6 +12363,11 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  	if (sdata->u.mgd.epcs.dialog_token && enable)
  		return -EALREADY;
  
@@ -78,7 +78,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	skb = dev_alloc_skb(local->hw.extra_tx_headroom + frame_len);
  	if (!skb)
  		return -ENOBUFS;
-@@ -11888,9 +11893,6 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
+@@ -12387,9 +12392,6 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  	} else {
  		mgmt->u.action.action_code =
  			WLAN_PROTECTED_EHT_ACTION_EPCS_ENABLE_TEARDOWN;

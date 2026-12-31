@@ -24,7 +24,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -5636,6 +5636,10 @@ struct mgmt_frame_regs {
+@@ -5688,6 +5688,10 @@ struct mgmt_frame_regs {
   *
   * @set_hw_timestamp: Enable/disable HW timestamping of TM/FTM frames.
   * @set_ttlm: set the TID to link mapping.
@@ -35,7 +35,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @adv_ttlm_request: advertise a TID-to-link mapping of an AP MLD, see
   *	%NL80211_CMD_ADV_TTLM_REQUEST. cfg80211 calls it only while no mapping
   *	is requested or established. The driver reports each step with
-@@ -6065,6 +6069,9 @@ struct cfg80211_ops {
+@@ -6124,6 +6128,9 @@ struct cfg80211_ops {
  				    struct cfg80211_set_hw_timestamp *hwts);
  	int	(*set_ttlm)(struct wiphy *wiphy, struct net_device *dev,
  			    struct cfg80211_ttlm_params *params);
@@ -81,7 +81,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -20381,6 +20381,38 @@ static int nl80211_set_hw_timestamp(struct sk_buff *skb,
+@@ -20412,6 +20412,38 @@ static int nl80211_set_hw_timestamp(struct sk_buff *skb,
  	return rdev_set_hw_timestamp(rdev, dev, &hwts);
  }
  
@@ -120,7 +120,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  nl80211_set_ttlm(struct sk_buff *skb, struct genl_info *info)
  {
-@@ -20389,6 +20421,9 @@ nl80211_set_ttlm(struct sk_buff *skb, struct genl_info *info)
+@@ -20420,6 +20452,9 @@ nl80211_set_ttlm(struct sk_buff *skb, struct genl_info *info)
  	struct net_device *dev = info->user_ptr[1];
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
  
@@ -132,7 +132,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return -EOPNOTSUPP;
 --- a/net/wireless/rdev-ops.h
 +++ b/net/wireless/rdev-ops.h
-@@ -1680,6 +1680,22 @@ rdev_set_hw_timestamp(struct cfg80211_registered_device *rdev,
+@@ -1686,6 +1686,22 @@ rdev_set_hw_timestamp(struct cfg80211_registered_device *rdev,
  	return ret;
  }
  

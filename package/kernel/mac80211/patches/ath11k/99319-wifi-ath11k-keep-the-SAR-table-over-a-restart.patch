@@ -69,7 +69,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	__ath11k_set_antenna(ar, ar->cfg_tx_chainmask, ar->cfg_rx_chainmask);
  
  	/* TODO: Do we need to enable ANI? */
-@@ -10010,8 +10036,8 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
+@@ -10019,8 +10045,8 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
  {
  	struct ath11k *ar = hw->priv;
  	const struct cfg80211_sar_sub_specs *sspec;
@@ -79,7 +79,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 i;
  
  	if (!sar || sar->type != NL80211_SAR_TYPE_POWER ||
-@@ -10026,18 +10052,6 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
+@@ -10035,18 +10061,6 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
  		goto exit;
  	}
  
@@ -98,7 +98,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	sspec = sar->sub_specs;
  	for (i = 0; i < sar->num_sub_specs; i++) {
  		if (sspec->freq_range_index >= (BIOS_SAR_TABLE_LEN >> 1)) {
-@@ -10055,11 +10069,12 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
+@@ -10064,11 +10078,12 @@ static int ath11k_mac_op_set_bios_sar_specs(struct ieee80211_hw *hw,
  		sspec++;
  	}
  

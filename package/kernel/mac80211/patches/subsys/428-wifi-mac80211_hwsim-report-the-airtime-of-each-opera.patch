@@ -62,7 +62,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	%HWSIM_ATTR_ADDR_TRANSMITTER, %HWSIM_ATTR_FLAGS,
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_i.h
-@@ -59,6 +59,25 @@ struct mac80211_hwsim_link_data {
+@@ -61,6 +61,25 @@ struct mac80211_hwsim_link_data {
  #define HWSIM_NUM_S1G_CHANNELS_US	51
  #define HWSIM_NUM_RATES			12
  #define HWSIM_NUM_CIPHERS		11
@@ -88,7 +88,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  struct mac80211_hwsim_data {
  	struct list_head list;
-@@ -109,6 +128,9 @@ struct mac80211_hwsim_data {
+@@ -113,6 +132,9 @@ struct mac80211_hwsim_data {
  		      HWSIM_NUM_CHANNELS_5GHZ +
  		      HWSIM_NUM_CHANNELS_6GHZ];
  
@@ -100,7 +100,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	unsigned int rx_filter;
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -1628,6 +1628,36 @@ static inline u16 trans_tx_rate_flags_ieee2hwsim(struct ieee80211_tx_rate *rate)
+@@ -1642,6 +1642,36 @@ static inline u16 trans_tx_rate_flags_ieee2hwsim(struct ieee80211_tx_rate *rate)
  	return result;
  }
  
@@ -137,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void mac80211_hwsim_write_tsf(struct mac80211_hwsim_data *data,
  				     struct sk_buff *skb, u64 sim_time)
  {
-@@ -1694,6 +1724,172 @@ static void hwsim_tx_addrs_restore(struct sk_buff *skb, const u8 *orig_addrs)
+@@ -1708,6 +1738,172 @@ static void hwsim_tx_addrs_restore(struct sk_buff *skb, const u8 *orig_addrs)
  	memcpy(&hdr->addrs, orig_addrs, sizeof(hdr->addrs));
  }
  
@@ -310,7 +310,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void mac80211_hwsim_tx_frame_nl(struct ieee80211_hw *hw,
  				       struct sk_buff *my_skb,
  				       int dst_portid,
-@@ -1806,6 +2002,8 @@ static void mac80211_hwsim_tx_frame_nl(struct ieee80211_hw *hw,
+@@ -1820,6 +2016,8 @@ static void mac80211_hwsim_tx_frame_nl(struct ieee80211_hw *hw,
  			goto err_free_txskb;
  	}
  
@@ -319,7 +319,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* Enqueue the packet */
  	skb_queue_tail(&data->pending, my_skb);
  	data->tx_pkts++;
-@@ -1922,6 +2120,7 @@ static void mac80211_hwsim_add_vendor_rtap(struct sk_buff *skb)
+@@ -1936,6 +2134,7 @@ static void mac80211_hwsim_add_vendor_rtap(struct sk_buff *skb)
  
  static void mac80211_hwsim_rx(struct mac80211_hwsim_data *data,
  			      struct ieee80211_rx_status *rx_status,
@@ -327,7 +327,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct sk_buff *skb)
  {
  	struct ieee80211_hdr *hdr = (void *)skb->data;
-@@ -1947,6 +2146,8 @@ static void mac80211_hwsim_rx(struct mac80211_hwsim_data *data,
+@@ -1961,6 +2160,8 @@ static void mac80211_hwsim_rx(struct mac80211_hwsim_data *data,
  		rcu_read_unlock();
  	}
  
@@ -336,7 +336,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	memcpy(IEEE80211_SKB_RXCB(skb), rx_status, sizeof(*rx_status));
  
  	mac80211_hwsim_add_vendor_rtap(skb);
-@@ -1973,6 +2174,7 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
+@@ -1987,6 +2188,7 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
  	mac80211_hwsim_write_tsf(data, skb, sim_tsf);
  
  	mac80211_hwsim_monitor_rx(hw, skb, chan->center_freq);
@@ -344,7 +344,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	memset(&rx_status, 0, sizeof(rx_status));
  	rx_status.flag |= RX_FLAG_MACTIME_START;
-@@ -2086,7 +2288,8 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
+@@ -2100,7 +2302,8 @@ static bool mac80211_hwsim_tx_frame_no_nl(struct ieee80211_hw *hw,
  		if (mac80211_hwsim_addr_match(data2, hdr->addr1))
  			ack = true;
  
@@ -354,7 +354,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  	spin_unlock(&hwsim_radio_lock);
  
-@@ -2874,6 +3077,10 @@ static int mac80211_hwsim_config(struct ieee80211_hw *hw, int radio_idx,
+@@ -2888,6 +3091,10 @@ static int mac80211_hwsim_config(struct ieee80211_hw *hw, int radio_idx,
  	}
  	mutex_unlock(&data->mutex);
  
@@ -365,7 +365,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for (idx = 0; idx < ARRAY_SIZE(data->link_data); idx++) {
  		struct mac80211_hwsim_link_data *link_data =
  			&data->link_data[idx];
-@@ -3196,21 +3403,130 @@ static int mac80211_hwsim_conf_tx(struct ieee80211_hw *hw,
+@@ -3210,21 +3417,130 @@ static int mac80211_hwsim_conf_tx(struct ieee80211_hw *hw,
  	return 0;
  }
  
@@ -500,7 +500,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/*
  	 * Magically conjured dummy values --- this is only ok for simulated hardware.
  	 *
-@@ -3604,6 +3920,7 @@ static int mac80211_hwsim_add_chanctx(struct ieee80211_hw *hw,
+@@ -3618,6 +3934,7 @@ static int mac80211_hwsim_add_chanctx(struct ieee80211_hw *hw,
  				      struct ieee80211_chanctx_conf *ctx)
  {
  	hwsim_set_chanctx_magic(ctx);
@@ -508,7 +508,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_dbg(hw->wiphy,
  		  "add channel context control: %d MHz/width: %d/cfreqs:%d/%d MHz\n",
  		  ctx->def.chan->center_freq, ctx->def.width,
-@@ -3627,6 +3944,7 @@ static void mac80211_hwsim_change_chanctx(struct ieee80211_hw *hw,
+@@ -3641,6 +3958,7 @@ static void mac80211_hwsim_change_chanctx(struct ieee80211_hw *hw,
  					  u32 changed)
  {
  	hwsim_check_chanctx_magic(ctx);
@@ -516,7 +516,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_dbg(hw->wiphy,
  		  "change channel context control: %d MHz/width: %d/cfreqs:%d/%d MHz\n",
  		  ctx->def.chan->center_freq, ctx->def.width,
-@@ -3714,6 +4032,8 @@ static int mac80211_hwsim_switch_vif_chanctx(struct ieee80211_hw *hw,
+@@ -3728,6 +4046,8 @@ static int mac80211_hwsim_switch_vif_chanctx(struct ieee80211_hw *hw,
  		case CHANCTX_SWMODE_SWAP_CONTEXTS:
  			hwsim_set_chanctx_magic(vifs[i].new_ctx);
  			hwsim_clear_chanctx_magic(vifs[i].old_ctx);
@@ -525,7 +525,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			break;
  		default:
  			WARN(1, "Invalid mode %d\n", mode);
-@@ -6440,6 +6760,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6462,6 +6782,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  	hw->wiphy->ema_max_profile_periodicity = 3;
  
  	spin_lock_init(&data->tsf_offset_lock);
@@ -534,16 +534,16 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	data->rx_rssi = DEFAULT_RX_RSSI;
  
-@@ -7044,6 +7366,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
+@@ -7074,6 +7396,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
  {
- 	struct mac80211_hwsim_data *data2;
+ 	struct mac80211_hwsim_data *data2 = NULL, *txdata = NULL;
  	struct ieee80211_rx_status rx_status;
 +	const struct ieee80211_tx_rate *tx_rate;
 +	struct ieee80211_tx_rate tx_rate_buf;
  	struct ieee80211_hdr *hdr;
  	const u8 *dst;
  	int frame_data_len;
-@@ -7194,7 +7518,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
+@@ -7223,7 +7547,8 @@ static int hwsim_cloned_frame_received_nl(struct sk_buff *skb_2,
  	    ieee80211_is_probe_resp(hdr->frame_control))
  		rx_status.boottime_ns = ktime_get_boottime_ns();
  
@@ -551,5 +551,5 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	tx_rate = mac80211_hwsim_airtime_tx_rate(info, &tx_rate_buf);
 +	mac80211_hwsim_rx(data2, &rx_status, tx_rate, skb);
  	mutex_unlock(&data2->mutex);
- 
- 	return 0;
+ 	put_hwsim_data(txdata);
+ 	put_hwsim_data(data2);

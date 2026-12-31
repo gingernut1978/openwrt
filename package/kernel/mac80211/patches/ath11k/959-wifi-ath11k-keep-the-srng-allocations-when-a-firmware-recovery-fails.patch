@@ -87,7 +87,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	for (pipe_num = 0; pipe_num < ab->hw_params.ce_count; pipe_num++) {
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2434,6 +2434,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
+@@ -2435,6 +2435,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
  		goto err_firmware_stop;
  	}
  
@@ -96,7 +96,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ret = ath11k_dp_alloc(ab);
  	if (ret) {
  		ath11k_err(ab, "failed to init DP: %d\n", ret);
-@@ -2484,12 +2486,14 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2485,12 +2487,14 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  	ath11k_dp_pdev_free(ab);
  	ath11k_cfr_deinit(ab);
  	ath11k_spectral_deinit(ab);
@@ -111,7 +111,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_hal_srng_clear(ab);
  
  	ab->free_vdev_map = (1LL << (ab->num_radios * TARGET_NUM_VDEVS(ab))) - 1;
-@@ -2498,15 +2502,11 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2499,15 +2503,11 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  
  	ret = ath11k_core_qmi_firmware_ready(ab);
  	if (ret)

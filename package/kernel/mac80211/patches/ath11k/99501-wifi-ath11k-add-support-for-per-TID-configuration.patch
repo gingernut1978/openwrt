@@ -395,7 +395,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int
  ath11k_mac_op_set_bitrate_mask(struct ieee80211_hw *hw,
  			       struct ieee80211_vif *vif,
-@@ -10697,7 +10959,6 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10706,7 +10968,6 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	enum ieee80211_ap_reg_power power_type;
  	struct cur_regulatory_info *reg_info;
  	struct ath11k_peer *peer;
@@ -403,7 +403,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	int ret = 0;
  
  	/* cancel must be done outside the mutex to avoid deadlock */
-@@ -10709,12 +10970,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10718,12 +10979,7 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  
  	if (old_state == IEEE80211_STA_NOTEXIST &&
  	    new_state == IEEE80211_STA_NONE) {
@@ -417,7 +417,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		arsta->arvif = arvif;
  		arsta->peer_ps_state = WMI_PEER_PS_STATE_DISABLED;
  		INIT_WORK(&arsta->update_wk, ath11k_sta_rc_update_wk);
-@@ -11099,6 +11355,8 @@ static const struct ieee80211_ops ath11k_ops = {
+@@ -11108,6 +11364,8 @@ static const struct ieee80211_ops ath11k_ops = {
  	.ipv6_addr_change = ath11k_mac_op_ipv6_changed,
  #endif
  	.get_txpower                    = ath11k_mac_op_get_txpower,
@@ -426,7 +426,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	.set_sar_specs			= ath11k_mac_op_set_bios_sar_specs,
  	.remain_on_channel		= ath11k_mac_op_remain_on_channel,
-@@ -11587,6 +11845,22 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -11596,6 +11854,22 @@ static int __ath11k_mac_register(struct ath11k *ar)
  	ar->hw->vif_data_size = sizeof(struct ath11k_vif);
  	ar->hw->sta_data_size = sizeof(struct ath11k_sta);
  

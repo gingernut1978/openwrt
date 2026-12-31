@@ -179,7 +179,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		struct iommu_domain *iommu_domain;
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2281,6 +2281,9 @@ static int ath11k_core_start(struct ath11k_base *ab)
+@@ -2282,6 +2282,9 @@ static int ath11k_core_start(struct ath11k_base *ab)
  {
  	int ret;
  
@@ -189,7 +189,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ret = ath11k_wmi_attach(ab);
  	if (ret) {
  		ath11k_err(ab, "failed to attach wmi: %d\n", ret);
-@@ -2513,6 +2516,12 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2514,6 +2517,12 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  
  	clear_bit(ATH11K_FLAG_RECOVERY, &ab->dev_flags);
  
@@ -202,7 +202,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return 0;
  }
  
-@@ -2620,6 +2629,72 @@ void ath11k_core_pre_reconfigure_recovery(struct ath11k_base *ab)
+@@ -2621,6 +2630,72 @@ void ath11k_core_pre_reconfigure_recovery(struct ath11k_base *ab)
  	reinit_completion(&ab->driver_recovery);
  }
  
@@ -275,7 +275,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static void ath11k_core_post_reconfigure_recovery(struct ath11k_base *ab)
  {
  	struct ath11k *ar;
-@@ -2957,6 +3032,11 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -2958,6 +3033,11 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  		init_waitqueue_head(&ab->wmi_ab.wmi[i].tx_ce_desc_wq);
  
  	init_waitqueue_head(&ab->qmi.cold_boot_waitq);

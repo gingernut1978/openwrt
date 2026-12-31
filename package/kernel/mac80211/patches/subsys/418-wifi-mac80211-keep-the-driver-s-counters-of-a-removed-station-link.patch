@@ -26,7 +26,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -364,31 +364,57 @@ static void sta_link_free_rcu(struct rcu_head *head)
+@@ -368,31 +368,57 @@ static void sta_link_free_rcu(struct rcu_head *head)
  	kfree(alloc);
  }
  
@@ -91,7 +91,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	sta->rem_link_stats.rx_dropped_misc += link_sta->rx_stats.dropped;
  
  	thr = sta_get_expected_throughput(sta);
-@@ -421,7 +447,7 @@ static void sta_accumulate_removed_link_stats(struct sta_info *sta, int link_id)
+@@ -425,7 +451,7 @@ static void sta_accumulate_removed_link_stats(struct sta_info *sta, int link_id)
  }
  
  static void sta_remove_link(struct sta_info *sta, unsigned int link_id,
@@ -100,7 +100,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
  	struct sta_link_alloc *alloc = NULL;
  	struct link_sta_info *link_sta;
-@@ -444,7 +470,7 @@ static void sta_remove_link(struct sta_info *sta, unsigned int link_id,
+@@ -448,7 +474,7 @@ static void sta_remove_link(struct sta_info *sta, unsigned int link_id,
  	sta->sta.valid_links &= ~BIT(link_id);
  
  	/* store removed link info for accumulated stats consistency */
@@ -109,7 +109,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	RCU_INIT_POINTER(sta->link[link_id], NULL);
  	RCU_INIT_POINTER(sta->sta.link[link_id], NULL);
-@@ -476,7 +502,7 @@ void sta_info_free(struct ieee80211_local *local, struct sta_info *sta)
+@@ -480,7 +506,7 @@ void sta_info_free(struct ieee80211_local *local, struct sta_info *sta)
  		if (!link_sta)
  			continue;
  
@@ -118,7 +118,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	/*
-@@ -3475,7 +3501,7 @@ void ieee80211_sta_free_link(struct sta_info *sta, unsigned int link_id)
+@@ -3662,7 +3688,7 @@ void ieee80211_sta_free_link(struct sta_info *sta, unsigned int link_id)
  
  	WARN_ON(!test_sta_flag(sta, WLAN_STA_INSERTED));
  
@@ -126,8 +126,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	sta_remove_link(sta, link_id, false, NULL);
  }
  
- int ieee80211_sta_activate_link(struct sta_info *sta, unsigned int link_id)
-@@ -3516,7 +3542,7 @@ int ieee80211_sta_activate_link(struct sta_info *sta, unsigned int link_id)
+ int ieee80211_sta_set_link_valid(struct sta_info *sta,
+@@ -3717,7 +3743,7 @@ int ieee80211_sta_set_link_valid(struct sta_info *sta,
  				   old_links, new_links);
  	if (ret) {
  		sta->sta.valid_links = old_links;
@@ -136,7 +136,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return ret;
  	}
  
-@@ -3526,20 +3552,61 @@ hash:
+@@ -3727,15 +3753,55 @@ hash:
  	return 0;
  }
  
@@ -179,6 +179,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +
  void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  {
+ 	struct link_sta_info *link_sta = wiphy_dereference(sta->local->hw.wiphy,
+ 							   sta->link[link_id]);
  	struct ieee80211_sub_if_data *sdata = sta->sdata;
  	u16 old_links = sta->sta.valid_links;
 +	struct link_station_info *drv;
@@ -187,9 +189,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 +	drv = sta_link_drv_stats_get(sta, link_id);
 +
- 	sta->sta.valid_links &= ~BIT(link_id);
+ 	if (!WARN_ON(!link_sta))
+ 		ieee80211_unlink_link_sta_keys(sta->local, link_sta);
  
- 	if (!WARN_ON(!test_sta_flag(sta, WLAN_STA_INSERTED)))
+@@ -3752,7 +3818,8 @@ void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  		drv_change_sta_links(sdata->local, sdata, &sta->sta,
  				     old_links, sta->sta.valid_links);
  

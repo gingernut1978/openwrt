@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/tx.c
 +++ b/net/mac80211/tx.c
-@@ -3798,6 +3798,10 @@ ieee80211_xmit_fast_finish(struct ieee80211_sub_if_data *sdata,
+@@ -3800,6 +3800,10 @@ ieee80211_xmit_fast_finish(struct ieee80211_sub_if_data *sdata,
  	struct ieee80211_hdr *hdr = (void *)skb->data;
  	u8 tid = IEEE80211_NUM_TIDS;
  

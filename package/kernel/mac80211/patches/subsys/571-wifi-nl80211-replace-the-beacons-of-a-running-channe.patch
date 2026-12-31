@@ -93,7 +93,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -8078,9 +8078,100 @@ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
+@@ -8120,9 +8120,100 @@ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
  	kfree(params->beacon.mbssid_crit_update);
  	kfree(params->beacon.btwt_id31_sources);
  	kfree(params->beacon.rnr_ies);
@@ -194,7 +194,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -8107,9 +8198,35 @@ static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
+@@ -8149,9 +8240,35 @@ static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
  	err = nl80211_parse_ap_update(rdev, info->attrs,
  				      wdev->links[link_id].ap.chandef.chan,
  				      params, info->extack);
@@ -232,7 +232,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	nl80211_free_ap_update(params);
  	return err;
  }
-@@ -8132,7 +8249,8 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+@@ -8174,7 +8291,8 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
  			  !!link_attr)
  		return ERR_PTR(-EINVAL);
  
@@ -242,7 +242,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	    attrs[NL80211_ATTR_HE_BSS_COLOR] ||
  	    attrs[NL80211_ATTR_HE_OBSS_PD] ||
  	    attrs[NL80211_ATTR_S1G_SHORT_BEACON]) {
-@@ -13024,42 +13142,6 @@ static int nl80211_notify_radar_detection(struct sk_buff *skb,
+@@ -13061,42 +13179,6 @@ static int nl80211_notify_radar_detection(struct sk_buff *skb,
  	return 0;
  }
  
@@ -285,7 +285,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -13068,7 +13150,6 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
+@@ -13105,7 +13187,6 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	struct net_device *dev = info->user_ptr[1];
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
  	struct cfg80211_csa_settings params;
@@ -293,7 +293,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  	bool need_new_beacon = false;
  	bool need_handle_dfs_flag = true;
-@@ -13147,44 +13228,13 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
+@@ -13184,44 +13265,13 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto free;
  
@@ -345,7 +345,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (err)
  		goto free;
  
-@@ -13244,7 +13294,6 @@ free:
+@@ -13281,7 +13331,6 @@ free:
  	kfree(params.beacon_csa.btwt_id31_sources);
  	kfree(params.beacon_after.rnr_ies);
  	kfree(params.beacon_csa.rnr_ies);

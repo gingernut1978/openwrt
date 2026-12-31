@@ -64,7 +64,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		vif->offload_flags &= ~(IEEE80211_OFFLOAD_ENCAP_ENABLED |
  					IEEE80211_OFFLOAD_DECAP_ENABLED);
  
-@@ -11058,7 +11070,7 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -11067,7 +11079,7 @@ static int __ath11k_mac_register(struct ath11k *ar)
  	ieee80211_hw_set(ar->hw, SUPPORTS_TX_FRAG);
  	ieee80211_hw_set(ar->hw, REPORTS_LOW_ACK);
  

@@ -92,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -3343,6 +3343,12 @@ enum ieee80211_hw_flags {
+@@ -3356,6 +3356,12 @@ enum ieee80211_hw_flags {
   * 	The power level at idx 0 shall be the maximum positive power level.
   *
   * @max_txpwr_levels_idx: the maximum valid idx of 'tx_power_levels' list.
@@ -105,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_hw {
  	struct ieee80211_conf conf;
-@@ -3381,6 +3387,7 @@ struct ieee80211_hw {
+@@ -3394,6 +3400,7 @@ struct ieee80211_hw {
  	u32 max_mtu;
  	const s8 *tx_power_levels;
  	u8 max_txpwr_levels_idx;
@@ -113,7 +113,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static inline bool _ieee80211_hw_check(struct ieee80211_hw *hw,
-@@ -6381,7 +6388,9 @@ void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
+@@ -6399,7 +6406,9 @@ void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
   * A driver that gets each Beacon frame from mac80211 at its TBTT calls this
   * before ieee80211_beacon_get(). mac80211 then writes the Target Wake Time
   * field of each broadcast TWT parameter set of a schedule of the link, see
@@ -126,7 +126,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			       unsigned int link_id, u64 tbtt);
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1565,6 +1565,7 @@ static struct beacon_data *
+@@ -1507,6 +1507,7 @@ static struct beacon_data *
  ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
  		       struct cfg80211_rnr_elems *rnr,
  		       const struct cfg80211_mbssid_crit_update *crit,
@@ -134,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		       int head_len, int tail_len)
  {
  	struct beacon_data *new;
-@@ -1583,6 +1584,9 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+@@ -1525,6 +1526,9 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
  
  	if (crit)
  		size += array_size(crit->cnt, sizeof(*new->mbssid_crit_update));
@@ -144,7 +144,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	new = kzalloc(size, GFP_KERNEL);
  	if (!new)
-@@ -1592,6 +1596,7 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+@@ -1534,6 +1538,7 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
  	 * pointers go into the block we allocated, the order in memory is
  	 *  - struct beacon_data
  	 *  - array of struct ieee80211_mbssid_crit_update
@@ -152,7 +152,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	 *  - struct mbssid_ies (including variable array)
  	 *  - struct rnr_ies (including variable array)
  	 *  - beacon head
-@@ -1606,6 +1611,14 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
+@@ -1548,6 +1553,14 @@ ieee80211_alloc_beacon(struct cfg80211_mbssid_elems *mbssid,
  		pos += crit->cnt * sizeof(*new->mbssid_crit_update);
  	}
  
@@ -167,7 +167,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (mbssid) {
  		new->mbssid_ies = (void *)pos;
  		pos += struct_size(new->mbssid_ies, elem, mbssid->cnt);
-@@ -1874,6 +1887,10 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
+@@ -1816,6 +1829,10 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
  	new = ieee80211_alloc_beacon(mbssid, rnr,
  				     params->mbssid_ies ?
  				     params->mbssid_crit_update : NULL,
@@ -178,7 +178,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     new_head_len, new_tail_len);
  	if (!new) {
  		err = -ENOMEM;
-@@ -1932,12 +1949,16 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
+@@ -1874,12 +1891,16 @@ ieee80211_assign_beacon(struct ieee80211_sub_if_data *sdata,
  		_changed |= BSS_CHANGED_FTM_RESPONDER;
  	}
  
@@ -195,7 +195,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (old)
  		kfree_rcu(old, rcu_head);
  
-@@ -2534,11 +2555,15 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2476,11 +2497,15 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
  	if (ieee80211_hw_check(&local->hw, AP_REMOVAL_BEACON_HOLD))
  		return -EAGAIN;
  
@@ -212,7 +212,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!new)
  		return -ENOMEM;
  	memcpy(new->head, beacon->head, beacon->head_len);
-@@ -2642,6 +2667,9 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2584,6 +2609,9 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
  	} else if (READ_ONCE(old->cntdwn_current_counter)) {
  		/* a countdown just started, must keep the offsets */
  		old = NULL;
@@ -222,7 +222,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	} else if (old->mbssid_ies && !new->mbssid_ies) {
  		/* only locked path copies old MBSSID data */
  		old = NULL;
-@@ -4962,10 +4990,15 @@ static void ieee80211_end_cac(struct wiphy *wiphy,
+@@ -4917,10 +4945,15 @@ static void ieee80211_end_cac(struct wiphy *wiphy,
  static struct cfg80211_beacon_data *
  cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  {
@@ -238,7 +238,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	len = beacon->head_len + beacon->tail_len + beacon->beacon_ies_len +
  	      beacon->proberesp_ies_len + beacon->assocresp_ies_len +
  	      beacon->probe_resp_len + beacon->lci_len + beacon->civicloc_len;
-@@ -4975,7 +5008,7 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
+@@ -4930,7 +4963,7 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  						       beacon->rnr_ies,
  						       beacon->mbssid_ies->cnt);
  
@@ -247,7 +247,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!new_beacon)
  		return NULL;
  
-@@ -5016,6 +5049,11 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
+@@ -4971,6 +5004,11 @@ cfg80211_beacon_dup(struct cfg80211_beacon_data *beacon)
  	}
  
  	pos = (u8 *)(new_beacon + 1);
@@ -269,7 +269,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct rcu_head rcu_head;
  };
  
-@@ -1213,12 +1214,42 @@ ieee80211_mbssid_link(struct ieee80211_link_data *link, u8 bssid_index);
+@@ -1221,12 +1222,42 @@ ieee80211_mbssid_link(struct ieee80211_link_data *link, u8 bssid_index);
  
  #define IEEE80211_ADV_TTLM_DURATION_SET	BIT(31)
  
@@ -312,7 +312,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_link_data_ap {
  	struct beacon_data __rcu *beacon;
  	struct probe_resp __rcu *probe_resp;
-@@ -1247,6 +1278,15 @@ struct ieee80211_link_data_ap {
+@@ -1255,6 +1286,15 @@ struct ieee80211_link_data_ap {
  	struct ieee80211_btwt_list __rcu *btwt;
  	/* ieee80211_beacon_tbtt_set() */
  	atomic64_t beacon_tbtt;
@@ -328,7 +328,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct ieee80211_link_data {
-@@ -1291,6 +1331,8 @@ struct ieee80211_link_data {
+@@ -1299,6 +1339,8 @@ struct ieee80211_link_data {
  	bool radar_required;
  	struct wiphy_hrtimer_work dfs_cac_timer_work;
  
@@ -337,7 +337,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	union {
  		struct ieee80211_link_data_managed mgd;
  		struct ieee80211_link_data_ap ap;
-@@ -2631,6 +2673,18 @@ void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work);
+@@ -2669,6 +2711,18 @@ void ieee80211_btwt_adv_ttlm_work(struct wiphy *wiphy, struct wiphy_work *work);
  const struct element *ieee80211_btwt_find_elem(const u8 *ies, size_t len);
  void ieee80211_btwt_update_elems(u8 *ies, size_t len,
  				 struct ieee80211_btwt_list *list, u64 tsf);
@@ -376,7 +376,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (!deflink) {
  		switch (sdata->vif.type) {
-@@ -212,6 +213,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
+@@ -207,6 +208,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
  			  &link->csa.finalize_work);
  	wiphy_work_cancel(link->sdata->local->hw.wiphy,
  			  &link->crit_update_done_work);
@@ -387,7 +387,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		wiphy_hrtimer_work_cancel(link->sdata->local->hw.wiphy,
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -1634,6 +1634,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
+@@ -1636,6 +1636,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
  		wiphy_ext_feature_set(local->hw.wiphy,
  				      NL80211_EXT_FEATURE_EPPKE);
  

@@ -98,7 +98,7 @@ Signed-off-by: Andrew Sim <andrewsimz@gmail.com>
  
 --- a/local-symbols
 +++ b/local-symbols
-@@ -169,6 +169,7 @@ ATH11K_TRACING=
+@@ -170,6 +170,7 @@ ATH11K_TRACING=
  ATH11K_SPECTRAL=
  ATH11K_THERMAL=
  ATH11K_CFR=

@@ -1,6 +1,6 @@
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -1640,24 +1640,6 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
+@@ -1642,24 +1642,6 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
  
  	ieee80211_check_wbrf_support(local);
  

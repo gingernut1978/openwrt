@@ -37,7 +37,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2217,7 +2217,8 @@ static int ath11k_core_pdev_create(struct ath11k_base *ab)
+@@ -2218,7 +2218,8 @@ static int ath11k_core_pdev_create(struct ath11k_base *ab)
  err_spectral_unregister:
  	ath11k_spectral_deinit(ab);
  err_thermal_unregister:
@@ -47,7 +47,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  err_mac_unregister:
  	if (!test_bit(ATH11K_FLAG_REGISTERED, &ab->dev_flags))
  		ath11k_mac_unregister(ab);
-@@ -2494,7 +2495,6 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2495,7 +2496,6 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  	mutex_lock(&ab->core_lock);
  	ath11k_hif_irq_disable(ab);
  	ath11k_hif_ce_irq_disable(ab);

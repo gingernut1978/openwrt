@@ -15,7 +15,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4289,6 +4289,46 @@ struct cfg80211_flow_info {
+@@ -4335,6 +4335,46 @@ struct cfg80211_flow_info {
  	u16 l3_off;
  };
  

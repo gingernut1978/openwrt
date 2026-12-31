@@ -239,7 +239,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  void ath11k_mac_drain_tx(struct ath11k *ar)
-@@ -10396,6 +10405,26 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10405,6 +10414,26 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	return ret;
  }
  
@@ -266,7 +266,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  {
  	struct ieee80211_tx_control control = {
-@@ -10407,6 +10436,7 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
+@@ -10416,6 +10445,7 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  	struct sk_buff *skb;
  	u32 ring_selector;
  	int num_free;
@@ -274,7 +274,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u8 ring_id;
  
  	ring_selector = ar->ab->hw_params.hw_ops->get_ring_selector(txq->ac);
-@@ -10416,7 +10446,9 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
+@@ -10425,7 +10455,9 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  
  	/* ieee80211_tx_dequeue() applies the airtime queue limit, so a
  	 * selection ends where that limit binds or the queue empties. A full
@@ -285,7 +285,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	 */
  	while (1) {
  		if (unlikely(test_bit(ATH11K_FLAG_CRASH_FLUSH,
-@@ -10429,9 +10461,11 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
+@@ -10438,9 +10470,11 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  		num_free = ath11k_hal_srng_src_num_free(ar->ab, tcl_ring, true);
  		spin_unlock_bh(&tcl_ring->lock);
  
@@ -299,7 +299,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		}
  
  		skb = ieee80211_tx_dequeue(hw, txq);
-@@ -10440,9 +10474,13 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
+@@ -10449,9 +10483,13 @@ static int ath11k_mac_tx_push_txq(struct ath11k *ar, struct ieee80211_txq *txq)
  			break;
  		}
  

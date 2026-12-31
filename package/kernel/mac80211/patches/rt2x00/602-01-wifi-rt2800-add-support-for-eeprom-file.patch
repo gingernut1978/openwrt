@@ -17,7 +17,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
  #include <linux/slab.h>
  
  #include "rt2x00.h"
-@@ -10963,6 +10964,47 @@ int rt2800_read_eeprom_efuse(struct rt2x00_dev *rt2x00dev)
+@@ -10961,6 +10962,47 @@ int rt2800_read_eeprom_efuse(struct rt2x00_dev *rt2x00dev)
  }
  EXPORT_SYMBOL_GPL(rt2800_read_eeprom_efuse);
  

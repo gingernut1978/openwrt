@@ -26,7 +26,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -1527,6 +1527,14 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
+@@ -1522,6 +1522,14 @@ int ieee80211_do_open(struct wireless_dev *wdev, bool coming_up)
  	if (local->open_count == 0) {
  		/* here we can consider everything in good order (again) */
  		local->reconfig_failure = false;
@@ -43,7 +43,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (res) {
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -2024,9 +2024,6 @@ int ieee80211_reconfig(struct ieee80211_local *local)
+@@ -2023,9 +2023,6 @@ int ieee80211_reconfig(struct ieee80211_local *local)
  			WARN(1, "Hardware became unavailable upon resume. This could be a software issue prior to suspend or a hardware issue.\n");
  		else
  			WARN(1, "Hardware became unavailable during restart.\n");

@@ -17,7 +17,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -299,6 +299,21 @@ static int ieee80211_check_dup_link_addrs(struct ieee80211_sub_if_data *sdata)
+@@ -341,6 +341,21 @@ static int ieee80211_check_dup_link_addrs(struct ieee80211_sub_if_data *sdata)
  	return 0;
  }
  
@@ -39,7 +39,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_set_vif_links_bitmaps(struct ieee80211_sub_if_data *sdata,
  					    u16 valid_links, u16 dormant_links)
  {
-@@ -492,6 +507,8 @@ static int ieee80211_vif_update_links(struct ieee80211_sub_if_data *sdata,
+@@ -533,6 +548,8 @@ static int ieee80211_vif_update_links(struct ieee80211_sub_if_data *sdata,
  	for_each_set_bit(link_id, &sta_rem, IEEE80211_MLD_MAX_NUM_LINKS)
  		sta_info_flush(sdata, link_id);
  
@@ -48,7 +48,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* use deflink/bss_conf again if and only if there are no more links */
  	use_deflink = new_links == 0;
  
-@@ -728,6 +745,8 @@ int ieee80211_set_active_links(struct ieee80211_vif *vif, u16 active_links)
+@@ -778,6 +795,8 @@ int ieee80211_set_active_links(struct ieee80211_vif *vif, u16 active_links)
  		ret = _ieee80211_set_active_links(sdata, active_links);
  	}
  
@@ -59,9 +59,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  EXPORT_SYMBOL_GPL(ieee80211_set_active_links);
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -7663,6 +7663,9 @@ static void ieee80211_rx_mgmt_assoc_resp(struct ieee80211_sub_if_data *sdata,
- 	resp.req_ies = ifmgd->assoc_req_ies;
- 	resp.req_ies_len = ifmgd->assoc_req_ies_len;
+@@ -7853,6 +7853,9 @@ static void ieee80211_rx_mgmt_assoc_resp(struct ieee80211_sub_if_data *sdata,
+ 	resp.req_ies = assoc_data->req_elems;
+ 	resp.req_ies_len = assoc_data->req_elems_len;
  	cfg80211_rx_assoc_resp(sdata->dev, &resp);
 +	if (info.success && ieee80211_vif_is_mld(&sdata->vif))
 +		cfg80211_links_changed(sdata->dev, sdata->vif.active_links,

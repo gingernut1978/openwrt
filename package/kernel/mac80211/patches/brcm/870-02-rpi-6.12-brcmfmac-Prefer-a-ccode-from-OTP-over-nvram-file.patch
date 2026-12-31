@@ -22,7 +22,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  #include <net/cfg80211.h>
  #include <net/netlink.h>
  #include <uapi/linux/if_arp.h>
-@@ -8491,31 +8492,45 @@ static void brcmf_cfg80211_reg_notifier(struct wiphy *wiphy,
+@@ -8477,31 +8478,45 @@ static void brcmf_cfg80211_reg_notifier(struct wiphy *wiphy,
  	struct brcmf_if *ifp = brcmf_get_ifp(cfg->pub, 0);
  	struct brcmf_pub *drvr = cfg->pub;
  	struct brcmf_fil_country_le ccreq;

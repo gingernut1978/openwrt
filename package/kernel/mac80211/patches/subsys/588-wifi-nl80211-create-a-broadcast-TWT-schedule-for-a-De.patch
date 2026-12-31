@@ -84,7 +84,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
   * struct cfg80211_broadcast_twt_settings - broadcast TWT schedule of an AP
   *
-@@ -11568,6 +11580,24 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
+@@ -11705,6 +11717,24 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
   */
  void cfg80211_btwt_ended(struct net_device *dev, unsigned int link_id, u8 id);
  
@@ -211,7 +211,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1282,6 +1282,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1301,6 +1301,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_NESTED_ARRAY(nl80211_policy),
  	[NL80211_ATTR_MLO_ACTIVE_LINKS] = { .type = NLA_U16 },
  	[NL80211_ATTR_MLO_DORMANT_LINKS] = { .type = NLA_U16 },
@@ -220,7 +220,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -7684,6 +7686,25 @@ static int nl80211_check_npca(struct cfg80211_registered_device *rdev,
+@@ -7726,6 +7728,25 @@ static int nl80211_check_npca(struct cfg80211_registered_device *rdev,
  	return -EINVAL;
  }
  
@@ -246,7 +246,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -7692,6 +7713,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
+@@ -7734,6 +7755,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  	struct net_device *dev = info->user_ptr[1];
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
  	struct cfg80211_ap_settings *params;
@@ -254,7 +254,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  
  	if (dev->ieee80211_ptr->iftype != NL80211_IFTYPE_AP &&
-@@ -7893,6 +7915,20 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
+@@ -7935,6 +7957,20 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  	params->twt_responder =
  		    nla_get_flag(info->attrs[NL80211_ATTR_TWT_RESPONDER]);
  
@@ -275,7 +275,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (info->attrs[NL80211_ATTR_HE_OBSS_PD]) {
  		err = nl80211_parse_he_obss_pd(
  					info->attrs[NL80211_ATTR_HE_OBSS_PD],
-@@ -8201,6 +8237,11 @@ static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
+@@ -8243,6 +8279,11 @@ static int nl80211_set_beacon(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto out;
  
@@ -287,7 +287,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* the beacons of a running channel switch, as for its start */
  	if (info->attrs[NL80211_ATTR_CSA_IES]) {
  		if (!wiphy_ext_feature_isset(&rdev->wiphy,
-@@ -8253,6 +8294,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+@@ -8295,6 +8336,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
  	    attrs[NL80211_ATTR_FTM_RESPONDER] ||
  	    attrs[NL80211_ATTR_HE_BSS_COLOR] ||
  	    attrs[NL80211_ATTR_HE_OBSS_PD] ||
@@ -295,7 +295,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	    attrs[NL80211_ATTR_S1G_SHORT_BEACON]) {
  		NL_SET_ERR_MSG(extack, "cannot change configuration in update");
  		return ERR_PTR(-EINVAL);
-@@ -8272,6 +8314,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+@@ -8314,6 +8356,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
  	if (!params)
  		return ERR_PTR(-ENOMEM);
  
@@ -303,7 +303,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	err = nl80211_parse_ap_update(rdev, attrs, chan, params, extack);
  	if (err) {
  		nl80211_free_ap_update(params);
-@@ -21038,7 +21081,7 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
+@@ -21069,7 +21112,7 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  				   0);
  	settings.persistence =
  		nla_get_u8_default(tb[NL80211_BROADCAST_TWT_ATTR_PERSISTENCE],
@@ -312,7 +312,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	err = nl80211_restricted_twt_parse(info, tb, &settings);
  	if (err)
-@@ -25859,8 +25902,36 @@ void cfg80211_epcs_changed(struct net_device *netdev, bool enabled)
+@@ -26216,8 +26259,36 @@ void cfg80211_epcs_changed(struct net_device *netdev, bool enabled)
  }
  EXPORT_SYMBOL(cfg80211_epcs_changed);
  
@@ -349,7 +349,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				    const u32 *members, const u64 *start_tsf)
  {
  	struct wireless_dev *wdev = dev->ieee80211_ptr;
-@@ -25887,6 +25958,7 @@ static void nl80211_send_btwt_event(struct net_device *dev,
+@@ -26244,6 +26315,7 @@ static void nl80211_send_btwt_event(struct net_device *dev,
  	params = nla_nest_start(msg, NL80211_ATTR_BROADCAST_TWT_PARAMS);
  	if (!params ||
  	    nla_put_u8(msg, NL80211_BROADCAST_TWT_ATTR_ID, id) ||
@@ -357,7 +357,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	    (members &&
  	     nla_put_u32(msg, NL80211_BROADCAST_TWT_ATTR_MEMBERS, *members)) ||
  	    (start_tsf &&
-@@ -25912,7 +25984,7 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
+@@ -26269,7 +26341,7 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
  	trace_cfg80211_btwt_started(dev, link_id, id, start_tsf);
  
  	nl80211_send_btwt_event(dev, link_id, NL80211_CMD_ADD_BROADCAST_TWT,
@@ -366,7 +366,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  EXPORT_SYMBOL(cfg80211_btwt_started);
  
-@@ -25924,7 +25996,7 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
+@@ -26281,7 +26353,7 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  	trace_cfg80211_btwt_members(dev, link_id, id, members);
  
  	nl80211_send_btwt_event(dev, link_id,
@@ -375,7 +375,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				&members, NULL);
  }
  EXPORT_SYMBOL(cfg80211_btwt_members);
-@@ -25936,10 +26008,25 @@ void cfg80211_btwt_ended(struct net_device *dev, unsigned int link_id, u8 id)
+@@ -26293,10 +26365,25 @@ void cfg80211_btwt_ended(struct net_device *dev, unsigned int link_id, u8 id)
  	trace_cfg80211_btwt_ended(dev, link_id, id);
  
  	nl80211_send_btwt_event(dev, link_id, NL80211_CMD_DEL_BROADCAST_TWT,
@@ -404,7 +404,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4721,6 +4721,29 @@ TRACE_EVENT(cfg80211_btwt_ended,
+@@ -4799,6 +4799,29 @@ TRACE_EVENT(cfg80211_btwt_ended,
  		  NETDEV_PR_ARG, __entry->link_id, __entry->id)
  );
  

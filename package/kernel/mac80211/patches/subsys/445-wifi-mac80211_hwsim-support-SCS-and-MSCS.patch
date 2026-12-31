@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_i.h
-@@ -172,6 +172,9 @@ struct mac80211_hwsim_data {
+@@ -176,6 +176,9 @@ struct mac80211_hwsim_data {
  	/* RSSI in rx status of the receiver */
  	int rx_rssi;
  
@@ -37,7 +37,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct cfg80211_pmsr_request *pmsr_request;
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -4906,6 +4906,23 @@ static int mac80211_hwsim_set_radar_background(struct ieee80211_hw *hw,
+@@ -4926,6 +4926,23 @@ static int mac80211_hwsim_set_radar_background(struct ieee80211_hw *hw,
  	return 0;
  }
  
@@ -61,7 +61,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_MAC80211_DEBUGFS
  #define HWSIM_DEBUGFS_OPS					\
  	.link_add_debugfs = mac80211_hwsim_link_add_debugfs,
-@@ -4930,6 +4947,7 @@ static int mac80211_hwsim_set_radar_background(struct ieee80211_hw *hw,
+@@ -4950,6 +4967,7 @@ static int mac80211_hwsim_set_radar_background(struct ieee80211_hw *hw,
  	.link_sta_rc_update = mac80211_hwsim_sta_rc_update,	\
  	.conf_tx = mac80211_hwsim_conf_tx,			\
  	.get_survey = mac80211_hwsim_get_survey,		\
@@ -69,7 +69,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	CFG80211_TESTMODE_CMD(mac80211_hwsim_testmode_cmd)	\
  	.ampdu_action = mac80211_hwsim_ampdu_action,		\
  	.flush = mac80211_hwsim_flush,				\
-@@ -5355,7 +5373,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_2ghz[] = {
+@@ -5375,7 +5393,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_2ghz[] = {
  				.mac_cap_info[0] =
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
  					IEEE80211_EHT_PHY_CAP0_NDP_4_EHT_LFT_32_GI |
-@@ -5651,7 +5670,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_5ghz[] = {
+@@ -5671,7 +5690,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_5ghz[] = {
  				.mac_cap_info[0] =
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
@@ -89,7 +89,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
  					IEEE80211_EHT_PHY_CAP0_NDP_4_EHT_LFT_32_GI |
-@@ -5994,7 +6014,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_6ghz[] = {
+@@ -6014,7 +6034,8 @@ static const struct ieee80211_sband_iftype_data sband_capa_6ghz[] = {
  				.mac_cap_info[0] =
  					IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS |
  					IEEE80211_EHT_MAC_CAP0_OM_CONTROL |
@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				.phy_cap_info[0] =
  					IEEE80211_EHT_PHY_CAP0_320MHZ_IN_6GHZ |
  					IEEE80211_EHT_PHY_CAP0_242_TONE_RU_GT20MHZ |
-@@ -6860,6 +6881,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6882,6 +6903,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  	wiphy_ext_feature_set(hw->wiphy,
  			      NL80211_EXT_FEATURE_ASSOC_FRAME_ENCRYPTION);
  	wiphy_ext_feature_set(hw->wiphy, NL80211_EXT_FEATURE_UPDATE_BEACON);
@@ -108,7 +108,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	hw->wiphy->interface_modes = param->iftypes;
  
-@@ -7046,6 +7069,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -7070,6 +7093,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  			    &hwsim_fops_group);
  	debugfs_create_file("rx_rssi", 0666, data->debugfs, data,
  			    &hwsim_fops_rx_rssi);

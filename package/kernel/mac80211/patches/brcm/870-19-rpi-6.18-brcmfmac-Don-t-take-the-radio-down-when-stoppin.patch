@@ -24,7 +24,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
-@@ -5333,6 +5333,34 @@ brcmf_parse_configure_security(struct brcmf_if *ifp,
+@@ -5297,6 +5297,34 @@ brcmf_parse_configure_security(struct brcmf_if *ifp,
  	return err;
  }
  
@@ -59,7 +59,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  static s32
  brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
  			struct cfg80211_ap_settings *settings)
-@@ -5431,10 +5459,7 @@ brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
+@@ -5395,10 +5423,7 @@ brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
  			}
  		}
  
@@ -71,7 +71,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  			err = brcmf_fil_cmd_int_set(ifp, BRCMF_C_DOWN, 1);
  			if (err < 0) {
  				bphy_err(drvr, "BRCMF_C_DOWN error %d\n",
-@@ -5590,7 +5615,6 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
+@@ -5554,7 +5579,6 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
  	struct brcmf_pub *drvr = cfg->pub;
  	struct brcmf_cfg80211_profile *profile = &ifp->vif->profile;
  	s32 err;
@@ -79,7 +79,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  	struct brcmf_join_params join_params;
  
  	brcmf_dbg(TRACE, "Enter\n");
-@@ -5615,38 +5639,40 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
+@@ -5579,38 +5603,40 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
  			return err;
  		}
  

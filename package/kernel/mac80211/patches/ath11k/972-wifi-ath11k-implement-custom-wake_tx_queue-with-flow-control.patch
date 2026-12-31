@@ -145,7 +145,7 @@ Tested-by: Julius Bairaktaris <julius@bairaktaris.de> # IPQ8074 WLAN.HK.2.9.0.1-
  	int tx_status_tail;
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10392,9 +10392,56 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10401,9 +10401,56 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  	return ret;
  }
  

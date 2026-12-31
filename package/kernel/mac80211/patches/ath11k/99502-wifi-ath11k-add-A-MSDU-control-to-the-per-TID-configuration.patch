@@ -79,7 +79,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return 0;
  }
  
-@@ -11853,7 +11870,8 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -11862,7 +11879,8 @@ static int __ath11k_mac_register(struct ath11k *ar)
  			     ab->wmi_ab.svc_map))
  			ar->hw->wiphy->tid_config_support.vif |=
  				BIT(NL80211_TID_CONFIG_ATTR_NOACK) |

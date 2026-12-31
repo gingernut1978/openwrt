@@ -383,7 +383,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		if (ret) {
  			ath11k_warn(ab, "failed to start vdev %i addr %pM on freq %d: %d\n",
  				    arvif->vdev_id, vif->addr,
-@@ -11757,6 +11980,7 @@ static const struct ieee80211_ops ath11k_ops = {
+@@ -11766,6 +11989,7 @@ static const struct ieee80211_ops ath11k_ops = {
  	.reset_tid_config		= ath11k_mac_op_reset_tid_config,
  
  	.set_sar_specs			= ath11k_mac_op_set_bios_sar_specs,
@@ -391,7 +391,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.remain_on_channel		= ath11k_mac_op_remain_on_channel,
  	.cancel_remain_on_channel	= ath11k_mac_op_cancel_remain_on_channel,
  };
-@@ -12300,6 +12524,10 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -12309,6 +12533,10 @@ static int __ath11k_mac_register(struct ath11k *ar)
  		wiphy_ext_feature_set(ar->hw->wiphy,
  				      NL80211_EXT_FEATURE_ENABLE_FTM_RESPONDER);
  
@@ -402,7 +402,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ar->hw->wiphy->mbssid_max_interfaces = TARGET_NUM_VDEVS(ab);
  	ar->hw->wiphy->ema_max_profile_periodicity = TARGET_EMA_MAX_PROFILE_PERIOD;
  
-@@ -12497,6 +12725,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
+@@ -12506,6 +12734,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
  		INIT_WORK(&ar->regd_update_work, ath11k_regd_update_work);
  		wiphy_work_init(&ar->radar_work, ath11k_mac_radar_work);
  		wiphy_delayed_work_init(&ar->green_ap.work, ath11k_mac_green_ap_work);

@@ -23,7 +23,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5782,6 +5782,23 @@ void ieee80211_rx_napi(struct ieee80211_hw *hw,
+@@ -5799,6 +5799,23 @@ void ieee80211_rx_napi(struct ieee80211_hw *hw,
  		       struct ieee80211_link_sta *link_sta,
  		       struct sk_buff *skb, struct napi_struct *napi);
  
@@ -49,7 +49,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   *
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -5588,6 +5588,15 @@ static bool ieee80211_prepare_and_rx_handle(struct ieee80211_rx_data *rx,
+@@ -5583,6 +5583,15 @@ static bool ieee80211_prepare_and_rx_handle(struct ieee80211_rx_data *rx,
  	return true;
  }
  

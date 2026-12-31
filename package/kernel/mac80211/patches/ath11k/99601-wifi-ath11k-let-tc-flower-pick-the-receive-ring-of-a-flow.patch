@@ -143,7 +143,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  		.cfr_support = true,
  		.cfr_num_stream_bufs = 255,
  		.cfr_stream_buf_size = 8200,
-@@ -2122,6 +2132,8 @@ exit:
+@@ -2123,6 +2133,8 @@ exit:
  
  static void ath11k_core_stop(struct ath11k_base *ab)
  {
@@ -152,7 +152,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	if (!test_bit(ATH11K_FLAG_CRASH_FLUSH, &ab->dev_flags))
  		ath11k_qmi_firmware_stop(ab);
  
-@@ -2383,6 +2395,8 @@ static int ath11k_core_start(struct ath11k_base *ab)
+@@ -2384,6 +2396,8 @@ static int ath11k_core_start(struct ath11k_base *ab)
  		goto err_reo_cleanup;
  	}
  
@@ -161,7 +161,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	return 0;
  
  err_reo_cleanup:
-@@ -2503,6 +2517,7 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2504,6 +2518,7 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  	ath11k_dp_pdev_free(ab);
  	ath11k_cfr_deinit(ab);
  	ath11k_spectral_deinit(ab);
@@ -169,7 +169,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	ath11k_wmi_detach(ab);
  	ath11k_dp_pdev_reo_cleanup(ab);
  	mutex_unlock(&ab->core_lock);
-@@ -3402,6 +3417,7 @@ void ath11k_core_free(struct ath11k_base *ab)
+@@ -3403,6 +3418,7 @@ void ath11k_core_free(struct ath11k_base *ab)
  {
  	destroy_workqueue(ab->workqueue_aux);
  	destroy_workqueue(ab->workqueue);
@@ -177,7 +177,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	kfree(ab);
  }
-@@ -3457,6 +3473,7 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
+@@ -3458,6 +3474,7 @@ struct ath11k_base *ath11k_core_alloc(struct device *dev, size_t priv_size,
  	init_completion(&ab->htc_suspend);
  	init_completion(&ab->wow.wakeup_completed);
  	init_completion(&ab->restart_completed);
@@ -882,7 +882,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	u32 cfr_stream_buf_size;
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -11432,6 +11432,7 @@ static const struct ieee80211_ops ath11k_ops = {
+@@ -11441,6 +11441,7 @@ static const struct ieee80211_ops ath11k_ops = {
  	.flush				= ath11k_mac_op_flush,
  	.flush_sta			= ath11k_mac_op_flush_sta,
  	.sta_statistics			= ath11k_mac_op_sta_statistics,
@@ -890,7 +890,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	CFG80211_TESTMODE_CMD(ath11k_tm_cmd)
  
  #ifdef CONFIG_PM
-@@ -12003,6 +12004,8 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -12012,6 +12013,8 @@ static int __ath11k_mac_register(struct ath11k *ar)
  
  	if (!test_bit(ATH11K_FLAG_RAW_MODE, &ab->dev_flags)) {
  		ar->hw->netdev_features = NETIF_F_HW_CSUM;

@@ -49,7 +49,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #include <linux/rcupdate.h>
  #include <linux/export.h>
  #include <linux/kcov.h>
-@@ -2643,6 +2644,62 @@ ieee80211_drop_unencrypted_mgmt(struct ieee80211_rx_data *rx)
+@@ -2625,6 +2626,62 @@ ieee80211_drop_unencrypted_mgmt(struct ieee80211_rx_data *rx)
  }
  EXPORT_SYMBOL_IF_MAC80211_KUNIT(ieee80211_drop_unencrypted_mgmt);
  
@@ -112,7 +112,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static ieee80211_rx_result
  __ieee80211_data_to_8023(struct ieee80211_rx_data *rx, bool *port_control)
  {
-@@ -2676,7 +2733,8 @@ __ieee80211_data_to_8023(struct ieee80211_rx_data *rx, bool *port_control)
+@@ -2658,7 +2715,8 @@ __ieee80211_data_to_8023(struct ieee80211_rx_data *rx, bool *port_control)
  	ehdr = (struct ethhdr *) rx->skb->data;
  	if (ehdr->h_proto == rx->sdata->control_port_protocol)
  		*port_control = true;
@@ -122,7 +122,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return RX_DROP_U_NOT_PORT_CONTROL;
  
  	return RX_CONTINUE;
-@@ -2716,8 +2774,6 @@ bool ieee80211_is_our_addr(struct ieee80211_sub_if_data *sdata,
+@@ -2698,8 +2756,6 @@ bool ieee80211_is_our_addr(struct ieee80211_sub_if_data *sdata,
   */
  static bool ieee80211_frame_allowed(struct ieee80211_rx_data *rx, __le16 fc)
  {
@@ -131,7 +131,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ethhdr *ehdr = (struct ethhdr *) rx->skb->data;
  
  	/*
-@@ -2726,8 +2782,10 @@ static bool ieee80211_frame_allowed(struct ieee80211_rx_data *rx, __le16 fc)
+@@ -2708,8 +2764,10 @@ static bool ieee80211_frame_allowed(struct ieee80211_rx_data *rx, __le16 fc)
  	 * all other destination addresses for them.
  	 */
  	if (unlikely(ehdr->h_proto == rx->sdata->control_port_protocol))
@@ -144,7 +144,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (ieee80211_802_1x_port_control(rx) ||
  	    ieee80211_drop_unencrypted(rx, fc))
-@@ -2741,14 +2799,22 @@ static void ieee80211_deliver_skb_to_local_stack(struct sk_buff *skb,
+@@ -2723,14 +2781,22 @@ static void ieee80211_deliver_skb_to_local_stack(struct sk_buff *skb,
  {
  	struct ieee80211_sub_if_data *sdata = rx->sdata;
  	struct net_device *dev = sdata->dev;

@@ -18,7 +18,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/key.c
 +++ b/net/mac80211/key.c
-@@ -1543,7 +1543,7 @@ int ieee80211_key_switch_links(struct ieee80211_sub_if_data *sdata,
+@@ -1613,7 +1613,7 @@ int ieee80211_key_switch_links(struct ieee80211_sub_if_data *sdata,
  			       unsigned long add_links_mask)
  {
  	struct ieee80211_key *key;
@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	list_for_each_entry(key, &sdata->key_list, list) {
  		if (key->conf.link_id < 0 ||
-@@ -1558,16 +1558,17 @@ int ieee80211_key_switch_links(struct ieee80211_sub_if_data *sdata,
+@@ -1625,13 +1625,14 @@ int ieee80211_key_switch_links(struct ieee80211_sub_if_data *sdata,
  
  	list_for_each_entry(key, &sdata->key_list, list) {
  		if (key->conf.link_id < 0 ||
@@ -35,9 +35,6 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		    !(add_links_mask & BIT(key->conf.link_id)) ||
 +		    key->flags & KEY_FLAG_TAINTED)
  			continue;
- 
- 		/* shouldn't happen for per-link keys */
- 		WARN_ON(key->sta);
  
 -		ret = ieee80211_key_enable_hw_accel(key);
 -		if (ret)

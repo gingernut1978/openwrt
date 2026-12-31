@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4318,6 +4318,10 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
+@@ -4364,6 +4364,10 @@ bool cfg80211_flow_key_build(const struct cfg80211_flow_info *info, u32 fields,
   * @id: SCSID, 1 to 255
   * @up: user priority to assign to a matching MSDU
   * @qos_char_len: length of @qos_char
@@ -45,7 +45,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @n_tclas: number of entries in @tclas
   * @tclas: the classifier
   */
-@@ -4328,6 +4332,7 @@ struct cfg80211_scs_desc {
+@@ -4374,6 +4378,7 @@ struct cfg80211_scs_desc {
  	u8 id;
  	u8 up;
  	u16 qos_char_len;
@@ -53,7 +53,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u8 n_tclas;
  	struct cfg80211_tclas tclas[] __counted_by(n_tclas);
  };
-@@ -4340,6 +4345,11 @@ struct cfg80211_scs_desc {
+@@ -4386,6 +4391,11 @@ struct cfg80211_scs_desc {
   * @up_limit: ceiling for the assigned user priority, 0 to 7
   * @stream_timeout: minimum lifetime of a learned value, in TUs
   * @fields: classifier parameters, a bitmap of &enum cfg80211_flow_field
@@ -65,7 +65,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_mscs_desc {
  	enum nl80211_scs_req_type req_type;
-@@ -4347,6 +4357,8 @@ struct cfg80211_mscs_desc {
+@@ -4393,6 +4403,8 @@ struct cfg80211_mscs_desc {
  	u8 up_limit;
  	u32 stream_timeout;
  	u32 fields;
@@ -74,7 +74,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -5500,7 +5512,9 @@ struct mgmt_frame_regs {
+@@ -5552,7 +5564,9 @@ struct mgmt_frame_regs {
   *	SCSID in force. cfg80211 answers an accepted removal with
   *	%WLAN_STATUS_TCLAS_PROCESSING_TERMINATED. A negative return fails
   *	the request as a whole.
@@ -135,7 +135,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NL80211_MSCS_DESC_ATTR_MAX = __NL80211_MSCS_DESC_ATTR_AFTER_LAST - 1
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -735,6 +735,7 @@ nl80211_scs_desc_policy[NL80211_SCS_DESC_ATTR_MAX + 1] = {
+@@ -754,6 +754,7 @@ nl80211_scs_desc_policy[NL80211_SCS_DESC_ATTR_MAX + 1] = {
  	[NL80211_SCS_DESC_ATTR_TCLAS] = { .type = NLA_BINARY },
  	[NL80211_SCS_DESC_ATTR_QOS_CHAR] = { .type = NLA_BINARY },
  	[NL80211_SCS_DESC_ATTR_STATUS] = { .type = NLA_REJECT },
@@ -143,7 +143,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static const struct nla_policy
-@@ -744,6 +745,8 @@ nl80211_mscs_desc_policy[NL80211_MSCS_DESC_ATTR_MAX + 1] = {
+@@ -763,6 +764,8 @@ nl80211_mscs_desc_policy[NL80211_MSCS_DESC_ATTR_MAX + 1] = {
  	[NL80211_MSCS_DESC_ATTR_UP_LIMIT] = NLA_POLICY_MAX(NLA_U8, 7),
  	[NL80211_MSCS_DESC_ATTR_STREAM_TIMEOUT] = { .type = NLA_U32 },
  	[NL80211_MSCS_DESC_ATTR_TCLAS_MASK] = { .type = NLA_BINARY },
@@ -152,7 +152,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static const struct nla_policy
-@@ -18947,6 +18950,23 @@ static u16 nl80211_scs_status(int err)
+@@ -18978,6 +18981,23 @@ static u16 nl80211_scs_status(int err)
  	}
  }
  
@@ -176,7 +176,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void nl80211_free_scs_desc(struct cfg80211_scs_desc **desc,
  				  unsigned int n)
  {
-@@ -18968,6 +18988,7 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
+@@ -18999,6 +19019,7 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
  	const struct ieee80211_qos_char_elem *qos_char = NULL;
  	struct nlattr *qos_attr, *tclas_attr;
  	struct cfg80211_scs_desc *desc;
@@ -184,7 +184,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	bool wants_up = true;
  	int n_tclas = 0;
  	bool remove;
-@@ -18985,6 +19006,11 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
+@@ -19016,6 +19037,11 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
  		return ERR_PTR(-EINVAL);
  	}
  
@@ -196,7 +196,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	remove = nla_get_u8(tb[NL80211_SCS_DESC_ATTR_REQ_TYPE]) ==
  		 NL80211_SCS_REQ_REMOVE;
  
-@@ -19021,6 +19047,7 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
+@@ -19052,6 +19078,7 @@ nl80211_parse_scs_desc(struct nlattr *attr, u16 *status,
  	desc->id = nla_get_u8(tb[NL80211_SCS_DESC_ATTR_ID]);
  	desc->req_type = nla_get_u8(tb[NL80211_SCS_DESC_ATTR_REQ_TYPE]);
  	desc->up = nla_get_u8_default(tb[NL80211_SCS_DESC_ATTR_UP], 0);
@@ -204,7 +204,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	desc->n_tclas = n_tclas;
  
  	if (!err && tclas_attr) {
-@@ -19257,6 +19284,12 @@ static int nl80211_set_mscs(struct sk_buff *skb, struct genl_info *info)
+@@ -19288,6 +19315,12 @@ static int nl80211_set_mscs(struct sk_buff *skb, struct genl_info *info)
  		return -EINVAL;
  	}
  
@@ -217,7 +217,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	desc.req_type = nla_get_u8(tb[NL80211_MSCS_DESC_ATTR_REQ_TYPE]);
  	remove = desc.req_type == NL80211_SCS_REQ_REMOVE;
  
-@@ -19299,6 +19332,11 @@ static int nl80211_set_mscs(struct sk_buff *skb, struct genl_info *info)
+@@ -19330,6 +19363,11 @@ static int nl80211_set_mscs(struct sk_buff *skb, struct genl_info *info)
  
  	err = rdev_set_mscs(rdev, dev,
  			    nla_data(info->attrs[NL80211_ATTR_MAC]), &desc);

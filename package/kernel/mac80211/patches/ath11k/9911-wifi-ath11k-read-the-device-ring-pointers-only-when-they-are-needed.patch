@@ -187,7 +187,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  			/* Make sure descriptor is read before updating the
  			 * tail pointer.
  			 */
-@@ -1439,19 +1453,17 @@ void ath11k_hal_dump_srng_stats(struct ath11k_base *ab)
+@@ -1441,19 +1455,17 @@ void ath11k_hal_dump_srng_stats(struct ath11k_base *ab)
  
  		if (srng->ring_dir == HAL_SRNG_DIR_SRC)
  			ath11k_err(ab,
@@ -233,7 +233,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  };
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -10566,6 +10566,9 @@ again:
+@@ -10575,6 +10575,9 @@ again:
  	spin_lock_bh(&tcl_ring->lock);
  	ath11k_hal_srng_access_begin(ar->ab, tcl_ring);
  	num_free = ath11k_hal_srng_src_num_free(ar->ab, tcl_ring, false);

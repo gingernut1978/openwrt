@@ -51,7 +51,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
 
 --- a/drivers/net/wireless/ath/ath12k/core.c
 +++ b/drivers/net/wireless/ath/ath12k/core.c
-@@ -1620,12 +1620,13 @@ static void ath12k_update_11d(struct work_struct *work)
+@@ -1690,12 +1690,13 @@ static void ath12k_update_11d(struct work_struct *work)
  	}
  }
  
@@ -67,7 +67,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  
  	for (i = 0; i < ag->num_hw; i++) {
  		ah = ath12k_ag_to_ah(ag, i);
-@@ -1665,11 +1666,20 @@ static void ath12k_core_post_reconfigure_recovery(struct ath12k_base *ab)
+@@ -1735,11 +1736,20 @@ static void ath12k_core_post_reconfigure_recovery(struct ath12k_base *ab)
  			break;
  		}
  
@@ -88,7 +88,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  }
  
  /*
-@@ -1744,12 +1754,55 @@ static void ath12k_core_hw_group_reset_fail(struct ath12k_hw_group *ag)
+@@ -1814,12 +1824,55 @@ static void ath12k_core_hw_group_reset_fail(struct ath12k_hw_group *ag)
  		if (!ab)
  			continue;
  
@@ -144,7 +144,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  static void ath12k_core_restart(struct work_struct *work)
  {
  	struct ath12k_base *ab = container_of(work, struct ath12k_base, restart_work);
-@@ -1767,22 +1820,24 @@ static void ath12k_core_restart(struct work_struct *work)
+@@ -1837,22 +1890,24 @@ static void ath12k_core_restart(struct work_struct *work)
  	}
  
  	if (ab->is_reset) {
@@ -179,7 +179,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  		for (i = 0; i < ag->num_hw; i++) {
  			ah = ath12k_ag_to_ah(ag, i);
  
-@@ -1892,6 +1947,13 @@ static void ath12k_core_reset(struct work_struct *work)
+@@ -1962,6 +2017,13 @@ static void ath12k_core_reset(struct work_struct *work)
  	 */
  	flush_work(&ab->restart_work);
  
@@ -193,7 +193,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  	/*
  	 * A previous reset that has not ended by now failed. It is ended here,
  	 * which counts the failure and drops its reset_count.
-@@ -1899,17 +1961,16 @@ static void ath12k_core_reset(struct work_struct *work)
+@@ -1969,17 +2031,16 @@ static void ath12k_core_reset(struct work_struct *work)
  	spin_lock_bh(&ab->base_lock);
  	ath12k_core_reset_fail(ab);
  	spin_unlock_bh(&ab->base_lock);
@@ -217,7 +217,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  	 * hw, so a hw still finishing the restart of a replaced reset has
 --- a/drivers/net/wireless/ath/ath12k/core.h
 +++ b/drivers/net/wireless/ath/ath12k/core.h
-@@ -1062,6 +1062,10 @@ struct ath12k_base {
+@@ -1097,6 +1097,10 @@ struct ath12k_base {
  	struct work_struct reset_work;
  	atomic_t reset_count;
  	atomic_t recovery_count;
@@ -230,7 +230,7 @@ v2: request the restart once per group under ag->mutex (Sashiko).
  	/* continuous recovery fail count */
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -13620,7 +13620,7 @@ ath12k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
+@@ -13831,7 +13831,7 @@ ath12k_mac_op_reconfig_complete(struct ieee80211_hw *hw,
  			/* When there are multiple radios in an SOC,
  			 * the recovery has to be done for each radio
  			 */

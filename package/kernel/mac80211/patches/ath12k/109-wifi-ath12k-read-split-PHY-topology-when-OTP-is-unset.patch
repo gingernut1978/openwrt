@@ -38,6 +38,6 @@ Signed-off-by: Satoshi Ikeuchi <satosan.ikm@gmail.com>
 -				   "failed to read board id\n");
 +				   "invalid OTP, selecting %s-mac\n",
 +				   dualmac ? "dual" : "single");
+ 		} else if (ab->hw_params->fw.unified_fw_image) {
+ 			ab_pci->unified_fw_board_id = board_id;
  		} else if (board_id & OTP_VALID_DUALMAC_BOARD_ID_MASK) {
- 			dualmac = true;
- 			ath12k_dbg(ab, ATH12K_DBG_BOOT,

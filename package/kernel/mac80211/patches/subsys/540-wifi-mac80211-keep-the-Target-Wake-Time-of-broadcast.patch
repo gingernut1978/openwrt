@@ -26,7 +26,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -6071,6 +6071,10 @@ void ieee80211_report_low_ack(struct ieee80211_sta *sta, u32 num_packets);
+@@ -6088,6 +6088,10 @@ void ieee80211_report_low_ack(struct ieee80211_sta *sta, u32 num_packets);
   * @mbssid_crit_update.bssid_index: BSSID Index of the profile
   * @mbssid_crit_update.crit_update_id: ID of the critical update of the
   *	nontransmitted BSSID, as @crit_update_id is for the beacon
@@ -37,7 +37,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct ieee80211_mutable_offsets {
  	u16 tim_offset;
-@@ -6088,6 +6092,8 @@ struct ieee80211_mutable_offsets {
+@@ -6105,6 +6109,8 @@ struct ieee80211_mutable_offsets {
  		u8 bssid_index;
  		u32 crit_update_id;
  	} mbssid_crit_update[IEEE80211_MAX_MBSSID_CRIT_UPDATE];
@@ -46,7 +46,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /**
-@@ -6330,6 +6336,22 @@ void ieee80211_adv_ttlm_notify(struct ieee80211_vif *vif,
+@@ -6348,6 +6354,22 @@ void ieee80211_adv_ttlm_notify(struct ieee80211_vif *vif,
  void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
  				     unsigned int link_id, s32 duration);
  
@@ -71,7 +71,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	of an AP link is clear
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -6426,6 +6426,24 @@ void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
+@@ -6381,6 +6381,24 @@ void ieee80211_adv_ttlm_duration_set(struct ieee80211_vif *vif,
  }
  EXPORT_SYMBOL_GPL(ieee80211_adv_ttlm_duration_set);
  
@@ -98,7 +98,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1234,6 +1234,8 @@ struct ieee80211_link_data_ap {
+@@ -1242,6 +1242,8 @@ struct ieee80211_link_data_ap {
  	u64 beacon_pulled;
  
  	struct ieee80211_btwt_list __rcu *btwt;
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct ieee80211_link_data {
-@@ -2612,6 +2614,9 @@ void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
+@@ -2650,6 +2652,9 @@ void ieee80211_btwt_accept_twts(struct ieee80211_btwt_list *list, u8 *pos,
  void ieee80211_btwt_sta_authorized(struct sta_info *sta, int link_id);
  void ieee80211_btwt_sta_remove(struct sta_info *sta, int link_id);
  void ieee80211_btwt_sta_reconfig(struct sta_info *sta);

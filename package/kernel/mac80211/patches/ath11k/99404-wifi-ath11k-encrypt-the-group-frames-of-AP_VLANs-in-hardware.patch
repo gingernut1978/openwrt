@@ -297,7 +297,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	nss = get_num_chains(ar->cfg_tx_chainmask) ? : 1;
  	ret = ath11k_wmi_vdev_set_param_cmd(ar, arvif->vdev_id,
-@@ -11560,6 +11635,10 @@ static int __ath11k_mac_register(struct ath11k *ar)
+@@ -11569,6 +11644,10 @@ static int __ath11k_mac_register(struct ath11k *ar)
  		ar->hw->netdev_features = NETIF_F_HW_CSUM;
  		ieee80211_hw_set(ar->hw, SW_CRYPTO_CONTROL);
  		ieee80211_hw_set(ar->hw, SUPPORT_FAST_XMIT);

@@ -67,7 +67,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct mac_address {
-@@ -4073,6 +4085,11 @@ struct cfg80211_update_ft_ies_params {
+@@ -4119,6 +4131,11 @@ struct cfg80211_update_ft_ies_params {
   *	that the link ID isn't validated (much), it's in range but the
   *	link might not exist (or be used by the receiver STA)
   * @no_sta: set if the frame should not be transmitted using an existing STA
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
  struct cfg80211_mgmt_tx_params {
  	struct ieee80211_channel *chan;
-@@ -4086,6 +4103,9 @@ struct cfg80211_mgmt_tx_params {
+@@ -4132,6 +4149,9 @@ struct cfg80211_mgmt_tx_params {
  	const u16 *csa_offsets;
  	int link_id;
  	bool no_sta;
@@ -137,7 +137,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1248,6 +1248,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1267,6 +1267,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_AP_REMOVAL_TSF] = { .type = NLA_U64 },
  	[NL80211_ATTR_AP_REMOVAL_TBTT_BOOTTIME] = { .type = NLA_U64 },
  	[NL80211_ATTR_AP_REMOVAL_LINK_TBTT] = { .type = NLA_U64 },
@@ -146,7 +146,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -6916,8 +6918,69 @@ static int nl80211_calculate_ap_operation(struct nlattr *attrs[],
+@@ -6958,8 +6960,69 @@ static int nl80211_calculate_ap_operation(struct nlattr *attrs[],
  	return 0;
  }
  
@@ -217,7 +217,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				struct cfg80211_beacon_data *bcn,
  				struct ieee80211_channel *chan,
  				struct netlink_ext_ack *extack)
-@@ -6927,7 +6990,7 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
+@@ -6969,7 +7032,7 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  
  	memset(bcn, 0, sizeof(*bcn));
  
@@ -226,7 +226,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (attrs[NL80211_ATTR_BEACON_HEAD]) {
  		bcn->head = nla_data(attrs[NL80211_ATTR_BEACON_HEAD]);
-@@ -7017,6 +7080,16 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
+@@ -7059,6 +7122,16 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  			nla_get_u32(attrs[NL80211_ATTR_CRIT_UPDATE_ID]);
  	}
  
@@ -243,7 +243,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (attrs[NL80211_ATTR_MBSSID_ELEMS]) {
  		struct cfg80211_mbssid_elems *mbssid =
  			nl80211_parse_mbssid_elems(&rdev->wiphy,
-@@ -7570,7 +7643,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
+@@ -7612,7 +7685,7 @@ static int nl80211_start_ap(struct sk_buff *skb, struct genl_info *info)
  		goto out;
  	}
  
@@ -252,7 +252,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   params->chandef.chan, info->extack);
  	if (err)
  		goto out;
-@@ -7737,7 +7810,8 @@ static int nl80211_parse_ap_update(struct cfg80211_registered_device *rdev,
+@@ -7779,7 +7852,8 @@ static int nl80211_parse_ap_update(struct cfg80211_registered_device *rdev,
  	struct nlattr *attr;
  	int err;
  
@@ -262,7 +262,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (err)
  		return err;
  
-@@ -12869,7 +12943,8 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
+@@ -12906,7 +12980,8 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (!need_new_beacon)
  		goto skip_beacons;
  
@@ -272,7 +272,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   params.chandef.chan, info->extack);
  	if (err)
  		goto free;
-@@ -12886,7 +12961,7 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
+@@ -12923,7 +12998,7 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto free;
  
@@ -281,7 +281,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   wdev->links[link_id].ap.chandef.chan,
  				   info->extack);
  	if (err)
-@@ -15474,6 +15549,23 @@ static int nl80211_tx_mgmt(struct sk_buff *skb, struct genl_info *info)
+@@ -15507,6 +15582,23 @@ static int nl80211_tx_mgmt(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		return err;
  
@@ -305,7 +305,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!params.dont_wait_for_ack) {
  		msg = nlmsg_new(NLMSG_DEFAULT_SIZE, GFP_KERNEL);
  		if (!msg)
-@@ -20038,7 +20130,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
+@@ -20069,7 +20161,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
  	if (!tb)
  		return -ENOMEM;
  
@@ -315,7 +315,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				   wdev->links[params.link_id].ap.chandef.chan,
  				   info->extack);
  	if (err)
-@@ -20050,7 +20143,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
+@@ -20081,7 +20174,8 @@ static int nl80211_color_change(struct sk_buff *skb, struct genl_info *info)
  	if (err)
  		goto out;
  

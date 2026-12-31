@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -3330,7 +3330,8 @@ ieee80211_sta_csa_rnr_iter(void *_data, u8 type,
+@@ -3426,7 +3426,8 @@ ieee80211_sta_csa_rnr_iter(void *_data, u8 type,
  	if (type != IEEE80211_TBTT_INFO_TYPE_TBTT)
  		return RNR_ITER_CONTINUE;
  
@@ -31,7 +31,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return RNR_ITER_CONTINUE;
  
  	ti = (const void *)tbtt_info;
-@@ -3887,7 +3888,8 @@ ieee80211_sta_bss_param_ch_cnt_iter(void *_data, u8 type,
+@@ -3983,7 +3984,8 @@ ieee80211_sta_bss_param_ch_cnt_iter(void *_data, u8 type,
  	if (type != IEEE80211_TBTT_INFO_TYPE_TBTT)
  		return RNR_ITER_CONTINUE;
  

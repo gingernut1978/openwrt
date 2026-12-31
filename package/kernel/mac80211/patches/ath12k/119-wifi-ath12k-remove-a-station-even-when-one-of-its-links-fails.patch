@@ -39,7 +39,7 @@ v2: new in v2.
 
 --- a/drivers/net/wireless/ath/ath12k/mac.c
 +++ b/drivers/net/wireless/ath/ath12k/mac.c
-@@ -7912,6 +7912,15 @@ int ath12k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -8100,6 +8100,15 @@ int ath12k_mac_op_sta_state(struct ieee80211_hw *hw,
  			ath12k_hw_warn(ah, "unable to move link sta %d of sta %pM from state %d to %d",
  				       link_id, arsta->addr, old_state, new_state);
  

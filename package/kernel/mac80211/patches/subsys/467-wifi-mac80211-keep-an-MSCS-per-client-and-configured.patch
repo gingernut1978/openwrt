@@ -662,8 +662,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -689,6 +689,7 @@ __sta_info_alloc(struct ieee80211_sub_if_data *sdata,
- 	sta->sta.cur = &sta->sta.deflink.agg;
+@@ -716,6 +716,7 @@ __sta_info_alloc(struct ieee80211_sub_if_data *sdata,
+ 	}
  
  	spin_lock_init(&sta->lock);
 +	INIT_LIST_HEAD(&sta->mscs);
@@ -672,7 +672,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_work_init(&sta->ampdu_mlme.work, ieee80211_ba_session_work);
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -653,25 +653,35 @@ struct ieee80211_scs_sta {
+@@ -660,25 +660,35 @@ struct ieee80211_scs_sta {
  };
  
  /**
@@ -712,7 +712,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct list_head entries;
  	u32 n_entries;
  };
-@@ -679,14 +689,15 @@ struct ieee80211_mscs_sta {
+@@ -686,14 +696,15 @@ struct ieee80211_mscs_sta {
  /**
   * struct ieee80211_flow_hkey - what a learned entry is looked up by
   *
@@ -731,7 +731,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct cfg80211_flow_key key;
  };
  
-@@ -773,7 +784,9 @@ struct ieee80211_flow_entry {
+@@ -780,7 +791,9 @@ struct ieee80211_flow_entry {
   * @fast_tx: TX fastpath information
   * @fast_rx: RX fastpath information
   * @scs: SCS rule set, or %NULL
@@ -742,7 +742,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @tdls_chandef: a TDLS peer can have a wider chandef that is compatible to
   *	the BSS one.
   * @frags: fragment cache
-@@ -811,7 +824,8 @@ struct sta_info {
+@@ -818,7 +831,8 @@ struct sta_info {
  	struct ieee80211_fast_rx __rcu *fast_rx;
  
  	struct ieee80211_scs_sta __rcu *scs;

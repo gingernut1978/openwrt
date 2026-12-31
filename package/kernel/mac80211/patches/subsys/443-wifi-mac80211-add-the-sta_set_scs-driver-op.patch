@@ -22,7 +22,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -5147,6 +5147,36 @@ struct ieee80211_ops {
+@@ -5163,6 +5163,36 @@ struct ieee80211_ops {
  			  struct cfg80211_pmsr_request *request);
  	void (*abort_pmsr)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			   struct cfg80211_pmsr_request *request);
@@ -61,7 +61,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct ieee80211_sta *sta,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1542,6 +1542,32 @@ static inline void drv_del_nan_func(struct ieee80211_local *local,
+@@ -1526,6 +1526,32 @@ static inline void drv_del_nan_func(struct ieee80211_local *local,
  	trace_drv_return_void(local);
  }
  
@@ -96,7 +96,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     struct ieee80211_sta *sta,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2326,6 +2326,7 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
+@@ -2351,6 +2351,7 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  		      u16 *status, u8 n_desc);
  int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		       const u8 *peer, struct cfg80211_mscs_desc *desc);
@@ -349,7 +349,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		 struct ieee80211_sub_if_data *sdata,
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -1790,6 +1790,8 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
+@@ -1789,6 +1789,8 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
  		     state < sta->sta_state; state++)
  			WARN_ON(drv_sta_state(local, sta->sdata, sta, state,
  					      state + 1));

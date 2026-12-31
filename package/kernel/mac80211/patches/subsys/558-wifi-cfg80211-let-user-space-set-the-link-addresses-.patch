@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1272,6 +1272,7 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1291,6 +1291,7 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_NESTED_ARRAY(nl80211_mbssid_crit_update_policy),
  	[NL80211_ATTR_BROADCAST_TWT_PARAMS] =
  		NLA_POLICY_NESTED(nl80211_broadcast_twt_policy),
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -13506,6 +13507,26 @@ static int nl80211_dump_survey(struct sk_buff *skb, struct netlink_callback *cb)
+@@ -13539,6 +13540,26 @@ static int nl80211_dump_survey(struct sk_buff *skb, struct netlink_callback *cb)
  	return res;
  }
  
@@ -134,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_authenticate(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -13645,6 +13666,17 @@ static int nl80211_authenticate(struct sk_buff *skb, struct genl_info *info)
+@@ -13678,6 +13699,17 @@ static int nl80211_authenticate(struct sk_buff *skb, struct genl_info *info)
  		req.ap_mld_addr = nla_data(info->attrs[NL80211_ATTR_MLD_ADDR]);
  		if (!is_valid_ether_addr(req.ap_mld_addr))
  			return -EINVAL;
@@ -152,7 +152,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	req.bss = __cfg80211_get_bss(&rdev->wiphy, chan, bssid, ssid, ssid_len,
-@@ -13881,6 +13913,15 @@ static int nl80211_process_links(struct cfg80211_registered_device *rdev,
+@@ -13914,6 +13946,15 @@ static int nl80211_process_links(struct cfg80211_registered_device *rdev,
  			return err;
  		}
  
@@ -168,7 +168,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (attrs[NL80211_ATTR_IE]) {
  			links[link_id].elems = nla_data(attrs[NL80211_ATTR_IE]);
  			links[link_id].elems_len =
-@@ -20862,6 +20903,12 @@ static int nl80211_assoc_ml_reconf(struct sk_buff *skb, struct genl_info *info)
+@@ -20893,6 +20934,12 @@ static int nl80211_assoc_ml_reconf(struct sk_buff *skb, struct genl_info *info)
  		     link_id++) {
  			if (!req.add_links[link_id].bss)
  				continue;

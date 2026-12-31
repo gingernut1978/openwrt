@@ -11,7 +11,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -2444,7 +2444,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
+@@ -2458,7 +2458,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
  			continue;
  
  		/* can happen while switching links */
@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			continue;
  
  		sp->last_link = link_id;
-@@ -5309,7 +5310,8 @@ static void mac80211_hwsim_unassign_vif_chanctx(struct ieee80211_hw *hw,
+@@ -5323,7 +5324,8 @@ static void mac80211_hwsim_unassign_vif_chanctx(struct ieee80211_hw *hw,
  	hwsim_check_chanctx_magic(ctx);
  
  	/* if we deactivate a link while associated suspend it first */
@@ -31,7 +31,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		struct sk_buff *skb;
  
  		skb = ieee80211_nullfunc_get(hw, vif, link_conf->link_id, true);
-@@ -8444,6 +8446,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -8466,6 +8468,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  			      NL80211_EXT_FEATURE_AP_RESTRICTED_TWT);
  	wiphy_ext_feature_set(hw->wiphy,
  			      NL80211_EXT_FEATURE_CSA_BEACON_UPDATE);

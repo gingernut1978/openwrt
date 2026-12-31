@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4754,6 +4754,27 @@ struct ieee80211_prep_tx_info {
+@@ -4770,6 +4770,27 @@ struct ieee80211_prep_tx_info {
   *	if the requested TID-To-Link mapping can be accepted or not.
   *	If it's not accepted the driver may suggest a preferred mapping and
   *	modify @ttlm parameter with the suggested TID-to-Link mapping.
@@ -55,7 +55,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @prep_add_interface: prepare for interface addition. This can be used by
   *      drivers to prepare for the addition of a new interface, e.g., allocate
   *      the needed resources etc. This callback doesn't guarantee that an
-@@ -5173,6 +5194,11 @@ struct ieee80211_ops {
+@@ -5189,6 +5210,11 @@ struct ieee80211_ops {
  	enum ieee80211_neg_ttlm_res
  	(*can_neg_ttlm)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			struct ieee80211_neg_ttlm *ttlm);
@@ -67,7 +67,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	void (*prep_add_interface)(struct ieee80211_hw *hw,
  				   enum nl80211_iftype type);
  	int (*set_eml_op_mode)(struct ieee80211_hw *hw,
-@@ -6018,6 +6044,43 @@ bool ieee80211_beacon_cntdwn_is_complete(struct ieee80211_vif *vif,
+@@ -6036,6 +6062,43 @@ bool ieee80211_beacon_cntdwn_is_complete(struct ieee80211_vif *vif,
   */
  void ieee80211_color_change_finish(struct ieee80211_vif *vif, u8 link_id);
  
@@ -113,7 +113,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	of an AP link is clear
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -6087,6 +6087,36 @@ void ieee80211_color_change_finish(struct ieee80211_vif *vif, u8 link_id)
+@@ -6042,6 +6042,36 @@ void ieee80211_color_change_finish(struct ieee80211_vif *vif, u8 link_id)
  }
  EXPORT_SYMBOL_GPL(ieee80211_color_change_finish);
  
@@ -150,7 +150,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_crit_update_done_work(struct wiphy *wiphy,
  				     struct wiphy_work *work)
  {
-@@ -6406,6 +6436,28 @@ ieee80211_set_ttlm(struct wiphy *wiphy, struct net_device *dev,
+@@ -6366,6 +6396,28 @@ ieee80211_set_ttlm(struct wiphy *wiphy, struct net_device *dev,
  	return ieee80211_req_neg_ttlm(sdata, params);
  }
  
@@ -179,7 +179,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  ieee80211_assoc_ml_reconf(struct wiphy *wiphy, struct net_device *dev,
  			  struct cfg80211_ml_reconf_req *req)
-@@ -6578,6 +6630,8 @@ const struct cfg80211_ops mac80211_config_ops = {
+@@ -6538,6 +6590,8 @@ const struct cfg80211_ops mac80211_config_ops = {
  	.del_link_station = ieee80211_del_link_station,
  	.set_hw_timestamp = ieee80211_set_hw_timestamp,
  	.set_ttlm = ieee80211_set_ttlm,
@@ -190,7 +190,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	.set_epcs = ieee80211_set_epcs,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1770,6 +1770,42 @@ drv_can_neg_ttlm(struct ieee80211_local *local,
+@@ -1754,6 +1754,42 @@ drv_can_neg_ttlm(struct ieee80211_local *local,
  	return res;
  }
  
@@ -235,7 +235,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		       enum nl80211_iftype type)
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1146,6 +1146,8 @@ static inline u32 ieee80211_crit_update_id(s64 val)
+@@ -1154,6 +1154,8 @@ static inline u32 ieee80211_crit_update_id(s64 val)
  	return (u64)val >> 32;
  }
  
@@ -244,7 +244,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_link_data_ap {
  	struct beacon_data __rcu *beacon;
  	struct probe_resp __rcu *probe_resp;
-@@ -1162,6 +1164,9 @@ struct ieee80211_link_data_ap {
+@@ -1170,6 +1172,9 @@ struct ieee80211_link_data_ap {
  
  	/* IEEE80211_CRIT_UPDATE() */
  	atomic64_t crit_update;
@@ -256,7 +256,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  struct ieee80211_link_data {
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -3330,6 +3330,63 @@ TRACE_EVENT(stop_queue,
+@@ -3325,6 +3325,63 @@ TRACE_EVENT(stop_queue,
  	)
  );
  

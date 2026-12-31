@@ -17,7 +17,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 ---
 --- a/drivers/net/wireless/ath/ath11k/mac.c
 +++ b/drivers/net/wireless/ath/ath11k/mac.c
-@@ -11074,8 +11074,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -11083,8 +11083,9 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  
  	if (old_state == IEEE80211_STA_NOTEXIST &&
  	    new_state == IEEE80211_STA_NONE) {

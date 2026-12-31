@@ -13,7 +13,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -25418,7 +25418,9 @@ void cfg80211_epcs_changed(struct net_device *netdev, bool enabled)
+@@ -25775,7 +25775,9 @@ void cfg80211_epcs_changed(struct net_device *netdev, bool enabled)
  		return;
  	}
  

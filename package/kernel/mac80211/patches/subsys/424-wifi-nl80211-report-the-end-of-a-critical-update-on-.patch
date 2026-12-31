@@ -47,7 +47,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct mac_address {
-@@ -10873,6 +10878,20 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
+@@ -11010,6 +11015,20 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
   */
  void cfg80211_links_removed(struct net_device *dev, u16 link_mask);
  
@@ -147,7 +147,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1201,6 +1201,7 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1220,6 +1220,7 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_ASSOC_CIP] = { .type = NLA_FLAG },
  	[NL80211_ATTR_CIP_CAPABILITIES] = { .type = NLA_U8 },
  	[NL80211_ATTR_ASSOC_PROTECTED_TWT] = { .type = NLA_FLAG },
@@ -155,7 +155,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -6961,6 +6962,15 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
+@@ -7003,6 +7004,15 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  		bcn->he_bss_color_valid = true;
  	}
  
@@ -171,7 +171,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (attrs[NL80211_ATTR_MBSSID_ELEMS]) {
  		struct cfg80211_mbssid_elems *mbssid =
  			nl80211_parse_mbssid_elems(&rdev->wiphy,
-@@ -22270,6 +22280,61 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
+@@ -22465,6 +22475,61 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
  }
  EXPORT_SYMBOL(cfg80211_links_removed);
  
@@ -235,7 +235,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4305,6 +4305,24 @@ TRACE_EVENT(cfg80211_links_removed,
+@@ -4383,6 +4383,24 @@ TRACE_EVENT(cfg80211_links_removed,
  		  __entry->link_mask)
  );
  

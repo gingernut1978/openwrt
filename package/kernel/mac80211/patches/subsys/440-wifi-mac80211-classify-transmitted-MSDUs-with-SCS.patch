@@ -20,7 +20,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2318,6 +2318,7 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
+@@ -2343,6 +2343,7 @@ int ieee80211_set_scs(struct wiphy *wiphy, struct net_device *dev,
  int ieee80211_set_mscs(struct wiphy *wiphy, struct net_device *dev,
  		       const u8 *peer, struct cfg80211_mscs_desc *desc);
  void ieee80211_sta_scs_free(struct sta_info *sta);
@@ -30,7 +30,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_link_setup(struct ieee80211_link_data *link);
 --- a/net/mac80211/mesh.c
 +++ b/net/mac80211/mesh.c
-@@ -800,7 +800,8 @@ bool ieee80211_mesh_xmit_fast(struct ieee80211_sub_if_data *sdata,
+@@ -801,7 +801,8 @@ bool ieee80211_mesh_xmit_fast(struct ieee80211_sub_if_data *sdata,
  	if (!skb)
  		return true;
  
@@ -113,7 +113,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (key)
  		info->control.hw_key = &key->conf;
-@@ -6820,7 +6823,8 @@ int ieee80211_tx_control_port(struct wiphy *wiphy, struct net_device *dev,
+@@ -6825,7 +6828,8 @@ int ieee80211_tx_control_port(struct wiphy *wiphy, struct net_device *dev,
  	if (IS_ERR(sta))
  		sta = NULL;
  

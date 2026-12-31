@@ -43,7 +43,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2483,6 +2483,9 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+@@ -2484,6 +2484,9 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
  {
  	int ret;
  
@@ -53,7 +53,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	mutex_lock(&ab->core_lock);
  	ath11k_hif_irq_disable(ab);
  	ath11k_hif_ce_irq_disable(ab);
-@@ -2608,6 +2611,8 @@ void ath11k_core_pre_reconfigure_recovery(struct ath11k_base *ab)
+@@ -2609,6 +2612,8 @@ void ath11k_core_pre_reconfigure_recovery(struct ath11k_base *ab)
  	}
  
  	wake_up(&ab->wmi_ab.tx_credits_wq);

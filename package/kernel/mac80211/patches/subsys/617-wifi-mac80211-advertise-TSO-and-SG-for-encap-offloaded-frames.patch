@@ -48,7 +48,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -3320,6 +3320,21 @@ enum ieee80211_hw_flags {
+@@ -3333,6 +3333,21 @@ enum ieee80211_hw_flags {
   * @netdev_features: netdev features to be set in each netdev created
   *	from this HW. Note that not all features are usable with mac80211,
   *	other features will be rejected during HW registration.
@@ -70,7 +70,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   *
   * @uapsd_queues: This bitmap is included in (re)association frame to indicate
   *	for each access category if it is uAPSD trigger-enabled and delivery-
-@@ -3385,6 +3400,8 @@ struct ieee80211_hw {
+@@ -3398,6 +3413,8 @@ struct ieee80211_hw {
  		s16 accuracy;
  	} radiotap_timestamp;
  	netdev_features_t netdev_features;
@@ -89,7 +89,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/netdevice.h>
  #include <linux/rtnetlink.h>
  #include <linux/kcov.h>
-@@ -1026,11 +1027,28 @@ static int ieee80211_netdev_setup_tc(struct net_device *dev,
+@@ -1020,11 +1021,28 @@ static int ieee80211_netdev_setup_tc(struct net_device *dev,
  	return drv_net_setup_tc(local, sdata, dev, type, type_data);
  }
  
@@ -118,7 +118,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.ndo_set_rx_mode	= ieee80211_set_multicast_list,
  	.ndo_set_mac_address 	= ieee80211_change_mac,
  	.ndo_setup_tc		= ieee80211_netdev_setup_tc,
-@@ -1069,6 +1087,7 @@ static const struct net_device_ops ieee80211_monitorif_ops = {
+@@ -1063,6 +1081,7 @@ static const struct net_device_ops ieee80211_monitorif_ops = {
  	.ndo_stop		= ieee80211_stop,
  	.ndo_uninit		= ieee80211_uninit,
  	.ndo_start_xmit		= ieee80211_monitor_start_xmit,
@@ -126,7 +126,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	.ndo_set_rx_mode	= ieee80211_set_multicast_list,
  	.ndo_set_mac_address 	= ieee80211_change_mac,
  	.ndo_select_queue	= ieee80211_monitor_select_queue,
-@@ -2553,6 +2572,15 @@ int ieee80211_if_add(struct ieee80211_local *local, const char *name,
+@@ -2545,6 +2564,15 @@ int ieee80211_if_add(struct ieee80211_local *local, const char *name,
  			sdata->u.mgd.use_4addr = params->use_4addr;
  
  		ndev->features |= local->hw.netdev_features;
@@ -144,7 +144,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  					MAC80211_SUPPORTED_FEATURES_TX;
 --- a/net/mac80211/main.c
 +++ b/net/mac80211/main.c
-@@ -1244,7 +1244,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
+@@ -1246,7 +1246,13 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
  	}
  
  	/* Only HW csum features are currently compatible with mac80211 */
@@ -169,7 +169,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  #include <linux/etherdevice.h>
  #include <linux/bitmap.h>
  #include <linux/rcupdate.h>
-@@ -3910,7 +3911,7 @@ ieee80211_sdata_netdev_features(struct ieee80211_sub_if_data *sdata)
+@@ -3912,7 +3913,7 @@ ieee80211_sdata_netdev_features(struct ieee80211_sub_if_data *sdata)
  static struct sk_buff *
  ieee80211_tx_skb_fixup(struct sk_buff *skb, netdev_features_t features)
  {

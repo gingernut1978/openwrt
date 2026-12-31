@@ -12,7 +12,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4708,6 +4708,8 @@ struct ieee80211_prep_tx_info {
+@@ -4721,6 +4721,8 @@ struct ieee80211_prep_tx_info {
   * @set_sar_specs: Update the SAR (TX power) settings.
   * @sta_set_decap_offload: Called to notify the driver when a station is allowed
   *	to use rx decapsulation offload
@@ -21,7 +21,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @add_twt_setup: Update hw with TWT agreement parameters received from the peer.
   *	This callback allows the hw to check if requested parameters
   *	are supported and if there is enough room for a new agreement.
-@@ -5134,6 +5136,9 @@ struct ieee80211_ops {
+@@ -5150,6 +5152,9 @@ struct ieee80211_ops {
  	void (*sta_set_decap_offload)(struct ieee80211_hw *hw,
  				      struct ieee80211_vif *vif,
  				      struct ieee80211_sta *sta, bool enabled);
@@ -33,7 +33,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			      struct ieee80211_twt_setup *twt);
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2913,8 +2913,12 @@ static int sta_apply_parameters(struct ieee80211_local *local,
+@@ -2854,8 +2854,12 @@ static int sta_apply_parameters(struct ieee80211_local *local,
  	if (ieee80211_vif_is_mesh(&sdata->vif))
  		sta_apply_mesh_params(local, sta, params);
  
@@ -62,7 +62,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		   new_state == IEEE80211_STA_AUTH) {
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1623,6 +1623,25 @@ static inline void drv_sta_set_decap_offload(struct ieee80211_local *local,
+@@ -1607,6 +1607,25 @@ static inline void drv_sta_set_decap_offload(struct ieee80211_local *local,
  	trace_drv_return_void(local);
  }
  
@@ -90,7 +90,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     struct ieee80211_sta *sta,
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -873,8 +873,13 @@ static int sta_info_insert_drv_state(struct ieee80211_local *local,
+@@ -957,8 +957,13 @@ static int sta_info_insert_drv_state(struct ieee80211_local *local,
  		 * Drivers using legacy sta_add/sta_remove callbacks only
  		 * get uploaded set to true after sta_add is called.
  		 */
@@ -107,7 +107,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -2496,6 +2496,33 @@ DEFINE_EVENT(sta_flag_evt, drv_sta_set_decap_offload,
+@@ -2491,6 +2491,33 @@ DEFINE_EVENT(sta_flag_evt, drv_sta_set_decap_offload,
  	TP_ARGS(local, sdata, sta, enabled)
  );
  

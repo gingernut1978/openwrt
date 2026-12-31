@@ -29,7 +29,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -2117,7 +2117,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
+@@ -2116,7 +2116,8 @@ int ieee80211_reconfig(struct ieee80211_local *local)
  		unsigned int link_id;
  		u32 active_links = 0;
  

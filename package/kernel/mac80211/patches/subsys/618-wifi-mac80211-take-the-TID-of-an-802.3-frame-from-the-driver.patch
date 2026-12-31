@@ -46,7 +46,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
   */
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -5557,6 +5557,11 @@ static void __ieee80211_rx_handle_8023(struct ieee80211_hw *hw,
+@@ -5552,6 +5552,11 @@ static void __ieee80211_rx_handle_8023(struct ieee80211_hw *hw,
  	rx.skb = skb;
  	rx.local = local;
  	rx.list = list;

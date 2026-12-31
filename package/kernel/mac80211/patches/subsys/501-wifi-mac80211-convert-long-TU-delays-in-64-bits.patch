@@ -14,39 +14,28 @@ Convert both delays to ktime in 64 bits.
 Fixes: 8eb8dd2ffbbb ("wifi: mac80211: Support link removal using Reconfiguration ML element")
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
+--- a/include/linux/ieee80211.h
++++ b/include/linux/ieee80211.h
+@@ -2584,9 +2584,10 @@ static inline unsigned long ieee80211_tu_to_usec(unsigned long tu)
+  * @tu: the TUs
+  * Return: the time value converted to ktime_t (nanoseconds)
+  */
+-static inline ktime_t ieee80211_tu_to_ktime(unsigned long tu)
++static inline ktime_t ieee80211_tu_to_ktime(u64 tu)
+ {
+-	return us_to_ktime(ieee80211_tu_to_usec(tu));
++	/* ieee80211_tu_to_usec() wraps above 4194303 TU on 32-bit */
++	return us_to_ktime(tu * 1024);
+ }
+ 
+ static inline bool __ieee80211_check_tim(const struct ieee80211_tim_ie *tim,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2585,6 +2585,13 @@ static inline int __ieee80211_resume(struct ieee80211_hw *hw)
+@@ -2623,6 +2623,7 @@ static inline int __ieee80211_resume(struct ieee80211_hw *hw)
  
  /* utility functions/constants */
  extern const void *const mac80211_wiphy_privid; /* for wiphy privid */
 +
-+/* ieee80211_tu_to_usec() wraps above 4194303 TU on 32-bit */
-+static inline ktime_t ieee80211_tu_to_ktime(u64 tu)
-+{
-+	return us_to_ktime(tu * 1024);
-+}
-+
  const char *ieee80211_conn_mode_str(enum ieee80211_conn_mode mode);
  enum ieee80211_conn_bw_limit
  ieee80211_min_bw_limit_from_chandef(struct cfg80211_chan_def *chandef);
---- a/net/mac80211/mlme.c
-+++ b/net/mac80211/mlme.c
-@@ -3515,7 +3515,7 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
- 	/* we may have to handle timeout for deactivated link in software */
- 	now = ktime_get_boottime();
- 	csa_time_tu = (max_t(int, csa_ie.count, 1) - 1) * link->conf->beacon_int;
--	link->u.mgd.csa.time = now + us_to_ktime(ieee80211_tu_to_usec(csa_time_tu));
-+	link->u.mgd.csa.time = now + ieee80211_tu_to_ktime(csa_time_tu);
- 
- 	if (ieee80211_vif_link_active(&sdata->vif, link->link_id) &&
- 	    local->ops->channel_switch) {
-@@ -7913,7 +7913,7 @@ static void ieee80211_ml_reconfiguration(struct ieee80211_sub_if_data *sdata,
- 	sdata->u.mgd.removed_links |= removed_links;
- 	wiphy_hrtimer_work_queue(sdata->local->hw.wiphy,
- 				 &sdata->u.mgd.ml_reconf_work,
--				 us_to_ktime(ieee80211_tu_to_usec(delay)));
-+				 ieee80211_tu_to_ktime(delay));
- }
- 
- static int ieee80211_ttlm_set_links(struct ieee80211_sub_if_data *sdata,

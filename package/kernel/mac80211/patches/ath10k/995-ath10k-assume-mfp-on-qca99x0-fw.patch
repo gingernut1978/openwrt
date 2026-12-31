@@ -36,7 +36,7 @@ Signed-off-by: Mirko Vogt <foss@mirko.in>
 
 --- a/drivers/net/wireless/ath/ath10k/core.c
 +++ b/drivers/net/wireless/ath/ath10k/core.c
-@@ -2234,6 +2234,18 @@ static int ath10k_core_fetch_firmware_files(struct ath10k *ar)
+@@ -2259,6 +2259,18 @@ static int ath10k_core_fetch_firmware_files(struct ath10k *ar)
  success:
  	ath10k_dbg(ar, ATH10K_DBG_BOOT, "using fw api %d\n", ar->fw_api);
  

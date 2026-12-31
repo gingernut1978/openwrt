@@ -10,7 +10,7 @@ Signed-off-by: Rosen Penev <rosenp@gmail.com>
 ---
 --- a/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
 +++ b/drivers/net/wireless/ralink/rt2x00/rt2800lib.c
-@@ -10953,6 +10953,16 @@ static void rt2800_efuse_read(struct rt2x00_dev *rt2x00dev, unsigned int i)
+@@ -10951,6 +10951,16 @@ static void rt2800_efuse_read(struct rt2x00_dev *rt2x00dev, unsigned int i)
  	mutex_unlock(&rt2x00dev->csr_mutex);
  }
  

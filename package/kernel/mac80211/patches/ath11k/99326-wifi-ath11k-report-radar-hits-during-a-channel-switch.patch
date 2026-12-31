@@ -154,7 +154,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  	mutex_unlock(&ar->conf_mutex);
  
  	return 0;
-@@ -11553,6 +11637,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
+@@ -11562,6 +11646,7 @@ int ath11k_mac_allocate(struct ath11k_base *ab)
  		INIT_WORK(&ar->channel_update_work, ath11k_regd_update_chan_list_work);
  		INIT_LIST_HEAD(&ar->channel_update_queue);
  		INIT_WORK(&ar->regd_update_work, ath11k_regd_update_work);

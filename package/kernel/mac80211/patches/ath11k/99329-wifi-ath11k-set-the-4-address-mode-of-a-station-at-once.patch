@@ -94,7 +94,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  }
  
  static void ath11k_mac_op_sta_rc_update(struct ieee80211_hw *hw,
-@@ -10576,10 +10572,8 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10585,10 +10581,8 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  
  	/* cancel must be done outside the mutex to avoid deadlock */
  	if ((old_state == IEEE80211_STA_NONE &&
@@ -106,7 +106,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	mutex_lock(&ar->conf_mutex);
  
-@@ -10592,7 +10586,6 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
+@@ -10601,7 +10595,6 @@ static int ath11k_mac_op_sta_state(struct ieee80211_hw *hw,
  		arsta->arvif = arvif;
  		arsta->peer_ps_state = WMI_PEER_PS_STATE_DISABLED;
  		INIT_WORK(&arsta->update_wk, ath11k_sta_rc_update_wk);

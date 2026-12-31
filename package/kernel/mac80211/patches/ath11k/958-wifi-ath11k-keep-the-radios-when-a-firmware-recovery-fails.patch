@@ -59,7 +59,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
 
 --- a/drivers/net/wireless/ath/ath11k/core.c
 +++ b/drivers/net/wireless/ath/ath11k/core.c
-@@ -2217,11 +2217,13 @@ err_spectral_unregister:
+@@ -2218,11 +2218,13 @@ err_spectral_unregister:
  err_thermal_unregister:
  	ath11k_thermal_unregister(ab);
  err_mac_unregister:
@@ -75,7 +75,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  
  	return ret;
  }
-@@ -2375,7 +2377,8 @@ static int ath11k_core_start(struct ath11k_base *ab)
+@@ -2376,7 +2378,8 @@ static int ath11k_core_start(struct ath11k_base *ab)
  err_reo_cleanup:
  	ath11k_dp_pdev_reo_cleanup(ab);
  err_mac_destroy:
@@ -85,7 +85,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
  err_hif_stop:
  	ath11k_hif_stop(ab);
  err_wmi_detach:
-@@ -2459,7 +2462,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
+@@ -2460,7 +2463,8 @@ int ath11k_core_qmi_firmware_ready(struct ath11k_base *ab)
  
  err_core_stop:
  	ath11k_core_stop(ab);
