@@ -54,7 +54,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  #define HWSIM_VIF_MAGIC	0x69537748
-@@ -2315,6 +2333,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
+@@ -2329,6 +2347,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
  			      struct ieee80211_link_sta **link_sta)
  {
  	struct hwsim_sta_priv *sp = (void *)sta->drv_priv;
@@ -63,7 +63,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int i;
  
  	if (!ieee80211_vif_is_mld(vif))
-@@ -2325,6 +2345,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
+@@ -2339,6 +2359,8 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
  	if (WARN_ON_ONCE(!sta || !sta->valid_links))
  		return &vif->bss_conf;
  
@@ -72,7 +72,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for (i = 0; i < ARRAY_SIZE(vif->link_conf); i++) {
  		struct ieee80211_bss_conf *bss_conf;
  		unsigned int link_id;
-@@ -2335,6 +2357,9 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
+@@ -2349,6 +2371,9 @@ mac80211_hwsim_select_tx_link(struct mac80211_hwsim_data *data,
  		if (!(vif->active_links & BIT(link_id)))
  			continue;
  
@@ -82,7 +82,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (!(sp->active_links_rx & BIT(link_id)))
  			continue;
  
-@@ -2796,11 +2821,16 @@ static void mac80211_hwsim_stop(struct ieee80211_hw *hw, bool suspend)
+@@ -2810,11 +2835,16 @@ static void mac80211_hwsim_stop(struct ieee80211_hw *hw, bool suspend)
  static int mac80211_hwsim_add_interface(struct ieee80211_hw *hw,
  					struct ieee80211_vif *vif)
  {
@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (vif->type != NL80211_IFTYPE_MONITOR)
  		mac80211_hwsim_config_mac_nl(hw, vif->addr, true);
  
-@@ -2848,6 +2878,34 @@ static int mac80211_hwsim_change_interface(struct ieee80211_hw *hw,
+@@ -2862,6 +2892,34 @@ static int mac80211_hwsim_change_interface(struct ieee80211_hw *hw,
  	return 0;
  }
  
@@ -134,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void mac80211_hwsim_remove_interface(
  	struct ieee80211_hw *hw, struct ieee80211_vif *vif)
  {
-@@ -2855,6 +2913,11 @@ static void mac80211_hwsim_remove_interface(
+@@ -2869,6 +2927,11 @@ static void mac80211_hwsim_remove_interface(
  		  __func__, ieee80211_vif_type_p2p(vif),
  		  vif->addr);
  	hwsim_check_magic(vif);
@@ -146,7 +146,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	hwsim_clear_magic(vif);
  	if (vif->type != NL80211_IFTYPE_MONITOR)
  		mac80211_hwsim_config_mac_nl(hw, vif->addr, false);
-@@ -2883,6 +2946,130 @@ void mac80211_hwsim_tx_frame(struct ieee80211_hw *hw,
+@@ -2897,6 +2960,130 @@ void mac80211_hwsim_tx_frame(struct ieee80211_hw *hw,
  	dev_kfree_skb(skb);
  }
  
@@ -277,7 +277,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void __mac80211_hwsim_beacon_tx(struct ieee80211_bss_conf *link_conf,
  				       struct mac80211_hwsim_data *data,
  				       struct ieee80211_hw *hw,
-@@ -2919,6 +3106,7 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
+@@ -2933,6 +3120,7 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
  			     link_data[link_id]);
  	struct ieee80211_hw *hw = data->hw;
  	struct sk_buff *skb;
@@ -285,7 +285,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	hwsim_check_magic(vif);
  
-@@ -2936,25 +3124,56 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
+@@ -2950,25 +3138,56 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
  	if (tx_bss_conf && tx_bss_conf != link_conf)
  		return;
  
@@ -343,7 +343,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		__mac80211_hwsim_beacon_tx(link_conf, data, hw, vif, skb);
  	}
  
-@@ -3195,6 +3414,8 @@ static void mac80211_hwsim_link_info_changed(struct ieee80211_hw *hw,
+@@ -3209,6 +3428,8 @@ static void mac80211_hwsim_link_info_changed(struct ieee80211_hw *hw,
  		wiphy_dbg(hw->wiphy, "  BCN EN: %d (BI=%u)\n",
  			  info->enable_beacon, info->beacon_int);
  		vp->bcn_en = info->enable_beacon;
@@ -352,7 +352,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (data->started &&
  		    !hrtimer_active(&link_data->beacon_timer) &&
  		    info->enable_beacon) {
-@@ -3576,6 +3797,142 @@ mac80211_hwsim_can_neg_ttlm(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
+@@ -3590,6 +3811,142 @@ mac80211_hwsim_can_neg_ttlm(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  	return NEG_TTLM_RES_ACCEPT;
  }
  
@@ -495,7 +495,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_NL80211_TESTMODE
  /*
   * This section contains example code for using netlink
-@@ -4130,6 +4487,8 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
+@@ -4144,6 +4501,8 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
  
  	wiphy_dbg(hw->wiphy, "%s:\n", __func__);
  
@@ -504,7 +504,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for_each_set_bit(i, &rem, IEEE80211_MLD_MAX_NUM_LINKS) {
  		mac80211_hwsim_config_mac_nl(hw, old[i]->addr, false);
  		wiphy_dbg(hw->wiphy,
-@@ -5009,6 +5368,8 @@ static const struct ieee80211_ops mac80211_hwsim_mlo_ops = {
+@@ -5029,6 +5388,8 @@ static const struct ieee80211_ops mac80211_hwsim_mlo_ops = {
  	.link_sta_statistics = mac80211_hwsim_link_sta_statistics,
  	.sta_state = mac80211_hwsim_sta_state,
  	.can_neg_ttlm = mac80211_hwsim_can_neg_ttlm,
@@ -513,7 +513,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  struct hwsim_new_radio_params {
-@@ -6841,6 +7202,11 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6863,6 +7224,11 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  		hw->wiphy->iftype_ext_capab = mac80211_hwsim_iftypes_ext_capa;
  		hw->wiphy->num_iftype_ext_capab =
  			ARRAY_SIZE(mac80211_hwsim_iftypes_ext_capa);

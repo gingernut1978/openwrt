@@ -59,7 +59,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__le16 frame_control;
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1982,6 +1982,7 @@ struct ieee802_11_elems {
+@@ -2002,6 +2002,7 @@ struct ieee802_11_elems {
  	const u8 *ext_supp_rates;
  	const u8 *wmm_info;
  	const u8 *wmm_param;
@@ -69,7 +69,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	const struct ieee80211_vht_cap *vht_cap_elem;
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -3081,6 +3081,9 @@ static void ieee80211_chswitch_post_beacon(struct ieee80211_link_data *link)
+@@ -3177,6 +3177,9 @@ static void ieee80211_chswitch_post_beacon(struct ieee80211_link_data *link)
  		return;
  	}
  
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ap_sta = sta_info_get(sdata, sdata->vif.cfg.ap_addr);
  	if (WARN_ON(!ap_sta))
  		return;
-@@ -4165,50 +4168,36 @@ void ieee80211_mgd_set_link_qos_params(struct ieee80211_link_data *link)
+@@ -4261,50 +4264,36 @@ void ieee80211_mgd_set_link_qos_params(struct ieee80211_link_data *link)
  }
  
  /* MLME */
@@ -150,7 +150,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	memset(&params, 0, sizeof(params));
  
  	sdata->wmm_acm = 0;
-@@ -4224,9 +4213,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
+@@ -4320,9 +4309,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
  				sdata->wmm_acm |= BIT(1) | BIT(2); /* BK/- */
  			if (uapsd_queues & IEEE80211_WMM_IE_STA_QOSINFO_AC_BK)
  				uapsd = true;
@@ -160,7 +160,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			break;
  		case 2: /* AC_VI */
  			ac = IEEE80211_AC_VI;
-@@ -4234,9 +4220,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
+@@ -4330,9 +4316,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
  				sdata->wmm_acm |= BIT(4) | BIT(5); /* CL/VI */
  			if (uapsd_queues & IEEE80211_WMM_IE_STA_QOSINFO_AC_VI)
  				uapsd = true;
@@ -170,7 +170,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			break;
  		case 3: /* AC_VO */
  			ac = IEEE80211_AC_VO;
-@@ -4244,9 +4227,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
+@@ -4340,9 +4323,6 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
  				sdata->wmm_acm |= BIT(6) | BIT(7); /* VO/NC */
  			if (uapsd_queues & IEEE80211_WMM_IE_STA_QOSINFO_AC_VO)
  				uapsd = true;
@@ -180,7 +180,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			break;
  		case 0: /* AC_BE */
  		default:
-@@ -4255,12 +4235,14 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
+@@ -4351,12 +4331,14 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
  				sdata->wmm_acm |= BIT(0) | BIT(3); /* BE/EE */
  			if (uapsd_queues & IEEE80211_WMM_IE_STA_QOSINFO_AC_BE)
  				uapsd = true;
@@ -198,7 +198,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		params[ac].aifs = pos[0] & 0x0f;
  
  		if (params[ac].aifs < 2) {
-@@ -4301,6 +4283,44 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
+@@ -4397,6 +4379,44 @@ _ieee80211_sta_wmm_params(struct ieee80211_local *local,
  	return true;
  }
  
@@ -243,7 +243,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool
  ieee80211_sta_wmm_params(struct ieee80211_local *local,
  			 struct ieee80211_link_data *link,
-@@ -11899,20 +11919,92 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
+@@ -12398,20 +12418,92 @@ int ieee80211_mgd_set_epcs(struct ieee80211_sub_if_data *sdata, bool enable)
  	return 0;
  }
  
@@ -345,7 +345,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* Directly parse the sub elements as the common information doesn't
  	 * hold any useful information.
-@@ -11956,15 +12048,34 @@ static void ieee80211_ml_epcs(struct ieee80211_sub_if_data *sdata,
+@@ -12455,15 +12547,34 @@ static void ieee80211_ml_epcs(struct ieee80211_sub_if_data *sdata,
  						    IEEE80211_FTYPE_MGMT |
  						    IEEE80211_STYPE_ACTION,
  						    NULL);
@@ -390,7 +390,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/parse.c
 +++ b/net/mac80211/parse.c
-@@ -459,6 +459,13 @@ _ieee802_11_parse_elems_full(struct ieee80211_elems_parse_params *params,
+@@ -498,6 +498,13 @@ _ieee802_11_parse_elems_full(struct ieee80211_elems_parse_params *params,
  					IEEE80211_PARSE_ERR_BAD_ELEM_SIZE;
  			}
  			break;

@@ -173,7 +173,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!sc->led_registered)
  		return;
  
-@@ -78,6 +199,12 @@ void ath_init_leds(struct ath_softc *sc)
+@@ -76,6 +197,12 @@ void ath_init_leds(struct ath_softc *sc)
  	if (AR_SREV_9100(sc->sc_ah))
  		return;
  

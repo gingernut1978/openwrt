@@ -19,7 +19,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -9968,7 +9968,8 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
+@@ -10460,7 +10460,8 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
  		have_sta = sta_info_get(sdata, ap_mld_addr);
  
  	if (mlo && !have_sta &&

@@ -31,7 +31,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -2996,18 +2996,6 @@ static int sta_set_link_sinfo(struct sta_info *sta,
+@@ -3183,18 +3183,6 @@ static int sta_set_link_sinfo(struct sta_info *sta,
  		link_sinfo->filled |= BIT_ULL(NL80211_STA_INFO_TX_FAILED);
  	}
  
@@ -50,7 +50,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (!(link_sinfo->filled & BIT_ULL(NL80211_STA_INFO_AIRTIME_WEIGHT))) {
  		link_sinfo->airtime_weight = sta->airtime_weight;
  		link_sinfo->filled |= BIT_ULL(NL80211_STA_INFO_AIRTIME_WEIGHT);
-@@ -3140,9 +3128,39 @@ static int sta_set_link_sinfo(struct sta_info *sta,
+@@ -3327,9 +3315,39 @@ static int sta_set_link_sinfo(struct sta_info *sta,
  	return 0;
  }
  
@@ -90,7 +90,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_sub_if_data *sdata = sta->sdata;
  	struct ieee80211_local *local = sdata->local;
  	u32 thr = 0;
-@@ -3242,12 +3260,14 @@ int __sta_set_sinfo(struct sta_info *sta, struct station_info *sinfo,
+@@ -3429,12 +3447,14 @@ int __sta_set_sinfo(struct sta_info *sta, struct station_info *sinfo,
  		for (ac = 0; ac < IEEE80211_NUM_ACS; ac++)
  			sinfo->rx_duration += sta->airtime[ac].rx_airtime;
  		sinfo->filled |= BIT_ULL(NL80211_STA_INFO_RX_DURATION);
@@ -105,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	if (!(sinfo->filled & BIT_ULL(NL80211_STA_INFO_AIRTIME_WEIGHT))) {
-@@ -3443,6 +3463,9 @@ int __sta_set_sinfo(struct sta_info *sta, struct station_info *sinfo,
+@@ -3630,6 +3650,9 @@ int __sta_set_sinfo(struct sta_info *sta, struct station_info *sinfo,
  			sinfo->filled |= BIT_ULL(NL80211_STA_INFO_EXPECTED_THROUGHPUT);
  			sinfo->expected_throughput = est_thr;
  		}

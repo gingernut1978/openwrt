@@ -78,7 +78,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #define HWSIM_ATTR_MAX (__HWSIM_ATTR_MAX - 1)
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_i.h
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_i.h
-@@ -66,8 +66,9 @@ struct mac80211_hwsim_data {
+@@ -70,8 +70,9 @@ struct mac80211_hwsim_data {
  	struct mac80211_hwsim_phy_data *phy_data;
  
  	struct ieee80211_iface_combination if_combination_radio;
@@ -92,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -862,6 +862,22 @@ hwsim_pmsr_capa_policy[NL80211_PMSR_ATTR_MAX + 1] = {
+@@ -876,6 +876,22 @@ hwsim_pmsr_capa_policy[NL80211_PMSR_ATTR_MAX + 1] = {
  	[NL80211_PMSR_ATTR_PEERS] = { .type = NLA_REJECT }, // only for request.
  };
  
@@ -115,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static const struct nla_policy hwsim_genl_policy[HWSIM_ATTR_MAX + 1] = {
  	[HWSIM_ATTR_ADDR_RECEIVER] = NLA_POLICY_ETH_ADDR_COMPAT,
  	[HWSIM_ATTR_ADDR_TRANSMITTER] = NLA_POLICY_ETH_ADDR_COMPAT,
-@@ -896,6 +912,7 @@ static const struct nla_policy hwsim_genl_policy[HWSIM_ATTR_MAX + 1] = {
+@@ -910,6 +926,7 @@ static const struct nla_policy hwsim_genl_policy[HWSIM_ATTR_MAX + 1] = {
  	[HWSIM_ATTR_SUPPORT_NAN_DEVICE] = { .type = NLA_FLAG },
  	[HWSIM_ATTR_SUPPORT_BACKGROUND_RADAR] = { .type = NLA_FLAG },
  	[HWSIM_ATTR_NO_MONITOR] = { .type = NLA_FLAG },
@@ -123,7 +123,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  #if IS_REACHABLE(CONFIG_VIRTIO)
-@@ -4406,6 +4423,8 @@ struct hwsim_new_radio_params {
+@@ -4426,6 +4443,8 @@ struct hwsim_new_radio_params {
  	const struct cfg80211_pmsr_capabilities *pmsr_capa;
  	bool nan_device;
  	bool background_radar;
@@ -132,7 +132,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb, struct net *net,
-@@ -4419,6 +4438,42 @@ static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb, struct net *net,
+@@ -4439,6 +4458,42 @@ static void hwsim_mcast_config_msg(struct sk_buff *mcast_skb, struct net *net,
  					HWSIM_MCGRP_CONFIG, GFP_KERNEL);
  }
  
@@ -175,7 +175,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int append_radio_msg(struct sk_buff *skb, int id,
  			    struct hwsim_new_radio_params *param)
  {
-@@ -4497,6 +4552,12 @@ static int append_radio_msg(struct sk_buff *skb, int id,
+@@ -4517,6 +4572,12 @@ static int append_radio_msg(struct sk_buff *skb, int id,
  		if (ret < 0)
  			return ret;
  	}
@@ -188,7 +188,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return 0;
  }
  
-@@ -5635,6 +5696,179 @@ static void mac80211_hwsim_sband_capab(struct ieee80211_supported_band *sband)
+@@ -5655,6 +5716,179 @@ static void mac80211_hwsim_sband_capab(struct ieee80211_supported_band *sband)
  	}
  }
  
@@ -368,7 +368,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_MAC80211_MESH
  #define HWSIM_MESH_BIT BIT(NL80211_IFTYPE_MESH_POINT)
  #else
-@@ -5731,7 +5965,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -5751,7 +5985,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  	struct net *net;
  	int idx, i;
  	int n_limits = 0;
@@ -376,7 +376,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (WARN_ON(param->channels > 1 && !param->use_chanctx))
  		return -EINVAL;
-@@ -6036,9 +6269,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6058,9 +6291,6 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  
  	for (band = NL80211_BAND_2GHZ; band < NUM_NL80211_BANDS; band++) {
  		struct ieee80211_supported_band *sband = &data->bands[band];
@@ -386,7 +386,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  		sband->band = band;
  
-@@ -6107,31 +6337,22 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6129,31 +6359,22 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  		mac80211_hwsim_sband_capab(sband);
  
  		hw->wiphy->bands[band] = sband;
@@ -426,7 +426,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	if (data->use_chanctx)
-@@ -6240,6 +6461,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -6264,6 +6485,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  
  	/* alloc/register can change the name, we want the right one */
  	param->hwname = wiphy_name(hw->wiphy);
@@ -435,7 +435,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	hwsim_mcast_new_radio(idx, wiphy_net(data->hw->wiphy), info, param);
  
-@@ -6253,6 +6476,7 @@ failed_hw:
+@@ -6277,6 +6500,7 @@ failed_hw:
  failed_bind:
  	device_unregister(data->dev);
  failed_drvdata:
@@ -443,7 +443,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_free_hw(hw);
  failed:
  	return err;
-@@ -6302,6 +6526,7 @@ static void mac80211_hwsim_del_radio(struct mac80211_hwsim_data *data,
+@@ -6330,6 +6554,7 @@ static void mac80211_hwsim_del_radio(struct mac80211_hwsim_data *data,
  	ieee80211_unregister_hw(data->hw);
  	device_release_driver(data->dev);
  	device_unregister(data->dev);
@@ -451,7 +451,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_free_hw(data->hw);
  }
  
-@@ -6339,6 +6564,8 @@ static int mac80211_hwsim_get_radio(struct sk_buff *skb,
+@@ -6367,6 +6592,8 @@ static int mac80211_hwsim_get_radio(struct sk_buff *skb,
  	param.background_radar =
  		wiphy_ext_feature_isset(data->hw->wiphy,
  					NL80211_EXT_FEATURE_RADAR_BACKGROUND);
@@ -460,7 +460,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	res = append_radio_msg(skb, data->idx, &param);
  	if (res < 0)
-@@ -6907,9 +7134,186 @@ static int parse_pmsr_capa(const struct nlattr *pmsr_capa, struct cfg80211_pmsr_
+@@ -6940,9 +7167,186 @@ static int parse_pmsr_capa(const struct nlattr *pmsr_capa, struct cfg80211_pmsr_
  	return 0;
  }
  
@@ -647,7 +647,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	const char *hwname = NULL;
  	int ret;
  
-@@ -7044,6 +7448,24 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
+@@ -7077,6 +7481,24 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
  		param.hwname = hwname;
  	}
  
@@ -672,7 +672,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (info->attrs[HWSIM_ATTR_PMSR_SUPPORT]) {
  		struct cfg80211_pmsr_capabilities *pmsr_capa;
  
-@@ -7064,6 +7486,8 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
+@@ -7097,6 +7519,8 @@ static int hwsim_new_radio_nl(struct sk_buff *msg, struct genl_info *info)
  out_free:
  	kfree(hwname);
  	kfree(param.pmsr_capa);

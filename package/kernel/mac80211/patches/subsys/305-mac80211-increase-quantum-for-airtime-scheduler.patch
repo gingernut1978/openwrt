@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		}
 @@ -4417,7 +4417,8 @@ bool ieee80211_txq_may_transmit(struct ieee80211_hw *hw,
  		}
- 		sta = container_of(iter->txq.sta, struct sta_info, sta);
+ 		sta = sta_from_pub(iter->txq.sta);
  		if (ieee80211_sta_deficit(sta, ac) < 0)
 -			sta->airtime[ac].deficit += sta->airtime_weight;
 +			sta->airtime[ac].deficit += sta->airtime_weight <<

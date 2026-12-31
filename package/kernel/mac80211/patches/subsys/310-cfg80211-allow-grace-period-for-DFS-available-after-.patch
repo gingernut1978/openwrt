@@ -112,7 +112,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/core.h
 +++ b/net/wireless/core.h
-@@ -529,6 +529,8 @@ void cfg80211_set_cac_state(struct wiphy *wiphy,
+@@ -536,6 +536,8 @@ void cfg80211_set_cac_state(struct wiphy *wiphy,
  			    bool cac_ongoing);
  
  void cfg80211_dfs_channels_update_work(struct work_struct *work);
@@ -123,7 +123,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/wireless/mlme.c
 +++ b/net/wireless/mlme.c
-@@ -1201,17 +1201,18 @@ void cfg80211_dfs_channels_update_work(struct work_struct *work)
+@@ -1206,17 +1206,18 @@ void cfg80211_dfs_channels_update_work(struct work_struct *work)
  			if (c->dfs_state == NL80211_DFS_UNAVAILABLE) {
  				time_dfs_update = IEEE80211_DFS_MIN_NOP_TIME_MS;
  				radar_event = NL80211_RADAR_NOP_FINISHED;
@@ -147,7 +147,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				expired[n_expired].state = c->dfs_state;
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -23312,6 +23312,9 @@ void cfg80211_ch_switch_notify(struct net_device *dev,
+@@ -23670,6 +23670,9 @@ void cfg80211_ch_switch_notify(struct net_device *dev,
  		break;
  	case NL80211_IFTYPE_AP:
  	case NL80211_IFTYPE_P2P_GO:
@@ -159,7 +159,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			wdev->links[link_id].ap.csa_reg_power;
 --- a/net/wireless/reg.c
 +++ b/net/wireless/reg.c
-@@ -3036,6 +3036,7 @@ static void reg_copy_dfs_chan_state(struct ieee80211_channel *dst_chan,
+@@ -3048,6 +3048,7 @@ static void reg_copy_dfs_chan_state(struct ieee80211_channel *dst_chan,
  	    dst_chan->dfs_state == NL80211_DFS_USABLE) {
  		dst_chan->dfs_state = src_chan->dfs_state;
  		dst_chan->dfs_state_entered = src_chan->dfs_state_entered;

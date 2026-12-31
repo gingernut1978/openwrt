@@ -57,7 +57,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  #define HWSIM_VIF_MAGIC	0x69537748
-@@ -2916,6 +2928,10 @@ static int mac80211_hwsim_add_interface(struct ieee80211_hw *hw,
+@@ -2930,6 +2942,10 @@ static int mac80211_hwsim_add_interface(struct ieee80211_hw *hw,
  
  	memset(&vp->adv_ttlm, 0, sizeof(vp->adv_ttlm));
  	spin_lock_init(&vp->adv_ttlm.lock);
@@ -68,7 +68,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (vif->type != NL80211_IFTYPE_MONITOR)
  		mac80211_hwsim_config_mac_nl(hw, vif->addr, true);
-@@ -3332,34 +3348,212 @@ ended:
+@@ -3346,34 +3362,212 @@ ended:
  		ieee80211_adv_ttlm_notify(vif, &event, GFP_ATOMIC);
  }
  
@@ -296,7 +296,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
  
  static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
-@@ -3426,7 +3620,7 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
+@@ -3440,7 +3634,7 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
  				ieee80211_crit_update_done(vif, link_id,
  							   ema->bcn[i].offs.crit_update_id);
  			__mac80211_hwsim_beacon_tx(link_conf, data, hw, vif,
@@ -305,7 +305,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			ema->bcn[i].skb = NULL; /* Already freed */
  		}
  		ieee80211_beacon_free_ema_list(ema);
-@@ -3441,7 +3635,8 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
+@@ -3455,7 +3649,8 @@ static void mac80211_hwsim_beacon_tx(void *arg, u8 *mac,
  		if (tim && tim->datalen >= 2 && !tim->data[0])
  			hwsim_adv_ttlm_dtim_set(vif, link_id, tbtt,
  						tim->data[1]);
@@ -315,7 +315,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	}
  
  	while ((skb = ieee80211_get_buffered_bc(hw, vif)) != NULL) {
-@@ -4764,6 +4959,7 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
+@@ -4778,6 +4973,7 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
  					   u16 old_links, u16 new_links,
  					   struct ieee80211_bss_conf *old[IEEE80211_MLD_MAX_NUM_LINKS])
  {
@@ -323,7 +323,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	unsigned long rem = old_links & ~new_links;
  	unsigned long add = new_links & ~old_links;
  	int i;
-@@ -4777,6 +4973,11 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
+@@ -4791,6 +4987,11 @@ static int mac80211_hwsim_change_vif_links(struct ieee80211_hw *hw,
  
  	hwsim_adv_ttlm_dtim_clear(vif, rem | add);
  
@@ -335,7 +335,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for_each_set_bit(i, &rem, IEEE80211_MLD_MAX_NUM_LINKS) {
  		mac80211_hwsim_config_mac_nl(hw, old[i]->addr, false);
  		wiphy_dbg(hw->wiphy,
-@@ -7535,6 +7736,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
+@@ -7557,6 +7758,8 @@ static int mac80211_hwsim_new_radio(struct genl_info *info,
  				      NL80211_EXT_FEATURE_AP_ADV_TTLM);
  		wiphy_ext_feature_set(hw->wiphy,
  				      NL80211_EXT_FEATURE_AP_NEG_TTLM);

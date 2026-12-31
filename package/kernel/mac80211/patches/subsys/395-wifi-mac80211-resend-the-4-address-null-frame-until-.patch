@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	IEEE80211_STATUS_SUBDATA_MASK	= 0x1ff0,
  };
  
-@@ -600,6 +601,9 @@ struct ieee80211_if_managed {
+@@ -604,6 +605,9 @@ struct ieee80211_if_managed {
  	unsigned int uapsd_max_sp_len;
  
  	u8 use_4addr;
@@ -46,15 +46,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	 * State variables for keeping track of RSSI of the AP currently
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -44,6 +44,7 @@
+@@ -45,6 +45,7 @@
  #define IEEE80211_ASSOC_TIMEOUT_LONG	(HZ / 2)
  #define IEEE80211_ASSOC_TIMEOUT_SHORT	(HZ / 10)
  #define IEEE80211_ASSOC_MAX_TRIES	3
 +#define IEEE80211_4ADDR_NULLFUNC_MAX_TRIES	10
  
- #define IEEE80211_ADV_TTLM_SAFETY_BUFFER_MS (100 * USEC_PER_MSEC)
+ #define IEEE80211_ADV_TTLM_SAFETY_BUFFER	(100 * USEC_PER_MSEC)
  #define IEEE80211_ADV_TTLM_ST_UNDERFLOW 0xff00
-@@ -2845,15 +2846,20 @@ void ieee80211_send_nullfunc(struct ieee80211_local *local,
+@@ -2941,15 +2942,20 @@ void ieee80211_send_nullfunc(struct ieee80211_local *local,
  	ieee80211_tx_skb(sdata, skb);
  }
  
@@ -79,7 +79,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	skb = dev_alloc_skb(local->hw.extra_tx_headroom + 30);
  	if (!skb)
-@@ -2870,11 +2876,42 @@ void ieee80211_send_4addr_nullfunc(struct ieee80211_local *local,
+@@ -2966,11 +2972,42 @@ void ieee80211_send_4addr_nullfunc(struct ieee80211_local *local,
  	memcpy(nullfunc->addr3, sdata->vif.cfg.ap_addr, ETH_ALEN);
  	memcpy(nullfunc->addr4, sdata->vif.addr, ETH_ALEN);
  
@@ -124,17 +124,16 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /* spectrum management related things */
  static void ieee80211_csa_switch_work(struct wiphy *wiphy,
  				      struct wiphy_work *work)
-@@ -4757,6 +4794,9 @@ static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
- 	wiphy_work_cancel(sdata->local->hw.wiphy,
- 			  &ifmgd->teardown_ttlm_work);
+@@ -4639,6 +4676,8 @@ void ieee80211_mgd_reset_ap_state(struct ieee80211_sub_if_data *sdata)
  
-+	wiphy_delayed_work_cancel(sdata->local->hw.wiphy,
-+				  &ifmgd->nullfunc_4addr_work);
+ 	wiphy_work_cancel(wiphy, &ifmgd->teardown_ttlm_work);
+ 
++	wiphy_delayed_work_cancel(wiphy, &ifmgd->nullfunc_4addr_work);
 +
- 	/* if disconnection happens in the middle of the ML reconfiguration
+ 	/*
+ 	 * if disconnection happens in the middle of the ML reconfiguration
  	 * flow, cfg80211 must called to release the BSS references obtained
- 	 * when the flow started.
-@@ -9597,6 +9637,8 @@ void ieee80211_sta_setup_sdata(struct ieee80211_sub_if_data *sdata)
+@@ -10088,6 +10127,8 @@ void ieee80211_sta_setup_sdata(struct ieee80211_sub_if_data *sdata)
  			ieee80211_teardown_ttlm_work);
  	wiphy_hrtimer_work_init(&ifmgd->uhr_omp.status_work,
  				ieee80211_uhr_omp_req_status_wk);
@@ -143,7 +142,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	ifmgd->flags = 0;
  	ifmgd->powersave = sdata->wdev.ps;
-@@ -10912,6 +10954,8 @@ void ieee80211_mgd_stop(struct ieee80211_sub_if_data *sdata)
+@@ -11409,6 +11450,8 @@ void ieee80211_mgd_stop(struct ieee80211_sub_if_data *sdata)
  				  &ifmgd->tdls_peer_del_work);
  	wiphy_hrtimer_work_cancel(sdata->local->hw.wiphy,
  				  &ifmgd->uhr_omp.status_work);

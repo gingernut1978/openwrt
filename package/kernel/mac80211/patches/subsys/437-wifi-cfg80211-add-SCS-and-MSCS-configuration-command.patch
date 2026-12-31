@@ -178,7 +178,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NL80211_TID_CONFIG_ENABLE: Enable config for the TID
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -723,6 +723,29 @@ sar_policy[NL80211_SAR_ATTR_MAX + 1] = {
+@@ -742,6 +742,29 @@ sar_policy[NL80211_SAR_ATTR_MAX + 1] = {
  	[NL80211_SAR_ATTR_SPECS] = NLA_POLICY_NESTED_ARRAY(sar_specs_policy),
  };
  
@@ -208,7 +208,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static const struct nla_policy
  nl80211_mbssid_config_policy[NL80211_MBSSID_CONFIG_ATTR_MAX + 1] = {
  	[NL80211_MBSSID_CONFIG_ATTR_MAX_INTERFACES] = NLA_POLICY_MIN(NLA_U8, 2),
-@@ -1206,6 +1229,10 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1225,6 +1248,10 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_ASSOC_CIP] = { .type = NLA_FLAG },
  	[NL80211_ATTR_CIP_CAPABILITIES] = { .type = NLA_U8 },
  	[NL80211_ATTR_ASSOC_PROTECTED_TWT] = { .type = NLA_FLAG },
@@ -219,7 +219,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	[NL80211_ATTR_CRIT_UPDATE_ID] = NLA_POLICY_MIN(NLA_U32, 1),
  	[NL80211_ATTR_MLO_ADV_TTLM_LINKS] = NLA_POLICY_MIN(NLA_U16, 1),
  	[NL80211_ATTR_MLO_ADV_TTLM_SWITCH_TIME] =
-@@ -18894,6 +18921,397 @@ static int nl80211_set_qos_map(struct sk_buff *skb,
+@@ -18925,6 +18952,397 @@ static int nl80211_set_qos_map(struct sk_buff *skb,
  	return ret;
  }
  
@@ -617,7 +617,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_add_tx_ts(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -21260,6 +21678,18 @@ static const struct genl_small_ops nl80211_small_ops[] = {
+@@ -21432,6 +21850,18 @@ static const struct genl_small_ops nl80211_small_ops[] = {
  		.flags = GENL_UNS_ADMIN_PERM,
  		.internal_flags = IFLAGS(NL80211_FLAG_NEED_NETDEV_UP),
  	},

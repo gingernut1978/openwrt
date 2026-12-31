@@ -58,7 +58,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -3116,6 +3116,28 @@ struct ieee80211_txq {
+@@ -3128,6 +3128,28 @@ struct ieee80211_txq {
   *	ieee80211_sta_register_airtime() for each station and AC at a
   *	regular interval, also with an airtime of 0.
   *
@@ -87,15 +87,15 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @NUM_IEEE80211_HW_FLAGS: number of hardware flags, used for sizing arrays
   */
  enum ieee80211_hw_flags {
-@@ -3178,6 +3200,7 @@ enum ieee80211_hw_flags {
- 	IEEE80211_HW_STRICT,
+@@ -3191,6 +3213,7 @@ enum ieee80211_hw_flags {
  	IEEE80211_HW_SUPPORTS_NDP_BLOCKACK,
+ 	IEEE80211_HW_PER_STA_AP_GTK,
  	IEEE80211_HW_DEFERRED_AIRTIME_REPORT,
 +	IEEE80211_HW_AP_REMOVAL_BEACON_HOLD,
  
  	/* keep last, obviously */
  	NUM_IEEE80211_HW_FLAGS
-@@ -4775,6 +4798,11 @@ struct ieee80211_flow_stats {
+@@ -4788,6 +4811,11 @@ struct ieee80211_flow_stats {
   *	resolve a path for hardware flow offloading
   * @can_activate_links: Checks if a specific active_links bitmap is
   *	supported by the driver.
@@ -104,10 +104,10 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 + *	of an AP MLD, whose removal a beacon announces for the first time. If
 + *	not, mac80211 refuses the beacon with -EOPNOTSUPP and starts no hold.
 + *	This callback can sleep.
-  * @change_vif_links: Change the valid links on an interface, note that while
+  * @change_vif_links: Change the active links of an interface, note that while
   *	removing the old link information is still valid (link_conf pointer),
-  *	but may immediately disappear after the function returns. The old or
-@@ -5295,6 +5323,8 @@ struct ieee80211_ops {
+  *	but may immediately disappear after the function returns if the link(s)
+@@ -5311,6 +5339,8 @@ struct ieee80211_ops {
  	bool (*can_activate_links)(struct ieee80211_hw *hw,
  				   struct ieee80211_vif *vif,
  				   u16 active_links);
@@ -145,7 +145,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	(IEEE 802.11be-2024, 35.3.7.2.3), set with
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1829,6 +1829,141 @@ static u8 ieee80211_num_beaconing_links(struct ieee80211_sub_if_data *sdata)
+@@ -1771,6 +1771,141 @@ static u8 ieee80211_num_beaconing_links(struct ieee80211_sub_if_data *sdata)
  	return num;
  }
  
@@ -287,7 +287,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  			      struct cfg80211_ap_settings *params)
  {
-@@ -1851,6 +1986,7 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -1793,6 +1928,7 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  		.oper = params->chandef,
  		.require_npca = true,
  	};
@@ -295,7 +295,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u64 tsf;
  
  	lockdep_assert_wiphy(local->hw.wiphy);
-@@ -1865,6 +2001,10 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -1807,6 +1943,10 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  	if (old)
  		return -EALREADY;
  
@@ -306,7 +306,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	link->smps_mode = IEEE80211_SMPS_OFF;
  
  	link->needed_rx_chains = sdata->local->rx_chains;
-@@ -2117,6 +2257,7 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -2059,6 +2199,7 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  
  	ieee80211_vif_cfg_change_notify(sdata, BSS_CHANGED_SSID);
  	ieee80211_link_info_change_notify(sdata, link, changed);
@@ -314,7 +314,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	if (ieee80211_num_beaconing_links(sdata) <= 1)
  		netif_carrier_on(dev);
-@@ -2147,6 +2288,7 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2089,6 +2230,7 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  	int err;
  	struct ieee80211_bss_conf *link_conf;
  	u64 changed = 0;
@@ -322,7 +322,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	lockdep_assert_wiphy(wiphy);
  
-@@ -2166,6 +2308,10 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2108,6 +2250,10 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  	if (!old)
  		return -ENOENT;
  
@@ -333,7 +333,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	err = ieee80211_assign_beacon(sdata, link, beacon, NULL, NULL,
  				      &changed);
  	if (err < 0)
-@@ -2203,6 +2349,7 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2145,6 +2291,7 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  	}
  
  	ieee80211_link_info_change_notify(sdata, link, changed);
@@ -341,7 +341,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	return 0;
  }
  
-@@ -2228,6 +2375,10 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2170,6 +2317,10 @@ static int ieee80211_update_beacon(struct wiphy *wiphy, struct net_device *dev,
  	if (READ_ONCE(local->in_reconfig) || READ_ONCE(local->quiescing))
  		return -EAGAIN;
  
@@ -352,7 +352,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	new = ieee80211_alloc_beacon(beacon->mbssid_ies,
  				     beacon->mbssid_ies ? beacon->rnr_ies : NULL,
  				     beacon->head_len, beacon->tail_len);
-@@ -5140,14 +5291,23 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5095,14 +5246,23 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  		goto out;
  	}
  
@@ -378,7 +378,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ch_switch.timestamp = 0;
  	ch_switch.device_timestamp = 0;
  	ch_switch.block_tx = params->block_tx;
-@@ -6203,8 +6363,10 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
+@@ -6158,8 +6318,10 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
  {
  	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
  	struct ieee80211_local *local = sdata->local;
@@ -389,7 +389,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u8 link_id = params->link_id;
  	u64 changed = 0;
  	int err;
-@@ -6231,6 +6393,20 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
+@@ -6186,6 +6348,20 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
  		goto out;
  	}
  
@@ -437,9 +437,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/mac80211/debugfs.c
 +++ b/net/mac80211/debugfs.c
-@@ -471,6 +471,7 @@ static const char *hw_flag_names[] = {
- 	FLAG(STRICT),
+@@ -477,6 +477,7 @@ static const char *hw_flag_names[] = {
  	FLAG(SUPPORTS_NDP_BLOCKACK),
+ 	FLAG(PER_STA_AP_GTK),
  	FLAG(DEFERRED_AIRTIME_REPORT),
 +	FLAG(AP_REMOVAL_BEACON_HOLD),
  #undef FLAG
@@ -447,7 +447,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1816,6 +1816,27 @@ static inline bool drv_can_activate_links(struct ieee80211_local *local,
+@@ -1800,6 +1800,27 @@ static inline bool drv_can_activate_links(struct ieee80211_local *local,
  	return ret;
  }
  
@@ -477,7 +477,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			 u16 old_links, u16 new_links,
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1348,6 +1348,14 @@ struct ieee80211_sub_if_data {
+@@ -1354,6 +1354,14 @@ struct ieee80211_sub_if_data {
  	struct wiphy_work links_removed_work;
  	atomic_t links_removed;
  
@@ -492,7 +492,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u16 restart_active_links;
  
  #ifdef CPTCFG_MAC80211_DEBUGFS
-@@ -2349,6 +2357,8 @@ void ieee80211_link_init(struct ieee80211_sub_if_data *sdata,
+@@ -2379,6 +2387,8 @@ void ieee80211_link_detach(struct ieee80211_link_data *link);
  void ieee80211_link_stop(struct ieee80211_link_data *link);
  int ieee80211_vif_set_links(struct ieee80211_sub_if_data *sdata,
  			    u16 new_links, u16 dormant_links);
@@ -501,7 +501,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static inline void ieee80211_vif_clear_links(struct ieee80211_sub_if_data *sdata)
  {
  	ieee80211_vif_set_links(sdata, 0, 0);
-@@ -3050,6 +3060,8 @@ void ieee80211_free_chanctx(struct ieee80211_local *local,
+@@ -3108,6 +3118,8 @@ void ieee80211_free_chanctx(struct ieee80211_local *local,
  			    bool skip_idle_recalc);
  int ieee80211_chanctx_num_assigned(struct ieee80211_local *local,
  				   struct ieee80211_chanctx *ctx);
@@ -512,7 +512,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			const u8 *peer, int link_id,
 --- a/net/mac80211/iface.c
 +++ b/net/mac80211/iface.c
-@@ -912,6 +912,8 @@ static int ieee80211_stop(struct net_device *dev)
+@@ -906,6 +906,8 @@ static int ieee80211_stop(struct net_device *dev)
  	wiphy_work_cancel(sdata->local->hw.wiphy, &sdata->activate_links_work);
  	wiphy_work_cancel(sdata->local->hw.wiphy, &sdata->links_removed_work);
  	atomic_set(&sdata->links_removed, 0);
@@ -521,7 +521,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* Under the wiphy lock, before this interface stops, request the stop
  	 * of the links of the other BSSs of each MBSSID set of this interface.
-@@ -1981,6 +1983,9 @@ static void ieee80211_links_removed_work(struct wiphy *wiphy,
+@@ -1976,6 +1978,9 @@ static void ieee80211_links_removed_work(struct wiphy *wiphy,
  	u16 links = atomic_xchg(&sdata->links_removed, 0);
  	u16 valid_links = sdata->wdev.valid_links;
  
@@ -531,7 +531,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* a link that user space removed meanwhile is gone already */
  	links &= valid_links;
  	if (!ieee80211_sdata_running(sdata) || !links || links == valid_links)
-@@ -2001,6 +2006,22 @@ void ieee80211_links_removed(struct ieee80211_vif *vif, u16 links)
+@@ -1996,6 +2001,22 @@ void ieee80211_links_removed(struct ieee80211_vif *vif, u16 links)
  }
  EXPORT_SYMBOL_GPL(ieee80211_links_removed);
  
@@ -556,7 +556,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
 --- a/net/mac80211/link.c
 +++ b/net/mac80211/link.c
-@@ -424,6 +424,7 @@ static int ieee80211_vif_update_links(struct ieee80211_sub_if_data *sdata,
+@@ -467,6 +467,7 @@ static int ieee80211_vif_update_links(struct ieee80211_sub_if_data *sdata,
  		ieee80211_tear_down_links(sdata, to_free, rem);
  
  		ieee80211_set_vif_links_bitmaps(sdata, new_links, dormant_links);
@@ -566,7 +566,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (sdata->vif.type != NL80211_IFTYPE_AP_VLAN)
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -2688,6 +2688,31 @@ TRACE_EVENT(drv_can_activate_links,
+@@ -2683,6 +2683,31 @@ TRACE_EVENT(drv_can_activate_links,
  	)
  );
  

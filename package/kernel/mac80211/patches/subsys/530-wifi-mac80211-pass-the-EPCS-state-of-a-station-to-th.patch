@@ -43,7 +43,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  /**
   * struct ieee80211_vif - per-interface data
   *
-@@ -4850,6 +4862,12 @@ struct ieee80211_flow_stats {
+@@ -4866,6 +4878,12 @@ struct ieee80211_flow_stats {
   *	applies the mapping again when it adds the station. A driver that
   *	implements this sets %NL80211_EXT_FEATURE_AP_NEG_TTLM. This callback
   *	can sleep.
@@ -56,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @adv_ttlm_cancel: cancel the advertised TID-to-link mapping of the given
   *	cookie, when a link of the AP MLD stops before its end. cfg80211 calls
   *	this once for a mapping. The driver stops the mapping in the device if
-@@ -5352,6 +5370,9 @@ struct ieee80211_ops {
+@@ -5368,6 +5386,9 @@ struct ieee80211_ops {
  	int (*set_sta_ttlm)(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
  			    struct ieee80211_sta *sta,
  			    const struct ieee80211_neg_ttlm *ttlm);
@@ -68,7 +68,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int (*set_eml_op_mode)(struct ieee80211_hw *hw,
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -6940,6 +6940,30 @@ ieee80211_set_epcs(struct wiphy *wiphy, struct net_device *dev, bool enable)
+@@ -6902,6 +6902,30 @@ ieee80211_set_epcs(struct wiphy *wiphy, struct net_device *dev, bool enable)
  	return ieee80211_mgd_set_epcs(sdata, enable);
  }
  
@@ -99,7 +99,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  ieee80211_set_local_nan_sched(struct wiphy *wiphy,
  			      struct wireless_dev *wdev,
-@@ -7101,6 +7125,7 @@ const struct cfg80211_ops mac80211_config_ops = {
+@@ -7063,6 +7087,7 @@ const struct cfg80211_ops mac80211_config_ops = {
  	.get_radio_mask = ieee80211_get_radio_mask,
  	.assoc_ml_reconf = ieee80211_assoc_ml_reconf,
  	.set_epcs = ieee80211_set_epcs,
@@ -109,7 +109,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	.nan_set_non_evac_channels = ieee80211_set_nan_non_evac_channels,
 --- a/net/mac80211/driver-ops.h
 +++ b/net/mac80211/driver-ops.h
-@@ -1912,6 +1912,30 @@ drv_set_sta_ttlm(struct ieee80211_local *local,
+@@ -1896,6 +1896,30 @@ drv_set_sta_ttlm(struct ieee80211_local *local,
  	return ret;
  }
  
@@ -142,7 +142,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		    struct ieee80211_sub_if_data *sdata, u64 cookie)
 --- a/net/mac80211/sta_info.c
 +++ b/net/mac80211/sta_info.c
-@@ -1492,6 +1492,7 @@ static int _sta_info_move_state(struct sta_info *sta,
+@@ -1610,6 +1610,7 @@ static int _sta_info_move_state(struct sta_info *sta,
  		if (sta->sta_state == IEEE80211_STA_NONE) {
  			set_bit(WLAN_STA_AUTH, &sta->_flags);
  		} else if (sta->sta_state == IEEE80211_STA_ASSOC) {
@@ -150,7 +150,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			clear_bit(WLAN_STA_ASSOC, &sta->_flags);
  			if (recalc) {
  				ieee80211_recalc_min_chandef(sta->sdata, -1);
-@@ -3640,14 +3641,32 @@ static void sta_link_drv_stats_free(struct link_station_info *link_sinfo)
+@@ -3841,6 +3842,19 @@ static void sta_link_drv_stats_free(struct link_station_info *link_sinfo)
  	kfree(link_sinfo);
  }
  
@@ -169,21 +169,18 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +
  void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  {
- 	struct ieee80211_sub_if_data *sdata = sta->sdata;
- 	u16 old_links = sta->sta.valid_links;
-+	struct link_sta_info *link_sta;
- 	struct link_station_info *drv;
+ 	struct link_sta_info *link_sta = wiphy_dereference(sta->local->hw.wiphy,
+@@ -3851,6 +3865,9 @@ void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  
  	lockdep_assert_wiphy(sdata->local->hw.wiphy);
  
-+	link_sta = wiphy_dereference(sdata->local->hw.wiphy, sta->link[link_id]);
 +	if (link_sta)
 +		ieee80211_link_sta_epcs_disable(sta, link_sta);
 +
  	drv = sta_link_drv_stats_get(sta, link_id);
  
- 	sta->sta.valid_links &= ~BIT(link_id);
-@@ -3660,6 +3679,104 @@ void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
+ 	if (!WARN_ON(!link_sta))
+@@ -3873,6 +3890,104 @@ void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id)
  	sta_link_drv_stats_free(drv);
  }
  
@@ -290,7 +287,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	u8 ht_rx_nss = 0, vht_rx_nss = 0, he_rx_nss = 0, eht_rx_nss = 0, rx_nss;
 --- a/net/mac80211/sta_info.h
 +++ b/net/mac80211/sta_info.h
-@@ -522,6 +522,9 @@ struct ieee80211_fragment_cache {
+@@ -529,6 +529,9 @@ struct ieee80211_fragment_cache {
   *	enablement
   * @uhr_dbe_enabled: for STAs as clients to an AP interface indicates
   *	DBE is enabled by the STA
@@ -300,7 +297,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @debugfs_dir: debug filesystem directory dentry
   * @pub: public (driver visible) link STA data
   */
-@@ -578,6 +581,9 @@ struct link_sta_info {
+@@ -585,6 +588,9 @@ struct link_sta_info {
  
  	bool uhr_dbe_enabled;
  
@@ -310,8 +307,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  #ifdef CPTCFG_MAC80211_DEBUGFS
  	struct dentry *debugfs_dir;
  #endif
-@@ -1107,6 +1113,11 @@ void ieee80211_sta_free_link(struct sta_info *sta, unsigned int link_id);
- int ieee80211_sta_activate_link(struct sta_info *sta, unsigned int link_id);
+@@ -1132,6 +1138,11 @@ int ieee80211_sta_set_link_valid(struct sta_info *sta,
+ 				 struct ieee80211_link_data *link);
  void ieee80211_sta_remove_link(struct sta_info *sta, unsigned int link_id);
  
 +int ieee80211_sta_epcs_set(struct sta_info *sta,
@@ -324,7 +321,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  void ieee80211_sta_ps_deliver_uapsd(struct sta_info *sta);
 --- a/net/mac80211/trace.h
 +++ b/net/mac80211/trace.h
-@@ -3507,6 +3507,36 @@ TRACE_EVENT(drv_set_sta_ttlm,
+@@ -3502,6 +3502,36 @@ TRACE_EVENT(drv_set_sta_ttlm,
  		  LOCAL_PR_ARG, VIF_PR_ARG, STA_PR_ARG, __entry->valid)
  );
  
@@ -363,7 +360,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		     struct ieee80211_sub_if_data *sdata,
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -1792,6 +1792,7 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
+@@ -1791,6 +1791,7 @@ static void ieee80211_reconfig_stations(struct ieee80211_sub_if_data *sdata)
  					      state + 1));
  
  		ieee80211_sta_scs_reconfig(sta);

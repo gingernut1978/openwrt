@@ -16,7 +16,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/drivers/net/wireless/virtual/mac80211_hwsim_main.c
 +++ b/drivers/net/wireless/virtual/mac80211_hwsim_main.c
-@@ -2487,8 +2487,10 @@ static void mac80211_hwsim_tx(struct ieee80211_hw *hw,
+@@ -2501,8 +2501,10 @@ static void mac80211_hwsim_tx(struct ieee80211_hw *hw,
  		else if (rflags & IEEE80211_TX_RC_160_MHZ_WIDTH)
  			bw = NL80211_CHAN_WIDTH_160;
  

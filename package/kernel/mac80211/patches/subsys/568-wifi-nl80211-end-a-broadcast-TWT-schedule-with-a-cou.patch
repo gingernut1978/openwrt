@@ -102,7 +102,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @dl_tids: TIDs of a restricted TWT schedule that the AP accepts as
   *	latency sensitive traffic in the downlink, 0 for another schedule
   * @ul_tids: as @dl_tids, for the uplink
-@@ -5791,8 +5821,11 @@ struct mgmt_frame_regs {
+@@ -5843,8 +5873,11 @@ struct mgmt_frame_regs {
   *	The schedule ends when the link stops: the driver removes it in
   *	@stop_ap, since cfg80211 does not call @del_btwt then.
   *	(invoked with the wiphy mutex held)
@@ -116,7 +116,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	(invoked with the wiphy mutex held)
   * @adv_ttlm_request: advertise a TID-to-link mapping of an AP MLD, see
   *	%NL80211_CMD_ADV_TTLM_REQUEST. cfg80211 calls it only while no mapping
-@@ -11497,6 +11530,20 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
+@@ -11634,6 +11667,20 @@ void cfg80211_btwt_started(struct net_device *dev, unsigned int link_id,
  void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  			   u8 id, u32 members);
  
@@ -254,7 +254,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	downlink, at least one; all TIDs if absent. Refused for a schedule that
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -777,7 +777,7 @@ nl80211_broadcast_twt_policy[NL80211_BROADCAST_TWT_ATTR_MAX + 1] = {
+@@ -796,7 +796,7 @@ nl80211_broadcast_twt_policy[NL80211_BROADCAST_TWT_ATTR_MAX + 1] = {
  	[NL80211_BROADCAST_TWT_ATTR_FLOW_TYPE] = { .type = NLA_FLAG },
  	[NL80211_BROADCAST_TWT_ATTR_RECOMMENDATION] =
  		NLA_POLICY_MAX(NLA_U8, IEEE80211_TWT_BCAST_RECOMM_RTWT),
@@ -263,7 +263,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	[NL80211_BROADCAST_TWT_ATTR_DL_TID_BITMAP] = NLA_POLICY_MIN(NLA_U8, 1),
  	[NL80211_BROADCAST_TWT_ATTR_UL_TID_BITMAP] = NLA_POLICY_MIN(NLA_U8, 1),
  	[NL80211_BROADCAST_TWT_ATTR_START_TSF] = { .type = NLA_REJECT },
-@@ -1278,6 +1278,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1297,6 +1297,8 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  	[NL80211_ATTR_BROADCAST_TWT_PARAMS] =
  		NLA_POLICY_NESTED(nl80211_broadcast_twt_policy),
  	[NL80211_ATTR_MLO_LINK_ADDR] = NLA_POLICY_EXACT_LEN(ETH_ALEN),
@@ -272,7 +272,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	[NL80211_ATTR_MLO_ACTIVE_LINKS] = { .type = NLA_U16 },
  	[NL80211_ATTR_MLO_DORMANT_LINKS] = { .type = NLA_U16 },
  };
-@@ -6847,6 +6849,87 @@ inval:
+@@ -6889,6 +6891,87 @@ inval:
  	return ERR_PTR(-EINVAL);
  }
  
@@ -360,7 +360,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static struct cfg80211_rnr_elems *
  nl80211_parse_rnr_elems(struct wiphy *wiphy, struct nlattr *attrs,
  			struct netlink_ext_ack *extack)
-@@ -7219,6 +7302,18 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
+@@ -7261,6 +7344,18 @@ static int nl80211_parse_beacon(struct cfg80211_registered_device *rdev,
  		bcn->mbssid_crit_update = crit;
  	}
  
@@ -379,7 +379,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	err = nl80211_calculate_ap_operation(attrs, bcn, extack);
  	if (err)
  		return err;
-@@ -7891,6 +7986,7 @@ out:
+@@ -7933,6 +8028,7 @@ out:
  	kfree(params->acl);
  	kfree(params->beacon.mbssid_ies);
  	kfree(params->beacon.mbssid_crit_update);
@@ -387,7 +387,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (params->mbssid_config.tx_wdev &&
  	    params->mbssid_config.tx_wdev->netdev &&
  	    params->mbssid_config.tx_wdev->netdev != dev)
-@@ -7980,6 +8076,7 @@ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
+@@ -8022,6 +8118,7 @@ static void nl80211_free_ap_update(struct cfg80211_ap_update *params)
  {
  	kfree(params->beacon.mbssid_ies);
  	kfree(params->beacon.mbssid_crit_update);
@@ -395,7 +395,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	kfree(params->beacon.rnr_ies);
  	kfree(params);
  }
-@@ -13143,6 +13240,8 @@ free:
+@@ -13180,6 +13277,8 @@ free:
  	kfree(params.beacon_csa.mbssid_ies);
  	kfree(params.beacon_after.mbssid_crit_update);
  	kfree(params.beacon_csa.mbssid_crit_update);
@@ -404,7 +404,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	kfree(params.beacon_after.rnr_ies);
  	kfree(params.beacon_csa.rnr_ies);
  	kfree(csa_attrs);
-@@ -20362,6 +20461,8 @@ out:
+@@ -20393,6 +20492,8 @@ out:
  	kfree(params.beacon_color_change.mbssid_ies);
  	kfree(params.beacon_next.mbssid_crit_update);
  	kfree(params.beacon_color_change.mbssid_crit_update);
@@ -413,7 +413,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	kfree(params.beacon_next.rnr_ies);
  	kfree(params.beacon_color_change.rnr_ies);
  	kfree(tb);
-@@ -20885,7 +20986,7 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
+@@ -20916,7 +21017,7 @@ static int nl80211_add_broadcast_twt(struct sk_buff *skb,
  				   0);
  	settings.persistence =
  		nla_get_u8_default(tb[NL80211_BROADCAST_TWT_ATTR_PERSISTENCE],
@@ -422,7 +422,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	err = nl80211_restricted_twt_parse(info, tb, &settings);
  	if (err)
-@@ -25762,6 +25863,17 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
+@@ -26119,6 +26220,17 @@ void cfg80211_btwt_members(struct net_device *dev, unsigned int link_id,
  }
  EXPORT_SYMBOL(cfg80211_btwt_members);
  
@@ -442,7 +442,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4695,6 +4695,23 @@ TRACE_EVENT(cfg80211_btwt_members,
+@@ -4773,6 +4773,23 @@ TRACE_EVENT(cfg80211_btwt_members,
  		  __entry->members)
  );
  

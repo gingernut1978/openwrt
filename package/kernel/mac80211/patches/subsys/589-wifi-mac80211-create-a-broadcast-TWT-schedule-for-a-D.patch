@@ -63,7 +63,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4131,7 +4131,10 @@ enum ieee80211_reconfig_type {
+@@ -4144,7 +4144,10 @@ enum ieee80211_reconfig_type {
   * @params: the parameters that user space set
   * @start_tsf: TSF of the start of a service period, a multiple of 1024 us;
   *	the other service periods start a multiple of the TWT Wake Interval
@@ -77,7 +77,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	service period of the schedule. When mac80211 adds the schedule again
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2402,6 +2402,8 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -2344,6 +2344,8 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  	link_conf->enable_beacon = true;
  	link_conf->allow_p2p_go_ps = sdata->vif.p2p;
  	link_conf->twt_responder = params->twt_responder;
@@ -86,7 +86,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	link_conf->he_obss_pd = params->he_obss_pd;
  	link_conf->he_bss_color = params->beacon.he_bss_color;
  	link_conf->s1g_long_beacon_period = params->s1g_long_beacon_period;
-@@ -2522,6 +2524,9 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+@@ -2464,6 +2466,9 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
  
  	link_conf = link->conf;
  
@@ -96,7 +96,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (params->csa_update)
  		return ieee80211_update_csa_beacons(sdata, link, params);
  
-@@ -2903,6 +2908,8 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -2845,6 +2850,8 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
  	link_conf->fils_discovery.max_interval = 0;
  	link_conf->unsol_bcast_probe_resp_interval = 0;
  
@@ -105,7 +105,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	__sta_info_flush(sdata, true, link_id, NULL);
  	ieee80211_btwt_flush(link);
  
-@@ -7173,6 +7180,7 @@ ieee80211_add_btwt(struct wiphy *wiphy, struct net_device *dev,
+@@ -7135,6 +7142,7 @@ ieee80211_add_btwt(struct wiphy *wiphy, struct net_device *dev,
  	if (!link)
  		return -ENOLINK;
  
@@ -115,7 +115,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1288,6 +1288,14 @@ struct ieee80211_link_data_ap {
+@@ -1296,6 +1296,14 @@ struct ieee80211_link_data_ap {
  	u64 btwt_del[32];
  	/* TSF at the end of the upload of the countdown template */
  	u64 btwt_tmpl_end;
@@ -132,7 +132,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
 --- a/net/mac80211/rx.c
 +++ b/net/mac80211/rx.c
-@@ -3690,16 +3690,23 @@ ieee80211_rx_h_mgmt_check(struct ieee80211_rx_data *rx)
+@@ -3674,16 +3674,23 @@ ieee80211_rx_h_mgmt_check(struct ieee80211_rx_data *rx)
  	return ieee80211_drop_unencrypted_mgmt(rx);
  }
  

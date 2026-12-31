@@ -102,9 +102,9 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  };
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.c
-@@ -17,8 +17,6 @@
- #include "feature.h"
+@@ -19,8 +19,6 @@
  #include "common.h"
+ #include "scan_param.h"
  
 -#define BRCMF_FW_UNSUPPORTED	23
 -

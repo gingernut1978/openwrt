@@ -20,7 +20,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4889,8 +4889,11 @@ struct ieee80211_flow_stats {
+@@ -4905,8 +4905,11 @@ struct ieee80211_flow_stats {
   *	device lost, for example in a hardware restart, which cfg80211 does
   *	not see. When the interface goes down or changes its type, cfg80211
   *	ends the mapping itself and ignores a later report of it. cfg80211
@@ -34,7 +34,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @set_sta_ttlm: for an AP MLD, apply the TID-to-link mapping negotiated with
   *	the given non-AP MLD: send the frames of each TID only on the links
   *	@ttlm gives for it. Without @ttlm->valid, the default mapping applies
-@@ -6329,7 +6332,10 @@ void ieee80211_adv_ttlm_notify(struct ieee80211_vif *vif,
+@@ -6347,7 +6350,10 @@ void ieee80211_adv_ttlm_notify(struct ieee80211_vif *vif,
   * writes @duration into the Expected Duration field of each TID-To-Link
   * Mapping element without the Mapping Switch Time field. mac80211 writes it
   * before it protects the Beacon frame, so a driver that gets its Beacon
@@ -48,7 +48,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   */
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2149,6 +2149,13 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -2091,6 +2091,13 @@ static int ieee80211_start_ap(struct wiphy *wiphy, struct net_device *dev,
  	if (old)
  		return -EALREADY;
  
@@ -62,7 +62,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	err = ieee80211_ap_removal_check(link, &params->beacon, true, &removal);
  	if (err)
  		return err;
-@@ -6501,6 +6508,9 @@ ieee80211_mbssid_profile_parse(const struct element *sub,
+@@ -6456,6 +6463,9 @@ ieee80211_mbssid_profile_parse(const struct element *sub,
  	if (sub->id != 0)
  		return false;
  
@@ -72,7 +72,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	for_each_element(elem, sub->data, sub->datalen) {
  		if (elem->id == WLAN_EID_NON_TX_BSSID_CAP &&
  		    elem->datalen >= 2 && !profile->capab)
-@@ -6888,11 +6898,19 @@ ieee80211_adv_ttlm_request(struct wiphy *wiphy, struct net_device *dev,
+@@ -6850,11 +6860,19 @@ ieee80211_adv_ttlm_request(struct wiphy *wiphy, struct net_device *dev,
  			   struct cfg80211_adv_ttlm_params *params)
  {
  	struct ieee80211_sub_if_data *sdata = IEEE80211_DEV_TO_SUB_IF(dev);
@@ -94,7 +94,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1186,6 +1186,8 @@ ieee80211_mbssid_crit_update_get(const struct beacon_data *beacon,
+@@ -1194,6 +1194,8 @@ ieee80211_mbssid_crit_update_get(const struct beacon_data *beacon,
  }
  
  struct ieee80211_mbssid_profile {

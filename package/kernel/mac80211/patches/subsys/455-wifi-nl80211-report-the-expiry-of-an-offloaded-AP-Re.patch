@@ -20,7 +20,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -11222,6 +11222,10 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
+@@ -11359,6 +11359,10 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
   * AP MLD removing the corresponding affiliated APs with Multi-Link
   * reconfiguration. Note that it's not valid to remove all links, in this
   * case disconnect instead.
@@ -70,7 +70,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -22748,23 +22748,32 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
+@@ -22944,22 +22944,30 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
  	struct wiphy *wiphy = wdev->wiphy;
  	struct cfg80211_registered_device *rdev = wiphy_to_rdev(wiphy);
  	struct sk_buff *msg;
@@ -98,12 +98,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return;
  
 -	cfg80211_wdev_release_link_bsses(wdev, link_mask);
--	wdev->valid_links &= ~link_mask;
 +	/* user space removes the links of an AP */
-+	if (!ap) {
++	if (!ap)
 +		cfg80211_wdev_release_link_bsses(wdev, link_mask);
-+		wdev->valid_links &= ~link_mask;
-+	}
  
  	msg = nlmsg_new(NLMSG_DEFAULT_SIZE, GFP_KERNEL);
  	if (!msg)

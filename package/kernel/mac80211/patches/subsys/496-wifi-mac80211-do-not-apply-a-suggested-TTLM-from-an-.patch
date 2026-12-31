@@ -27,7 +27,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -7050,18 +7050,43 @@ ieee80211_parse_adv_t2l(struct ieee80211_sub_if_data *sdata,
+@@ -7249,18 +7249,43 @@ ieee80211_parse_adv_t2l(struct ieee80211_sub_if_data *sdata,
  	return 0;
  }
  
@@ -76,13 +76,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_adv_ttlm_info *ttlm_info = &sdata->u.mgd.ttlm_info;
  
  	memset(ttlm_info, 0, sizeof(*ttlm_info));
-@@ -7069,6 +7094,15 @@ static bool ieee80211_assoc_adv_ttlm(struct ieee80211_sub_if_data *sdata,
+@@ -7268,6 +7293,15 @@ static bool ieee80211_assoc_adv_ttlm(struct ieee80211_sub_if_data *sdata,
  	if (!elems->ttlm_num)
  		return true;
  
 +	if (cfg80211_find_ext_elem(WLAN_EID_EXT_TID_TO_LINK_MAPPING,
-+				   sdata->u.mgd.assoc_req_ies,
-+				   sdata->u.mgd.assoc_req_ies_len) &&
++				   assoc_data->req_elems,
++				   assoc_data->req_elems_len) &&
 +	    !ieee80211_adv_ttlm_established(assoc_bss)) {
 +		sdata_info(sdata,
 +			   "TTLM in association response suggests a mapping, using the default mapping\n");
@@ -92,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (elems->ttlm_num > 1) {
  		sdata_info(sdata,
  			   "More than one advertised TTLM in association response\n");
-@@ -8016,6 +8050,23 @@ static bool ieee80211_process_adv_ttlm(struct ieee80211_sub_if_data *sdata,
+@@ -8206,6 +8240,23 @@ static bool ieee80211_process_adv_ttlm(struct ieee80211_sub_if_data *sdata,
  			return false;
  		}
  

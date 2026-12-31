@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/net/mac80211/parse.c
 +++ b/net/mac80211/parse.c
-@@ -1119,6 +1119,7 @@ ieee802_11_parse_elems_full(struct ieee80211_elems_parse_params *params)
+@@ -1227,6 +1227,7 @@ ieee802_11_parse_elems_full(const struct ieee80211_elems_parse_params *params)
  		sub.len = nontx_len;
  		sub.type = params->type;
  		sub.link_id = params->link_id;
@@ -33,7 +33,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  		/* indicate to consumer whether or not profile was found */
  		if (params->bss->transmitted_bss && !nontx_len)
-@@ -1160,7 +1161,9 @@ ieee802_11_parse_elems_full(struct ieee80211_elems_parse_params *params)
+@@ -1268,7 +1269,9 @@ ieee802_11_parse_elems_full(const struct ieee80211_elems_parse_params *params)
  	if (sub.len) {
  		elems_parse->inside_multilink = inside_multilink;
  		elems_parse->skip_vendor = false;

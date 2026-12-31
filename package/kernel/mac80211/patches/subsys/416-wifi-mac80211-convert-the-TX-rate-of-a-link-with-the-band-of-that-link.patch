@@ -29,7 +29,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -1009,7 +1009,8 @@ void sta_set_rate_info_tx(const struct ieee80211_tx_rate *rate,
+@@ -951,7 +951,8 @@ void sta_set_rate_info_tx(const struct ieee80211_tx_rate *rate,
  		rinfo->nss = ieee80211_rate_get_vht_nss(rate);
  	} else {
  		WARN_ON_ONCE(sband && !sband->bitrates);

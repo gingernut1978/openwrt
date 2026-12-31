@@ -26,8 +26,8 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
-@@ -2443,6 +2443,48 @@ static void brcmf_set_join_pref(struct brcmf_if *ifp,
- 		bphy_err(drvr, "Set join_pref error (%d)\n", err);
+@@ -2387,6 +2387,48 @@ static int brcmf_join_v1(struct brcmf_if *ifp,
+ 	return err;
  }
  
 +/*
@@ -75,7 +75,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  static s32
  brcmf_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev,
  		       struct cfg80211_connect_params *sme)
-@@ -2497,7 +2539,8 @@ brcmf_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev,
+@@ -2443,7 +2485,8 @@ brcmf_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev,
  				ie_len = rsn_ie->len + TLV_HDR_LEN;
  			}
  		}

@@ -17,7 +17,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -4353,11 +4353,15 @@ struct cfg80211_mscs_desc {
+@@ -4399,11 +4399,15 @@ struct cfg80211_mscs_desc {
   * struct cfg80211_scs_verdict - result of an SCS evaluation
   *
   * @match: an SCS descriptor matched the MSDU

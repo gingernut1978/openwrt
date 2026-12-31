@@ -26,7 +26,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
-@@ -5361,6 +5361,21 @@ static s32 brcmf_bss_disable(struct brcmf_if *ifp)
+@@ -5325,6 +5325,21 @@ static s32 brcmf_bss_disable(struct brcmf_if *ifp)
  	return err;
  }
  
@@ -48,7 +48,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  static s32
  brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
  			struct cfg80211_ap_settings *settings)
-@@ -5485,6 +5500,9 @@ brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
+@@ -5449,6 +5464,9 @@ brcmf_cfg80211_start_ap(struct wiphy *wiphy, struct net_device *ndev,
  		if ((brcmf_feat_is_enabled(ifp, BRCMF_FEAT_MBSS)) && (!mbss))
  			brcmf_fil_iovar_int_set(ifp, "mbss", 1);
  
@@ -58,7 +58,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  		err = brcmf_fil_cmd_int_set(ifp, BRCMF_C_SET_AP, 1);
  		if (err < 0) {
  			bphy_err(drvr, "setting AP mode failed %d\n",
-@@ -5604,6 +5622,8 @@ exit:
+@@ -5568,6 +5586,8 @@ exit:
  		brcmf_set_mpc(ifp, 1);
  		brcmf_configure_arp_nd_offload(ifp, true);
  	}
@@ -67,7 +67,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.com>
  	return err;
  }
  
-@@ -5668,6 +5688,7 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
+@@ -5632,6 +5652,7 @@ static int brcmf_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *ndev,
  		} else {
  			/* Leave the radio, and other interfaces, running */
  			err = brcmf_bss_disable(ifp);

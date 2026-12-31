@@ -48,7 +48,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -7902,6 +7902,8 @@ enum ieee80211_ap_reg_power {
+@@ -8034,6 +8034,8 @@ enum ieee80211_ap_reg_power {
   *	@ap and @client for each link
   * @links.cac_started: true if DFS channel availability check has been
   *	started
@@ -57,7 +57,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @links.cac_start_time: timestamp (jiffies) when the dfs state was
   *	entered.
   * @links.cac_time_ms: CAC time in ms
-@@ -8026,6 +8028,7 @@ struct wireless_dev {
+@@ -8159,6 +8161,7 @@ struct wireless_dev {
  		};
  
  		bool cac_started;
@@ -65,7 +65,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		unsigned long cac_start_time;
  		unsigned int cac_time_ms;
  	} links[IEEE80211_MLD_MAX_NUM_LINKS];
-@@ -10527,6 +10530,24 @@ void cfg80211_cac_event(struct net_device *netdev,
+@@ -10664,6 +10667,24 @@ void cfg80211_cac_event(struct net_device *netdev,
  			enum nl80211_radar_event event, gfp_t gfp,
  			unsigned int link_id);
  
@@ -92,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * @wiphy: the wiphy
 --- a/include/net/mac80211.h
 +++ b/include/net/mac80211.h
-@@ -4748,10 +4748,13 @@ struct ieee80211_flow_stats {
+@@ -4761,10 +4761,13 @@ struct ieee80211_flow_stats {
   * @pre_channel_switch: This is an optional callback that is called
   *	before a channel switch procedure is started (ie. when a STA
   *	gets a CSA or a userspace initiated channel-switch), allowing
@@ -140,7 +140,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	NUM_NL80211_EXT_FEATURES,
 --- a/net/mac80211/cfg.c
 +++ b/net/mac80211/cfg.c
-@@ -2849,6 +2849,12 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
+@@ -2791,6 +2791,12 @@ static int ieee80211_stop_ap(struct wiphy *wiphy, struct net_device *dev,
  	/* abort any running channel switch or color change */
  	link_conf->csa_active = false;
  	link_conf->color_change_active = false;
@@ -153,7 +153,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_vif_unblock_queues_csa(sdata);
  
  	ieee80211_free_next_beacon(link);
-@@ -5057,8 +5063,9 @@ static int ieee80211_start_radar_detection(struct wiphy *wiphy,
+@@ -5012,8 +5018,9 @@ static int ieee80211_start_radar_detection(struct wiphy *wiphy,
  static void ieee80211_end_cac(struct wiphy *wiphy,
  			      struct net_device *dev, unsigned int link_id)
  {
@@ -165,7 +165,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_link_data *link_data;
  
  	lockdep_assert_wiphy(local->hw.wiphy);
-@@ -5068,6 +5075,21 @@ static void ieee80211_end_cac(struct wiphy *wiphy,
+@@ -5023,6 +5030,21 @@ static void ieee80211_end_cac(struct wiphy *wiphy,
  		if (!link_data)
  			continue;
  
@@ -187,7 +187,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		wiphy_hrtimer_work_cancel(wiphy,
  					  &link_data->dfs_cac_timer_work);
  
-@@ -5244,12 +5266,13 @@ void ieee80211_csa_finish(struct ieee80211_vif *vif, unsigned int link_id)
+@@ -5199,12 +5221,13 @@ void ieee80211_csa_finish(struct ieee80211_vif *vif, unsigned int link_id)
  			    rcu_access_pointer(iter->conf->tx_bss_conf) != tx_bss_conf)
  				continue;
  
@@ -204,7 +204,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	rcu_read_unlock();
  }
-@@ -5305,12 +5328,64 @@ static int ieee80211_set_after_csa_beacon(struct ieee80211_link_data *link_data,
+@@ -5260,12 +5283,64 @@ static int ieee80211_set_after_csa_beacon(struct ieee80211_link_data *link_data,
  	return 0;
  }
  
@@ -269,7 +269,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	int err;
  
  	lockdep_assert_wiphy(local->hw.wiphy);
-@@ -5331,6 +5406,18 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
+@@ -5286,6 +5361,18 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
  		if (link_data->reserved_ready)
  			return 0;
  
@@ -288,7 +288,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		return ieee80211_link_use_reserved_context(link_data);
  	}
  
-@@ -5344,6 +5431,15 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
+@@ -5299,6 +5386,15 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
  	if (err)
  		return err;
  
@@ -304,7 +304,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	ieee80211_link_info_change_notify(sdata, link_data, changed);
  
  	if (sdata->vif.type == NL80211_IFTYPE_AP)
-@@ -5351,41 +5447,47 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
+@@ -5306,41 +5402,47 @@ static int __ieee80211_csa_finalize(struct ieee80211_link_data *link_data)
  
  	ieee80211_vif_unblock_queues_csa(sdata);
  
@@ -375,7 +375,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	struct ieee80211_sub_if_data *sdata = link->sdata;
  	struct ieee80211_local *local = sdata->local;
  
-@@ -5582,6 +5684,21 @@ static int ieee80211_set_csa_beacon(struct ieee80211_link_data *link_data,
+@@ -5537,6 +5639,21 @@ static int ieee80211_set_csa_beacon(struct ieee80211_link_data *link_data,
  	return 0;
  }
  
@@ -397,7 +397,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void ieee80211_color_change_abort(struct ieee80211_link_data *link)
  {
  	link->conf->color_change_active = false;
-@@ -5591,6 +5708,12 @@ static void ieee80211_color_change_abort(struct ieee80211_link_data *link)
+@@ -5546,6 +5663,12 @@ static void ieee80211_color_change_abort(struct ieee80211_link_data *link)
  	cfg80211_color_change_aborted_notify(link->sdata->dev, link->link_id);
  }
  
@@ -410,7 +410,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int
  __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  			   struct cfg80211_csa_settings *params)
-@@ -5617,9 +5740,6 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5572,9 +5695,6 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  	if (ieee80211_is_scan_ongoing(wiphy, local, &params->chandef))
  		return -EBUSY;
  
@@ -420,7 +420,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (WARN_ON(link_id >= IEEE80211_MLD_MAX_NUM_LINKS))
  		return -EINVAL;
  
-@@ -5627,6 +5747,13 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5582,6 +5702,13 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  	if (!link_data)
  		return -ENOLINK;
  
@@ -434,7 +434,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	link_conf = link_data->conf;
  
  	if (chanreq.oper.punctured && !link_conf->eht_support)
-@@ -5649,7 +5776,9 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5604,7 +5731,9 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  	}
  
  	chanctx = container_of(conf, struct ieee80211_chanctx, conf);
@@ -445,7 +445,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		err = -EBUSY;
  		goto out;
  	}
-@@ -5698,6 +5827,9 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5653,6 +5782,9 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  		goto out;
  	}
  
@@ -455,7 +455,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	link_data->csa.chanreq = chanreq;
  	link_conf->csa_active = true;
  
-@@ -5708,9 +5840,17 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
+@@ -5663,9 +5795,17 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  					  &link_data->csa.chanreq.oper, link_id,
  					  params->count, params->block_tx);
  
@@ -473,7 +473,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	} else {
  		/* if the beacon didn't change, we can finalize immediately */
  		ieee80211_csa_finalize(link_data);
-@@ -6869,7 +7009,8 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
+@@ -6824,7 +6964,8 @@ ieee80211_color_change(struct wiphy *wiphy, struct net_device *dev,
  	/* don't allow another color change if one is already active or if csa
  	 * is active
  	 */
@@ -693,7 +693,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -1320,8 +1320,10 @@ struct ieee80211_link_data {
+@@ -1328,8 +1328,10 @@ struct ieee80211_link_data {
  	bool operating_11g_mode;
  
  	struct {
@@ -705,7 +705,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	} csa;
  
  	struct wiphy_work color_change_finalize_work;
-@@ -2415,6 +2417,8 @@ int ieee80211_mgmt_tx_cancel_wait(struct wiphy *wiphy,
+@@ -2440,6 +2442,8 @@ int ieee80211_mgmt_tx_cancel_wait(struct wiphy *wiphy,
  
  /* channel switch handling */
  void ieee80211_csa_finalize_work(struct wiphy *wiphy, struct wiphy_work *work);
@@ -714,7 +714,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  int ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
  			     struct cfg80211_csa_settings *params);
  
-@@ -3158,6 +3162,9 @@ void ieee80211_link_release_channel(struct ieee80211_link_data *link);
+@@ -3216,6 +3220,9 @@ void ieee80211_link_release_channel(struct ieee80211_link_data *link);
  void ieee80211_link_vlan_copy_chanctx(struct ieee80211_link_data *link);
  void ieee80211_link_copy_chanctx_to_vlans(struct ieee80211_link_data *link,
  					  bool clear);
@@ -749,7 +749,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_work_init(&link->color_change_finalize_work,
  			ieee80211_color_change_finalize_work);
  	wiphy_delayed_work_init(&link->color_collision_detect_work,
-@@ -220,8 +220,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
+@@ -215,8 +215,8 @@ void ieee80211_link_stop(struct ieee80211_link_data *link)
  				  &link->color_collision_detect_work);
  	wiphy_work_cancel(link->sdata->local->hw.wiphy,
  			  &link->color_change_finalize_work);
@@ -762,7 +762,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wiphy_hrtimer_work_cancel(link->sdata->local->hw.wiphy,
 --- a/net/mac80211/mlme.c
 +++ b/net/mac80211/mlme.c
-@@ -4038,12 +4038,17 @@ void ieee80211_dfs_cac_timer_work(struct wiphy *wiphy, struct wiphy_work *work)
+@@ -4134,12 +4134,17 @@ void ieee80211_dfs_cac_timer_work(struct wiphy *wiphy, struct wiphy_work *work)
  
  	lockdep_assert_wiphy(sdata->local->hw.wiphy);
  
@@ -787,7 +787,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static bool
 --- a/net/mac80211/util.c
 +++ b/net/mac80211/util.c
-@@ -3799,6 +3799,11 @@ void ieee80211_dfs_cac_cancel(struct ieee80211_local *local,
+@@ -3798,6 +3798,11 @@ void ieee80211_dfs_cac_cancel(struct ieee80211_local *local,
  			if (ctx && &ctx->conf != chanctx_conf)
  				continue;
  
@@ -801,7 +801,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 --- a/net/wireless/mlme.c
 +++ b/net/wireless/mlme.c
-@@ -1322,6 +1322,7 @@ void cfg80211_cac_event(struct net_device *netdev,
+@@ -1327,6 +1327,7 @@ void cfg80211_cac_event(struct net_device *netdev,
  		fallthrough;
  	case NL80211_RADAR_CAC_ABORTED:
  		wdev->links[link_id].cac_started = false;
@@ -809,7 +809,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		cfg80211_set_cac_state(wiphy, chandef, false);
  		break;
  	case NL80211_RADAR_CAC_STARTED:
-@@ -1337,6 +1338,33 @@ void cfg80211_cac_event(struct net_device *netdev,
+@@ -1342,6 +1343,33 @@ void cfg80211_cac_event(struct net_device *netdev,
  }
  EXPORT_SYMBOL(cfg80211_cac_event);
  
@@ -843,7 +843,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static void
  __cfg80211_background_cac_event(struct cfg80211_registered_device *rdev,
  				struct wireless_dev *wdev,
-@@ -1467,13 +1495,20 @@ void cfg80211_stop_radar_detection(struct wireless_dev *wdev)
+@@ -1472,13 +1500,20 @@ void cfg80211_stop_radar_detection(struct wireless_dev *wdev)
  
  	for_each_valid_link(wdev, link_id) {
  		struct cfg80211_chan_def chandef;
@@ -866,7 +866,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				     wdev->netdev, GFP_KERNEL);
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -13123,6 +13123,7 @@ static int nl80211_start_radar_detection(struct sk_buff *skb,
+@@ -13160,6 +13160,7 @@ static int nl80211_start_radar_detection(struct sk_buff *skb,
  		break;
  	}
  	wdev->links[link_id].cac_started = true;
@@ -874,7 +874,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	wdev->links[link_id].cac_start_time = jiffies;
  	wdev->links[link_id].cac_time_ms = cac_time_ms;
  	cfg80211_set_cac_state(wiphy, &chandef, true);
-@@ -13185,6 +13186,27 @@ static int nl80211_notify_radar_detection(struct sk_buff *skb,
+@@ -13222,6 +13223,27 @@ static int nl80211_notify_radar_detection(struct sk_buff *skb,
  	return 0;
  }
  
@@ -902,7 +902,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  {
  	struct cfg80211_registered_device *rdev = info->user_ptr[0];
-@@ -13282,23 +13304,24 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
+@@ -13319,23 +13341,24 @@ static int nl80211_channel_switch(struct sk_buff *skb, struct genl_info *info)
  		goto free;
  
  skip_beacons:
@@ -936,7 +936,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		if (need_handle_dfs_flag &&
 --- a/net/wireless/reg.c
 +++ b/net/wireless/reg.c
-@@ -2401,6 +2401,10 @@ static bool reg_wdev_chan_valid(struct wiphy *wiphy, struct wireless_dev *wdev)
+@@ -2413,6 +2413,10 @@ static bool reg_wdev_chan_valid(struct wiphy *wiphy, struct wireless_dev *wdev)
  				continue;
  			chandef = wdev->links[link].ap.chandef;
  			config.reg_power = wdev->links[link].ap.reg_power;

@@ -26,57 +26,9 @@ Signed-off-by: Johannes Berg <johannes.berg@intel.com>
  net/wireless/nl80211.c | 7 +++++++
  3 files changed, 17 insertions(+)
 
---- a/include/net/cfg80211.h
-+++ b/include/net/cfg80211.h
-@@ -1668,12 +1668,15 @@ struct cfg80211_ap_settings {
-  * @fils_discovery: FILS discovery transmission parameters
-  * @unsol_bcast_probe_resp: Unsolicited broadcast probe response parameters
-  * @s1g_short_beacon: S1G short beacon data
-+ * @he_obss_pd: OBSS Packet Detection settings, applied if @he_obss_pd.enable
-+ *	is set
-  */
- struct cfg80211_ap_update {
- 	struct cfg80211_beacon_data beacon;
- 	struct cfg80211_fils_discovery fils_discovery;
- 	struct cfg80211_unsol_bcast_probe_resp unsol_bcast_probe_resp;
- 	struct cfg80211_s1g_short_beacon s1g_short_beacon;
-+	struct ieee80211_he_obss_pd he_obss_pd;
- };
- 
- /**
---- a/net/mac80211/cfg.c
-+++ b/net/mac80211/cfg.c
-@@ -2133,6 +2133,13 @@ static int ieee80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
- 		changed |= BSS_CHANGED_HE_BSS_COLOR;
- 	}
- 
-+	if (params->he_obss_pd.enable && link_conf->he_support &&
-+	    memcmp(&params->he_obss_pd, &link_conf->he_obss_pd,
-+		   sizeof(params->he_obss_pd))) {
-+		link_conf->he_obss_pd = params->he_obss_pd;
-+		changed |= BSS_CHANGED_HE_OBSS_PD;
-+	}
-+
- 	ieee80211_link_info_change_notify(sdata, link, changed);
- 	return 0;
- }
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -7707,6 +7707,13 @@ static int nl80211_parse_ap_update(struct cfg80211_registered_device *rdev,
- 			return err;
- 	}
- 
-+	attr = attrs[NL80211_ATTR_HE_OBSS_PD];
-+	if (attr) {
-+		err = nl80211_parse_he_obss_pd(attr, &params->he_obss_pd);
-+		if (err)
-+			return err;
-+	}
-+
- 	return 0;
- }
- 
-@@ -7797,6 +7804,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
+@@ -7846,6 +7846,7 @@ nl80211_parse_link_update(struct cfg80211_registered_device *rdev,
  
  	if (attrs[NL80211_ATTR_FTM_RESPONDER] ||
  	    attrs[NL80211_ATTR_HE_BSS_COLOR] ||

@@ -18,7 +18,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -8204,14 +8204,43 @@ bool ieee80211_get_8023_tunnel_proto(const void *hdr, __be16 *proto);
+@@ -8337,14 +8337,43 @@ bool ieee80211_get_8023_tunnel_proto(const void *hdr, __be16 *proto);
   */
  int ieee80211_strip_8023_mesh_hdr(struct sk_buff *skb);
  
@@ -66,7 +66,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   * cfg80211_find_elem_match - match information element and byte array in data
 --- a/net/wireless/util.c
 +++ b/net/wireless/util.c
-@@ -1056,13 +1056,16 @@ void ieee80211_amsdu_to_8023s(struct sk_buff *skb, struct sk_buff_head *list,
+@@ -1099,13 +1099,16 @@ void ieee80211_amsdu_to_8023s(struct sk_buff *skb, struct sk_buff_head *list,
  EXPORT_SYMBOL(ieee80211_amsdu_to_8023s);
  
  /* Given a data frame determine the 802.1p/1d tag to use. */
@@ -86,7 +86,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* skb->priority values from 256->263 are magic values to
  	 * directly indicate a specific 802.1d priority.  This is used
  	 * to allow 802.1d priority to be passed directly in from VLAN
-@@ -1092,7 +1095,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+@@ -1135,7 +1138,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  		if (!iph)
  			return 0;
  
@@ -95,7 +95,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		break;
  	}
  	case htons(ETH_P_IPV6): {
-@@ -1104,7 +1107,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+@@ -1147,7 +1150,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  		if (!ip6h)
  			return 0;
  
@@ -104,7 +104,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  		break;
  	}
  	case htons(ETH_P_MPLS_UC):
-@@ -1127,19 +1130,31 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+@@ -1170,19 +1173,31 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  		return 0;
  	}
  
@@ -140,7 +140,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  				ret = i;
  				goto out;
  			}
-@@ -1150,7 +1165,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+@@ -1193,7 +1208,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  	 * Most Significant Bits (MSBs) of the DSCP are used as the
  	 * corresponding L2 markings.
  	 */
@@ -149,16 +149,16 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  	/* Handle specific DSCP values for which the default mapping (as
  	 * described above) doesn't adhere to the intended usage of the DSCP
-@@ -1163,7 +1178,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+@@ -1206,7 +1221,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  	 * - Real-Time Interactive: CS4
  	 * - Signaling: CS5
  	 */
 -	switch (dscp >> 2) {
 +	switch (dscp) {
- 	case 10:
- 	case 12:
- 	case 14:
-@@ -1208,7 +1223,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
+ 	case 1:
+ 		/* Low Priority Data: LE, see section 11 in RFC8622 */
+ 		ret = 1;
+@@ -1255,7 +1270,7 @@ unsigned int cfg80211_classify8021d(struct sk_buff *skb,
  out:
  	return array_index_nospec(ret, IEEE80211_NUM_TIDS);
  }

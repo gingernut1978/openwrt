@@ -14,7 +14,7 @@ JIRA: SWWLAN-142424
 
 --- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
 +++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/cfg80211.c
-@@ -2233,6 +2233,11 @@ brcmf_set_key_mgmt(struct net_device *ndev, struct cfg80211_connect_params *sme)
+@@ -2153,6 +2153,11 @@ brcmf_set_key_mgmt(struct net_device *ndev, struct cfg80211_connect_params *sme)
  		switch (sme->crypto.akm_suites[0]) {
  		case WLAN_AKM_SUITE_SAE:
  			val = WPA3_AUTH_SAE_PSK;
@@ -26,7 +26,7 @@ JIRA: SWWLAN-142424
  			break;
  		case WLAN_AKM_SUITE_FT_OVER_SAE:
  			val = WPA3_AUTH_SAE_PSK | WPA2_AUTH_FT;
-@@ -2573,7 +2578,8 @@ brcmf_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev,
+@@ -2519,7 +2524,8 @@ brcmf_cfg80211_connect(struct wiphy *wiphy, struct net_device *ndev,
  		} else {
  			err = brcmf_fil_iovar_int_set(ifp, "sup_wpa", 0);
  		}

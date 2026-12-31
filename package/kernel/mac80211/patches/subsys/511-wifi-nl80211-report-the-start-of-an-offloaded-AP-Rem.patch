@@ -25,7 +25,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 ---
 --- a/include/net/cfg80211.h
 +++ b/include/net/cfg80211.h
-@@ -11295,6 +11295,47 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
+@@ -11432,6 +11432,47 @@ cfg80211_6ghz_power_type(u8 control, u32 client_flags)
   */
  void cfg80211_links_removed(struct net_device *dev, u16 link_mask);
  
@@ -179,7 +179,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   *	(IEEE 802.11be-2024, 35.3.7.2.3), set with
 --- a/net/wireless/nl80211.c
 +++ b/net/wireless/nl80211.c
-@@ -1244,6 +1244,10 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
+@@ -1263,6 +1263,10 @@ static const struct nla_policy nl80211_policy[NUM_NL80211_ATTR] = {
  		NLA_POLICY_FULL_RANGE(NLA_U32, &nl80211_adv_ttlm_range[1]),
  	[NL80211_ATTR_MLO_ADV_TTLM_SWITCH_TSF] = { .type = NLA_U16 },
  	[NL80211_ATTR_MLO_ADV_TTLM_TBTT_BOOTTIME] = { .type = NLA_U64 },
@@ -190,7 +190,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  };
  
  /* policy for the key attributes */
-@@ -22895,6 +22899,96 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
+@@ -23089,6 +23093,96 @@ void cfg80211_links_removed(struct net_device *dev, u16 link_mask)
  }
  EXPORT_SYMBOL(cfg80211_links_removed);
  
@@ -289,7 +289,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/wireless/trace.h
 +++ b/net/wireless/trace.h
-@@ -4428,6 +4428,30 @@ TRACE_EVENT(cfg80211_links_removed,
+@@ -4506,6 +4506,30 @@ TRACE_EVENT(cfg80211_links_removed,
  		  __entry->link_mask)
  );
  
